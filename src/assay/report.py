@@ -49,10 +49,24 @@ def render_table(report: Report, *, color: bool = True) -> str:
         crit = v.criterion
         if len(crit) > 46:
             crit = crit[:43] + "..."
-        value = "" if v.status == "SKIP" else f"{v.value:.3f}"
+        # SKIP rows still show their number: informational scenarios exist to be
+        # read, and a blank cell throws away the measurement
+        if v.value == float("inf"):
+            value = "inf"
+        else:
+            value = f"{v.value:.3f}"
         lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {crit:<46} {value:>8}")
 
     lines.append("  " + "─" * 92)
+
+    informational = [v for v in report.verdicts if v.status == "SKIP"]
+    if informational:
+        lines.append("")
+        lines.append(
+            p.paint(f"  {len(informational)} informational (measured, not gated):", DIM)
+        )
+        for v in informational:
+            lines.append(f"    · {v.scenario}  {p.paint(v.detail, DIM)}")
 
     fails = report.failures
     if fails:

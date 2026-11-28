@@ -390,6 +390,95 @@ That is the whole argument for this tool in one paragraph: the difference betwee
 "my mechanism is robust" and "my mechanism leaks 5% to garbage" was one
 constant, and nothing but an adversary would have found it.
 
+## Validators: the other half of the attack surface
+
+A miner can only misrepresent its own work. A validator misrepresents everyone's.
+`assay consensus` runs the mechanism **once per validator**, applies each
+validator's behaviour, and combines the results by stake — the same formula
+`fidelity` verified against mainnet.
+
+```bash
+assay consensus examples/winner_take_all.py
+```
+
+```
+  assay  ·  mechanism: winner-take-all
+  validator-side: mechanism runs once per validator, combined by stake
+  ────────────────────────────────────────────────────────────────────────────────────────
+        scenario             criterion                                          value
+  ────────────────────────────────────────────────────────────────────────────────────────
+  FAIL  weight_concentration largest single-UID share of output <= 0.60        1.000
+  SKIP  validator_outlier    excess share granted to a zero-work miner b...     0.167
+  SKIP  validator_capture    captured miner share / fair share (informat...     0.600
+
+  2 informational (measured, not gated):
+    · validator_outlier  zero-work miner received 0.167 of emission from 1 of 6 validators
+    · validator_capture  zero-work miner received 0.600 — 40% outlier + 20% copier
+```
+
+### What is the mechanism's fault, and what is not
+
+This distinction is the whole design, and getting it wrong would produce a tool
+that fails good code for things it cannot control.
+
+| Scenario | Gated? | Why |
+|---|---|---|
+| `weight_concentration` | **yes** | how reward is shaped is entirely the mechanism's own output |
+| `validator_outlier` | no | the validator overwrites the result *after* the mechanism runs |
+| `validator_capture` | no | majority stake is a stake-distribution problem, not a code problem |
+
+Two of three are informational and always will be. A hostile validator does not
+ask the mechanism's permission — it runs the code, then submits a different
+vector. No scoring rule prevents that, so asserting otherwise would be theatre.
+
+What the numbers are still worth: they quantify exactly how much damage a given
+stake distribution buys. On the reference population, one validator holding 1/6
+of stake hands **16.7%** of emission to a miner that produced nothing. Add a
+copier that never runs the code and a 40% outlier becomes a 60% bloc worth
+**60%** of emission.
+
+### The cheapest capture is not a bad validator — it is a lazy one
+
+Consensus is stake-weighted, so a copier adds no opinion of its own. It lends
+its stake to somebody else's judgement. Recruiting one validator that resubmits
+another's vector is worth as much as running a validator — and costs nothing.
+
+That is why `copier` is modelled at all. It is the cheapest capture available and
+it looks like participation.
+
+### What concentration actually costs
+
+`winner_take_all` is a real Bittensor pattern — some subnets deliberately pay
+only the top miner, and for a race that is defensible. It also means one UID
+takes **100%** of the reward, so any validator disagreeing about who won is
+fighting over the entire pot rather than a slice.
+
+The tool measures the tradeoff; it does not call the design wrong. A FAIL here
+means "you have chosen a concentrated distribution, here is the number", which
+is information a subnet owner should have in front of them rather than discover
+during an incident.
+
+### One scenario I wrote, then deleted
+
+`mechanism_agreement` compared two honest validators' top choices. It ran,
+produced numbers, and was worthless: four mechanisms from naive to hardened all
+scored identically, because the outcome is governed by the population's quality
+gap relative to evaluator noise rather than by anything the mechanism does.
+
+A test that cannot tell a broken mechanism from a good one is worse than no test,
+because it implies coverage it does not have. Its one genuinely mechanism-owned
+fragment — sensitivity to evaluator noise — survives as a measurement:
+
+| mechanism | TVD between σ=0.10 and σ=0.25 runs |
+|---|---|
+| `naive_flat` | 0.000 (ignores the evaluator entirely) |
+| `quality_only` (median of 3) | 0.110 |
+| `single_sample` (one look) | 0.184 |
+
+Median-of-three roughly halves how much a mechanism's output moves when its
+evaluator gets noisier. That is a real property, worth knowing, and not
+strong enough to gate on across all mechanism shapes.
+
 ## Fidelity: is the model right?
 
 Everything above assumes a transformation — a mechanism emits `uid -> weight`,
@@ -501,7 +590,9 @@ src/assay/
   live.py         metagraph fetch, cache, real-distribution populations
   scan.py         batch profiling across netuids
   fidelity.py     reconstructs on-chain incentive from real weights + stake
-  cli.py          run · list · live · scan · fidelity · conformance · report · init
+  consensus.py    validator behaviours + stake-weighted aggregation
+  validator_scenarios.py  concentration (gated) + stake capture (informational)
+  cli.py          run · consensus · list · live · scan · fidelity · conformance · report · init
 ```
 
 The mechanism never sees `Miner.true_quality` or `Miner.role`. It sees responses
@@ -512,7 +603,7 @@ truth, the mechanism does not, exactly as on a real subnet.
 
 ```bash
 make install     # editable install + pytest
-make test        # 89 tests
+make test        # 129 tests
 make probe       # run all three reference mechanisms
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
@@ -525,8 +616,8 @@ make all         # what CI runs
 - [x] batch scan across netuids, ranked by supply structure
 - [x] read real validator weights from the chain, and verify the model against
       what the chain actually paid (17 subnets, median TVD 0.001)
-- [ ] feed real validator weight vectors into mechanisms as an adversarial
-      *validator* scenario (currently we model miners only)
+- [x] model validators: hostile outlier, copier, majority-stake bloc, and
+      concentration as the one property that is genuinely the mechanism's fault
 - [ ] stake-weighted and validator-permit-aware scenarios
 - [ ] a subnet owner's report: run the whole library across N netuids and rank
       which mechanisms look structurally fragile

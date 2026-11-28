@@ -51,6 +51,27 @@ jobs:
           uv run assay run examples/hardened.py -f markdown -o assay-report.md
           cat assay-report.md
 
+      - name: Gate — hardened must hold the gated validator scenario
+        run: |
+          uv run assay consensus examples/hardened.py -f markdown -o consensus-report.md
+          cat consensus-report.md
+
+      - name: Report — winner-take-all must fail concentration
+        run: |
+          if uv run assay consensus examples/winner_take_all.py -f json -o wtl.json; then
+            echo "::error::winner_take_all passed the concentration gate — the check lost its teeth"
+            exit 1
+          fi
+          python3 -c "
+          import json
+          d = json.load(open('wtl.json'))
+          failed = [v['scenario'] for v in d['verdicts'] if v['status'] == 'FAIL']
+          assert failed == ['weight_concentration'], failed
+          peak = next(v for v in d['verdicts'] if v['scenario'] == 'weight_concentration')['value']
+          assert peak > 0.99, peak
+          print(f'winner_take_all correctly failed on {failed} at {peak}')
+          "
+
       - name: Report — known-bad mechanisms must be caught
         run: |
           # these are expected to fail; the job passes only if they DO fail
@@ -69,8 +90,10 @@ jobs:
           name: assay-report
           path: |
             assay-report.md
+            consensus-report.md
             naive_flat.json
             quality_only.json
+            wtl.json
           if-no-files-found: ignore
 
   # Exercise the composite action itself, through the adapter shape a real

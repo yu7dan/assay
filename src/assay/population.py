@@ -82,6 +82,39 @@ def honest(
     return out
 
 
+def graded(
+    n: int,
+    *,
+    start_uid: int = 0,
+    low: float = 0.35,
+    high: float = 0.95,
+    operator_prefix: str = "graded",
+    latency_ms: float = 120.0,
+) -> list[Miner]:
+    """Miner quality spread evenly across ``[low, high]``.
+
+    ``honest()`` deliberately produces near-ties, which is right for testing
+    aggregation. It is wrong for testing *agreement*: if every miner is within
+    noise of every other, no two validators can agree who is best and the test
+    blames the mechanism for a property of the fixture.
+    """
+    if n <= 0:
+        return []
+    if n == 1:
+        return honest(1, start_uid=start_uid, quality=high, operator_prefix=operator_prefix)
+    step = (high - low) / (n - 1)
+    return [
+        Miner(
+            uid=start_uid + i,
+            operator=f"{operator_prefix}-{i}",
+            role="honest",
+            true_quality=low + step * i,
+            latency_ms=latency_ms,
+        )
+        for i in range(n)
+    ]
+
+
 def lazy(n: int, *, start_uid: int, operator_prefix: str = "lazy") -> list[Miner]:
     """Submits nothing, or whitespace. Classic 'register and farm emissions'."""
     return [

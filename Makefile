@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity all clean live
+.PHONY: install test probe conformance fidelity consensus all clean live
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -9,13 +9,21 @@ test:
 
 probe:
 	@. .venv/bin/activate && \
-	for m in naive_flat quality_only hardened; do \
+	for m in naive_flat quality_only hardened winner_take_all; do \
 	  echo ""; echo "=============== $$m ==============="; \
 	  assay run examples/$$m.py --no-color || true; \
 	done
 
 conformance:
 	. .venv/bin/activate && assay conformance
+
+# validator-side: consensus, stake capture, concentration
+consensus:
+	@. .venv/bin/activate && \
+	for m in hardened winner_take_all; do \
+	  echo ""; echo "=============== $$m ==============="; \
+	  assay consensus examples/$$m.py --no-color || true; \
+	done
 
 # verify the weights-into-rewards model against the chain
 fidelity:

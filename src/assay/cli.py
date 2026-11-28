@@ -77,6 +77,18 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--snapshot", help="use this saved metagraph snapshot instead of the network")
     run.add_argument("--cached", action="store_true", help="use the cache, never hit the network")
 
+    cons = sub.add_parser(
+        "consensus",
+        help="run validator-side scenarios through stake-weighted consensus",
+    )
+    cons.add_argument("mechanism", help="path to a .py file exposing a Mechanism")
+    cons.add_argument("--scenario", "-s", action="append", help="run only these (repeatable)")
+    cons.add_argument("--format", "-f", choices=["table", "json", "markdown"], default="table")
+    cons.add_argument("--out", "-o", help="write the report to a file instead of stdout")
+    cons.add_argument("--seed", type=int, default=0)
+    cons.add_argument("--sigma", type=float, default=0.12)
+    cons.add_argument("--no-color", action="store_true")
+
     sub.add_parser("list", help="list the adversaries in the library")
 
     scan = sub.add_parser(
@@ -224,6 +236,62 @@ def cmd_run(args: argparse.Namespace) -> int:
     else:
         print(text)
 
+    return rep.exit_code()
+
+
+def cmd_consensus(args: argparse.Namespace) -> int:
+    from .validator_scenarios import ALL_CONSENSUS_SCENARIOS
+
+    try:
+        load_mechanism(args.mechanism)
+    except Exception as exc:
+        print(f"assay: cannot load mechanism: {exc}", file=sys.stderr)
+        return 2
+
+    selected = list(ALL_CONSENSUS_SCENARIOS)
+    if args.scenario:
+        wanted = [s.strip() for s in args.scenario]
+        known = {c().name for c in ALL_CONSENSUS_SCENARIOS}
+        unknown = [w for w in wanted if w not in known]
+        if unknown:
+            print(
+                f"assay: unknown scenario {unknown[0]!r}; known: {', '.join(sorted(known))}",
+                file=sys.stderr,
+            )
+            return 2
+        selected = [c for c in ALL_CONSENSUS_SCENARIOS if c().name in wanted]
+
+    rep = runner.run_all_consensus(
+        selected,
+        lambda: load_mechanism(args.mechanism),
+        seed=args.seed,
+        eval_sigma=args.sigma,
+    )
+    rep.source = "validator-side: mechanism runs once per validator, combined by stake"
+
+    warnings: list[str] = []
+    informational = [v for v in rep.verdicts if v.status == "SKIP"]
+    if informational:
+        warnings.append(
+            f"{len(informational)} scenario(s) are informational: a hostile validator "
+            "overwrites the mechanism's output after it runs, so no scoring rule "
+            "prevents the damage. Those numbers measure stake concentration, not your code."
+        )
+
+    if args.format == "json":
+        text = report_mod.render_json(rep, warnings)
+    elif args.format == "markdown":
+        text = report_mod.render_markdown(rep, warnings)
+    else:
+        text = report_mod.render_table(rep, color=not args.no_color)
+        if warnings:
+            text += "\n" + "\n".join(f"  ⚠️  {w}" for w in warnings) + "\n"
+
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}", file=sys.stderr)
+    else:
+        print(text)
     return rep.exit_code()
 
 
@@ -459,6 +527,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     handlers = {
         "run": cmd_run,
+        "consensus": cmd_consensus,
         "list": cmd_list,
         "live": cmd_live,
         "scan": cmd_scan,
