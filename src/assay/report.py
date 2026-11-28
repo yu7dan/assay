@@ -70,28 +70,9 @@ def render_table(report: Report, *, color: bool = True) -> str:
 
 
 def render_json(report: Report, warnings: Iterable[str] = ()) -> str:
-    payload = {
-        "mechanism": report.mechanism,
-        "source": getattr(report, "source", ""),
-        "summary": {
-            "total": len(report.verdicts),
-            "passed": len(report.passed),
-            "failed": len(report.failures),
-            "exit_code": report.exit_code(),
-        },
-        "warnings": list(warnings),
-        "verdicts": [
-            {
-                "scenario": v.scenario,
-                "status": v.status,
-                "criterion": v.criterion,
-                "value": round(v.value, 6),
-                "threshold": v.threshold,
-                "detail": v.detail,
-            }
-            for v in report.verdicts
-        ],
-    }
+    payload = report.to_dict(warnings)
+    for verdict in payload["verdicts"]:
+        verdict["value"] = round(float(verdict["value"]), 6)
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 

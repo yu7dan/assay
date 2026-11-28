@@ -124,6 +124,14 @@ def _build_parser() -> argparse.ArgumentParser:
     conf.add_argument("--format", "-f", choices=["table", "json"], default="table")
     conf.add_argument("--no-color", action="store_true")
 
+    rep = sub.add_parser(
+        "report", help="re-render a saved JSON report as a table or markdown"
+    )
+    rep.add_argument("path", help="path to a JSON report written by `assay run -f json`")
+    rep.add_argument("--format", "-f", choices=["table", "markdown", "json"], default="markdown")
+    rep.add_argument("--out", "-o", help="write to this file instead of stdout")
+    rep.add_argument("--no-color", action="store_true")
+
     init = sub.add_parser("init", help="scaffold a mechanism adapter")
     init.add_argument("path", help="where to write the adapter (e.g. assay_my_subnet.py)")
 
@@ -397,6 +405,43 @@ def cmd_live(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    import json
+
+    from .types import Report as ProbeReport
+
+    path = Path(args.path)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"assay: no such report: {path}", file=sys.stderr)
+        return 2
+    except json.JSONDecodeError as exc:
+        print(f"assay: {path} is not valid JSON: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        rep = ProbeReport.from_dict(payload)
+    except Exception as exc:
+        print(f"assay: {path} does not look like an assay report: {exc}", file=sys.stderr)
+        return 2
+
+    warnings = payload.get("warnings") or []
+    if args.format == "json":
+        text = report_mod.render_json(rep, warnings)
+    elif args.format == "markdown":
+        text = report_mod.render_markdown(rep, warnings)
+    else:
+        text = report_mod.render_table(rep, color=not args.no_color)
+
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}", file=sys.stderr)
+    else:
+        print(text)
+    return rep.exit_code()
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     path = Path(args.path)
     if path.exists():
@@ -419,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         "scan": cmd_scan,
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,
+        "report": cmd_report,
         "init": cmd_init,
     }
     return handlers[args.command](args)

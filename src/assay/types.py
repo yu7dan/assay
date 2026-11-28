@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Mapping, Sequence
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +145,27 @@ class Verdict:
     def ok(self) -> bool:
         return self.status == "PASS"
 
+    def to_dict(self) -> dict:
+        return {
+            "scenario": self.scenario,
+            "status": self.status,
+            "criterion": self.criterion,
+            "value": self.value,
+            "threshold": self.threshold,
+            "detail": self.detail,
+        }
+
+    @classmethod
+    def from_dict(cls, d: Mapping) -> "Verdict":
+        return cls(
+            scenario=str(d["scenario"]),
+            status=str(d.get("status", "SKIP")),
+            criterion=str(d.get("criterion", "")),
+            value=float(d.get("value", 0.0)),
+            threshold=float(d.get("threshold", 0.0)),
+            detail=str(d.get("detail", "")),
+        )
+
 
 @dataclass(slots=True)
 class Report:
@@ -163,6 +184,28 @@ class Report:
 
     def exit_code(self) -> int:
         return 0 if not self.failures else 1
+
+    def to_dict(self, warnings: Sequence[str] = ()) -> dict:
+        return {
+            "mechanism": self.mechanism,
+            "source": self.source,
+            "summary": {
+                "total": len(self.verdicts),
+                "passed": len(self.passed),
+                "failed": len(self.failures),
+                "exit_code": self.exit_code(),
+            },
+            "warnings": list(warnings),
+            "verdicts": [v.to_dict() for v in self.verdicts],
+        }
+
+    @classmethod
+    def from_dict(cls, d: Mapping) -> "Report":
+        return cls(
+            mechanism=str(d.get("mechanism", "mechanism")),
+            source=str(d.get("source", "")),
+            verdicts=[Verdict.from_dict(v) for v in d.get("verdicts", [])],
+        )
 
 
 def summarize(seq: Sequence[float]) -> float:

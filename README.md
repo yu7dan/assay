@@ -319,6 +319,35 @@ least one broke. A mechanism regression fails the build.
 - run: assay run assay_my_subnet.py -f json -o assay.json
 ```
 
+Or use the composite action, which also posts the table to the job summary:
+
+```yaml
+- id: assay
+  uses: yu7dan/assay@main
+  with:
+    mechanism: ci/assay_adapter.py
+    fail-on-regression: "true"
+```
+
+```yaml
+outputs:
+  failures:  # count that broke
+  passed:    # count that held
+  report:    # path to the markdown report
+```
+
+A full example that comments the report onto a PR is in
+[`examples/workflows/assay-example.yml`](examples/workflows/assay-example.yml).
+The action is tested by running it against a mechanism that must pass and one
+that must fail — see the `action-selftest` and `action-detects-bad` jobs.
+
+**4. Re-render an old report.** `assay report` turns a saved JSON run back into
+a table or markdown, so CI can run once and render twice.
+
+```bash
+assay report assay.json -f markdown -o report.md
+```
+
 ## The library
 
 | scenario | what the adversary does | assertion |
@@ -472,7 +501,7 @@ src/assay/
   live.py         metagraph fetch, cache, real-distribution populations
   scan.py         batch profiling across netuids
   fidelity.py     reconstructs on-chain incentive from real weights + stake
-  cli.py          run · list · live · scan · fidelity · conformance · init
+  cli.py          run · list · live · scan · fidelity · conformance · report · init
 ```
 
 The mechanism never sees `Miner.true_quality` or `Miner.role`. It sees responses
@@ -483,7 +512,7 @@ truth, the mechanism does not, exactly as on a real subnet.
 
 ```bash
 make install     # editable install + pytest
-make test        # 79 tests
+make test        # 89 tests
 make probe       # run all three reference mechanisms
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
@@ -501,7 +530,9 @@ make all         # what CI runs
 - [ ] stake-weighted and validator-permit-aware scenarios
 - [ ] a subnet owner's report: run the whole library across N netuids and rank
       which mechanisms look structurally fragile
-- [ ] GitHub Action with a PR-comment report
+- [x] composite GitHub Action, self-tested against a mechanism that must pass
+      and one that must fail
+- [ ] publish to PyPI so the action can install a pinned release instead of a checkout
 
 ## License
 

@@ -1,0 +1,113 @@
+name: assay
+description: >-
+  Run the adversary library against a Bittensor subnet's incentive mechanism.
+  Fails the job when a scenario that used to hold starts breaking.
+author: yu7dan
+
+branding:
+  icon: activity
+  color: purple
+
+inputs:
+  mechanism:
+    description: Path to a .py file exposing an assay Mechanism.
+    required: true
+  scenarios:
+    description: >-
+      Comma-separated scenario names. Empty runs the whole library.
+    required: false
+    default: ""
+  seed:
+    description: RNG seed. Keep it fixed so a regression is reproducible.
+    required: false
+    default: "0"
+  sigma:
+    description: Evaluator noise. Defaults to the library's 0.12.
+    required: false
+    default: "0.12"
+  python-version:
+    description: Python version for the run.
+    required: false
+    default: "3.12"
+  assay-spec:
+    description: >-
+      What to install. Defaults to the repository this action lives in, which is
+      right when assay is vendored. Point at a git ref when it is not.
+    required: false
+    default: "."
+  fail-on-regression:
+    description: >-
+      "true" fails the job when any scenario FAILs. "false" reports only.
+    required: false
+    default: "true"
+  report-path:
+    description: Where to write the markdown report.
+    required: false
+    default: assay-report.md
+
+outputs:
+  failures:
+    description: Scenarios that broke the mechanism.
+    value: ${{ steps.run.outputs.failures }}
+  passed:
+    description: Scenarios that held.
+    value: ${{ steps.run.outputs.passed }}
+  report:
+    description: Path to the markdown report.
+    value: ${{ inputs.report-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+
+    - name: Install
+      shell: bash
+      run: |
+        uv venv --python "${{ inputs.python-version }}"
+        uv pip install -e "${{ inputs.assay-spec }}" 2>/dev/null \
+          || uv pip install "${{ inputs.assay-spec }}"
+
+    - name: Run the adversary library
+      id: run
+      shell: bash
+      # `assay run` exits non-zero when a scenario breaks. That must not abort
+      # the step: the report and the counts are the point, and the gate is
+      # applied deliberately at the end.
+      run: |
+        set +e
+        ARGS=("${{ inputs.mechanism }}" -f json -o assay-result.json \
+              --seed "${{ inputs.seed }}" --sigma "${{ inputs.sigma }}")
+        if [ -n "${{ inputs.scenarios }}" ]; then
+          for s in $(echo "${{ inputs.scenarios }}" | tr ',' ' '); do
+            ARGS+=(-s "$s")
+          done
+        fi
+        uv run assay run "${ARGS[@]}"
+        CODE=$?
+        set -e
+
+        FAILED=$(python3 -c "import json;print(json.load(open('assay-result.json'))['summary']['failed'])")
+        PASSED=$(python3 -c "import json;print(json.load(open('assay-result.json'))['summary']['passed'])")
+        echo "failures=$FAILED" >> "$GITHUB_OUTPUT"
+        echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
+
+        # one run, two renderings — `assay report` re-renders the saved JSON
+        set +e
+        uv run assay report assay-result.json -f markdown -o "${{ inputs.report-path }}"
+        set -e
+
+        {
+          echo "### assay — $FAILED of $((FAILED+PASSED)) scenarios broke the mechanism"
+          echo ""
+          cat "${{ inputs.report-path }}"
+        } >> "$GITHUB_STEP_SUMMARY"
+
+        if [ "${{ inputs.fail-on-regression }}" = "true" ] && [ "$CODE" -ne 0 ]; then
+          echo "::error::$FAILED of $((FAILED+PASSED)) scenarios broke the mechanism. See the job summary."
+          exit "$CODE"
+        fi
+        echo "assay: $FAILED failed, $PASSED held"

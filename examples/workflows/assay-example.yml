@@ -1,0 +1,63 @@
+# Example: gate a subnet repo's mechanism on every PR that touches it.
+#
+# This is the adoption path for assay — a tool that runs in CI gets used, a tool
+# you must remember to run does not.
+#
+# Copy this into `.github/workflows/` in your subnet repository.
+
+name: mechanism
+
+on:
+  pull_request:
+    paths:
+      - "**/mechanism.py"
+      - "**/reward.py"
+      - "**/validator.py"
+  workflow_dispatch:
+
+jobs:
+  adversary-library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # If assay lives in its own repo, check it out to a known path first:
+      - uses: actions/checkout@v4
+        with:
+          repository: yu7dan/assay
+          path: .assay
+          ref: main
+
+      - id: assay
+        uses: ./.assay
+        with:
+          mechanism: ci/assay_adapter.py
+          seed: "0"
+          fail-on-regression: "true"
+          report-path: assay-report.md
+
+      - name: Report to the PR
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          REPORT: ${{ steps.assay.outputs.report }}
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.existsSync(process.env.REPORT)
+              ? fs.readFileSync(process.env.REPORT, 'utf8')
+              : 'No report was produced.';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `<!-- assay -->\n${body}`,
+            });
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assay-report
+          path: assay-report.md
+          if-no-files-found: ignore

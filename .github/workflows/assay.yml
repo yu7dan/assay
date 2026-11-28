@@ -72,3 +72,46 @@ jobs:
             naive_flat.json
             quality_only.json
           if-no-files-found: ignore
+
+  # Exercise the composite action itself, through the adapter shape a real
+  # subnet repo would write. This is the only way to know action.yml works.
+  action-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: assay
+        with:
+          mechanism: ci/assay_adapter.py
+          seed: "0"
+          fail-on-regression: "true"
+          report-path: selftest-report.md
+      - name: Assert the action reported success
+        shell: bash
+        run: |
+          echo "failures=${{ steps.assay.outputs.failures }} passed=${{ steps.assay.outputs.passed }}"
+          test "${{ steps.assay.outputs.failures }}" = "0"
+          test "${{ steps.assay.outputs.passed }}" = "7"
+          test -f selftest-report.md
+          grep -qi "scenarios held" selftest-report.md
+
+  # The gate has to bite. Run the same action against a mechanism that must
+  # fail, with fail-on-regression off so the counts can be inspected, then
+  # assert they are what the library is supposed to report.
+  action-detects-bad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        id: assay
+        with:
+          mechanism: examples/naive_flat.py
+          fail-on-regression: "false"
+          report-path: bad-report.md
+      - name: Assert the action counted the failures
+        shell: bash
+        run: |
+          echo "failures=${{ steps.assay.outputs.failures }} passed=${{ steps.assay.outputs.passed }}"
+          test "${{ steps.assay.outputs.failures }}" = "6"
+          test "${{ steps.assay.outputs.passed }}" = "1"
+          grep -q "What broke" bad-report.md
