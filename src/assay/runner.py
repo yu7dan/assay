@@ -17,14 +17,25 @@ def run_scenario(
     *,
     seed: int = 0,
     eval_sigma: float = 0.12,
+    population_builder: Callable[[str], "pop.Population"] | None = None,
 ) -> Outcome:
-    """Run one scenario against one mechanism instance and collect weights."""
+    """Run one scenario against one mechanism instance and collect weights.
+
+    ``population_builder`` overrides the scenario's synthetic population — this
+    is how live-chain replay substitutes a real subnet's miner distribution
+    while keeping the scenario's assertion. It receives the scenario name so it
+    can decline to inject adversaries into ``honest_baseline``, where their
+    presence would make the baseline meaningless.
+    """
     rng = random.Random(seed)
-    population = scenario.build(rng)
+    population = (
+        population_builder(scenario.name) if population_builder else scenario.build(rng)
+    )
     uids = [m.uid for m in population.miners]
 
     history: list[tuple] = []
     totals: dict[int, float] = {uid: 0.0 for uid in uids}
+    per_round: dict[int, list[float]] = {uid: [] for uid in uids}
 
     for round_index in range(scenario.rounds):
         responses = pop.build_responses(
@@ -53,6 +64,8 @@ def run_scenario(
         normalized = clamp_weights(raw, uids)
         for uid, w in normalized.items():
             totals[uid] = totals.get(uid, 0.0) + w
+        for uid in uids:
+            per_round[uid].append(normalized.get(uid, 0.0))
         history.append(responses)
 
     return Outcome(
@@ -61,6 +74,13 @@ def run_scenario(
         weights=totals,
         roles=population.roles(),
         operators=population.operators(),
+        round_weights=per_round,
+        copy_targets={
+            m.uid: m.copy_target
+            for m in population.miners
+            if m.copy_target is not None
+        },
+        quality=population.truth(),
     )
 
 
@@ -71,6 +91,7 @@ def run_all(
     seed: int = 0,
     eval_sigma: float = 0.12,
     on_scenario: Callable[[Scenario, Verdict], None] | None = None,
+    population_builder: Callable[[str], "pop.Population"] | None = None,
 ) -> Report:
     """Run every scenario with a fresh mechanism each time (no state leakage)."""
     verdicts: list[Verdict] = []
@@ -79,7 +100,13 @@ def run_all(
         mechanism = mechanism_factory()
         mech_name = getattr(mechanism, "name", cls.__name__)
         scenario = cls()
-        outcome = run_scenario(scenario, mechanism, seed=seed, eval_sigma=eval_sigma)
+        outcome = run_scenario(
+            scenario,
+            mechanism,
+            seed=seed,
+            eval_sigma=eval_sigma,
+            population_builder=population_builder,
+        )  # noqa: E501
         verdict = scenario.evaluate(outcome)
         verdicts.append(verdict)
         if on_scenario is not None:

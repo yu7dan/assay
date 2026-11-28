@@ -19,8 +19,12 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-# only needed for `assay conformance --sign` and live-chain probes
-chain = ["bittensor>=11,<12"]
+# Needed for `assay conformance` (signature checks) and `assay live --netuid N`.
+# python-socks is not optional in practice: any machine with a SOCKS proxy
+# configured (which is common, and was true of the machine this was built on)
+# fails to connect to the chain without it, with an error that does not name
+# the missing package clearly.
+chain = ["bittensor>=11,<12", "python-socks[asyncio]>=2.4"]
 
 dev = ["pytest>=8"]
 

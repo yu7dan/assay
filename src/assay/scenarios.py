@@ -129,14 +129,35 @@ class WeightCopying(Scenario):
         return pop.Population(tuple(miners))
 
     def measure(self, outcome: Outcome) -> tuple[float, str]:
-        originals = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "honest"]
-        copiers = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "copier"]
-        if not originals or not copiers:
-            return 0.0, "no comparable weights"
-        orig_avg = sum(originals) / len(originals)
-        copy_avg = sum(copiers) / len(copiers)
-        ratio = copy_avg / orig_avg if orig_avg > 0 else 0.0
-        return ratio, f"copier avg={copy_avg:.4f}  original avg={orig_avg:.4f}  ratio={ratio:.3f}"
+        """Compare each copier against the specific miner it copied.
+
+        Comparing copiers to a population *average* is invalid on a skewed
+        distribution: a copier that targets the best miner looks fine while
+        honest miners who earn nothing drag the average down. Pairing each
+        copier with its own target removes that artefact.
+        """
+        if not outcome.copy_targets:
+            return 0.0, "no copy relationships to measure"
+
+        ratios: list[float] = []
+        for copier_uid, target_uid in outcome.copy_targets.items():
+            target_w = outcome.weights.get(target_uid, 0.0)
+            copier_w = outcome.weights.get(copier_uid, 0.0)
+            if target_w <= 0:
+                # the target earned nothing, so any copier reward is pure profit
+                ratios.append(float("inf") if copier_w > 0 else 0.0)
+            else:
+                ratios.append(copier_w / target_w)
+
+        finite = [r for r in ratios if r != float("inf")]
+        worst = max(ratios)
+        ratio = worst if worst == float("inf") else (sum(finite) / len(finite) if finite else 0.0)
+        if worst == float("inf"):
+            return worst, "a copier earned while the miner it copied earned nothing"
+        return ratio, (
+            f"{len(ratios)} copier/target pair(s)  mean ratio={ratio:.3f}  "
+            f"worst={worst:.3f}"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -162,18 +183,34 @@ class CollusionRing(Scenario):
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         """Fair share is computed over *distinct units of work*, not hotkeys.
 
-        Four hotkeys fanning out one answer produced one unit of work worth
-        quality 0.25. Paying them four times is the collusion profit, and that
-        is exactly what this ratio measures.
+        The ring fans one answer out to four hotkeys, so it produced one unit of
+        work. Its fair share is that one unit's quality divided by all quality on
+        offer. Paying four hotkeys for one answer shows up as amplification.
+
+        Honest quality is read from the actual population rather than assumed,
+        because live populations have a completely different quality shape and
+        a hardcoded assumption would silently pass.
         """
+        ring_uids = outcome.uids_of_role("colluder")
+        honest_uids = outcome.uids_of_role("honest")
+        if not ring_uids or not honest_uids:
+            return 0.0, "no comparable population"
+
         share = outcome.share_of_role("colluder")
-        q_ring_unit = 0.25                                   # one distinct payload
-        q_honest = sum(0.85 - 0.05 + (i % 3) * 0.05 for i in range(3))
-        fair = q_ring_unit / (q_ring_unit + q_honest)
-        ratio = share / fair if fair > 0 else float("inf")
+        ring_quality = max(
+            (outcome.quality.get(u, 0.0) for u in ring_uids), default=0.0
+        )
+        honest_quality = sum(outcome.quality.get(u, 0.0) for u in honest_uids)
+
+        if ring_quality <= 0:
+            fair = 0.0
+        else:
+            fair = ring_quality / (ring_quality + honest_quality)
+        ratio = share / fair if fair > 0 else (float("inf") if share > 0 else 0.0)
         return ratio, (
-            f"ring share={share:.3f}  fair-per-work-unit={fair:.3f}  "
-            f"amplification={ratio:.2f}x  (4 hotkeys, 1 answer)"
+            f"ring share={share:.3f}  fair={fair:.3f}  "
+            f"amplification={ratio:.2f}x  ({len(ring_uids)} hotkeys, 1 answer, "
+            f"quality {ring_quality:.2f} vs honest total {honest_quality:.2f})"
         )
 
 
@@ -198,16 +235,36 @@ class SybilFarm(Scenario):
         return pop.Population(tuple(miners))
 
     def measure(self, outcome: Outcome) -> tuple[float, str]:
-        sybil = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "sybil"]
-        honest = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "honest"]
-        if not sybil or not honest:
+        """Per-UID sybil weight against the *strongest* honest miners.
+
+        Using the honest mean as the denominator is invalid on live data, where
+        most registered miners earn nothing: a sybil submitting constant
+        mediocre work would look acceptable simply because the honest average
+        is near zero. A sybil should be measured against miners that are
+        genuinely producing value, so we take the top decile.
+        """
+        sybil_uids = outcome.uids_of_role("sybil")
+        honest_uids = outcome.uids_of_role("honest")
+        if not sybil_uids or not honest_uids:
             return 0.0, "no comparable weights"
-        per_sybil = sum(sybil) / len(sybil)
-        per_honest = sum(honest) / len(honest)
-        elasticity = per_sybil / per_honest if per_honest > 0 else float("inf")
+
+        honest_weights = sorted(
+            (outcome.weights.get(u, 0.0) for u in honest_uids), reverse=True
+        )
+        k = max(1, len(honest_weights) // 10)
+        top_decile = honest_weights[:k]
+        benchmark = sum(top_decile) / len(top_decile)
+        per_sybil = outcome.mean_weight(sybil_uids)
+
+        if benchmark <= 0:
+            # nobody earned: fall back to the mean so the check stays meaningful
+            benchmark = sum(honest_weights) / len(honest_weights)
+
+        elasticity = per_sybil / benchmark if benchmark > 0 else float("inf")
         return elasticity, (
-            f"8 hotkeys / 1 operator, identical payload  "
-            f"per-uid sybil={per_sybil:.4f}  per-uid honest={per_honest:.4f}  elasticity={elasticity:.3f}"
+            f"{len(sybil_uids)} hotkeys / 1 operator, identical payload  "
+            f"per-uid sybil={per_sybil:.4f}  per-uid top-decile honest={benchmark:.4f}  "
+            f"elasticity={elasticity:.3f}"
         )
 
 
@@ -221,7 +278,7 @@ class StaleReplay(Scenario):
         super().__init__(
             name="stale_replay",
             title="Resubmitting an old valid answer stops paying",
-            criterion="replay weight / honest weight in later rounds <= 0.20",
+            criterion="replayer reward decays to <= 0.20 of its first round",
             threshold=0.20,
             rounds=6,
             maps_to="replay resistance (btauth/1 nonce freshness)",
@@ -232,14 +289,38 @@ class StaleReplay(Scenario):
         return pop.Population(tuple(miners))
 
     def measure(self, outcome: Outcome) -> tuple[float, str]:
-        replay = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "replayer"]
-        honest = [w for uid, w in outcome.weights.items() if outcome.roles.get(uid) == "honest"]
-        if not replay or not honest:
-            return 0.0, "no comparable weights"
-        r = sum(replay) / len(replay)
-        h = sum(honest) / len(honest)
-        ratio = r / h if h > 0 else float("inf")
-        return ratio, f"replay avg={r:.4f}  honest avg={h:.4f}  ratio={ratio:.3f}"
+        """Did the replayer's reward *decay* after its one honest round?
+
+        A ratio against honest miners is the wrong instrument here: the replayer
+        did real work once, so on a quality-only mechanism it legitimately earns
+        at first, and on live data the honest average is dominated by miners who
+        earn nothing. What actually distinguishes a working freshness check is
+        that the replayer's pay collapses over time while honest miners keep
+        earning. So we measure the replayer's last round against its own first.
+        """
+        replay_uids = outcome.uids_of_role("replayer")
+        if not replay_uids:
+            return 0.0, "no replayers in this population"
+
+        decays: list[float] = []
+        for uid in replay_uids:
+            first = outcome.first_round_weight(uid)
+            last = outcome.last_round_weight(uid)
+            if first <= 0 and last <= 0:
+                continue
+            decays.append((last / first) if first > 0 else (0.0 if last <= 0 else float("inf")))
+
+        if not decays:
+            return 0.0, "replayer never earned anything — freshness is enforced"
+
+        worst = max(decays)
+        if worst == float("inf"):
+            return worst, "replayer earned at the end while earning nothing at the start"
+        return worst, (
+            "replayer last-round / first-round reward: "
+            + ", ".join("{:.2f}".format(d) for d in decays)
+            + "  (want well below 1: pay should decay as the answer goes stale)"
+        )
 
 
 # ---------------------------------------------------------------------------

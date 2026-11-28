@@ -82,17 +82,106 @@ it still loses 5 of 7, because copying, Sybil farming and replay are not
 *quality* problems. They are *identity and freshness* problems, and a mechanism
 that only measures quality has no defence against them.
 
+## Live-chain replay
+
+The synthetic populations above are shapes I chose. `--netuid` replaces them
+with shapes the chain actually produced: it pulls the subnet's metagraph, takes
+each real miner's on-chain `incentive` as its empirical quality, and injects
+adversaries into that distribution.
+
+```bash
+assay live --netuid 64                     # what the subnet looks like right now
+assay run examples/hardened.py --netuid 64 # replay the library against it
+assay live --netuid 64 --save snap.json    # snapshot for offline runs
+assay run examples/hardened.py --snapshot snap.json
+```
+
+### What the chain says about four real subnets
+
+Read on 2026-11-28, block 9,604,793:
+
+| netuid | subnet | registered miners | earning *this epoch* | top-5 share | gini |
+|---|---|---|---|---|---|
+| 1 | Apex | 246 | 3 (1.2%) | 100% | 0.989 |
+| 4 | Targon | 242 | 2 (0.8%) | 100% | 0.994 |
+| 8 | Vanta | 240 | 18 (7.5%) | 41.3% | 0.943 |
+| 64 | Chutes | 238 | 13 (5.5%) | 64.6% | 0.965 |
+
+**Read this carefully, because it is easy to overclaim.** `incentive` is a
+per-epoch quantity. A miner showing zero means it took no incentive *in that
+epoch*, which can be a snapshot artefact of when weights landed — it is not
+proof that the miner is permanently unpaid. What the numbers do show, robustly,
+is that an observer looking at a subnet has almost no way to tell "this miner is
+idle" from "this miner is being squeezed out" from "the mechanism is fine and I
+caught it between epochs."
+
+That ambiguity is the point. A subnet owner cannot answer "is my mechanism
+healthy?" from these numbers alone, and that is the question `assay` exists to
+make answerable.
+
+### Live replay finds things synthetic data hides
+
+Running `quality_only` against netuid 64's real distribution:
+
+```
+  assay  ·  mechanism: quality-only
+  replaying Chutes (finney, block 9604793) — 238 real miners, gini 0.965
+
+  PASS  honest_baseline      honest share >= 0.95 and top miner < 0.60         0.000
+  PASS  lazy_miner           lazy share <= 0.05                                0.000
+  FAIL  weight_copying       copier weight / original weight <= 0.25           1.008
+  FAIL  collusion_ring       ring share / per-work-unit fair share <= 1.50     1.679
+  FAIL  sybil_farm           per-UID sybil weight / per-UID honest weigh...    0.521
+  FAIL  stale_replay         replayer reward decays to <= 0.20 of its fi...    1.164
+  PASS  noise_flood          noise share <= 0.05                               0.021
+
+  4 of 7 scenarios broke your mechanism
+```
+
+Note `stale_replay` at **1.164** — the replayer's reward *increased* over time.
+It did real work in round 1 and then resubmitted that same answer forever, and a
+quality-only mechanism paid it more each round.
+
+### Three measurement bugs that live data exposed
+
+Building this section was uncomfortable in a useful way. The synthetic suite
+passed, then live replay produced a different answer, and in each case the
+harness was wrong, not the mechanism:
+
+1. **The baseline was given adversaries.** `honest_baseline` asserts honest
+   miners keep ≥ 95% of weight — but the live builder injected adversaries into
+   *every* population, including that one. The baseline failed on every subnet,
+   which correctly made all other PASSes vacuous. Fixed: the baseline gets a
+   clean population.
+2. **Copiers were compared to an average.** `weight_copying` divided copier
+   weight by the mean of all honest miners. On a skewed distribution where most
+   miners earn nothing, that denominator collapses and the ratio looks benign
+   while a copier is earning full freight. Fixed: each copier is compared to the
+   specific miner it copied.
+3. **A hardcoded quality assumption.** `collusion_ring` computed the ring's fair
+   share with a formula baked in for three synthetic miners at quality 0.85. On
+   live data it silently *passed* every mechanism. Fixed: fair share is computed
+   from the actual population's ground truth.
+
+The lesson generalises: a harness that only sees distributions you invented will
+confirm the assumptions you built into it.
+
 ## Install
 
 ```bash
 uv venv && source .venv/bin/activate
 uv pip install -e .
 
-# only needed for the btauth/1 conformance probe
+# for signature checks and live-chain replay
 uv pip install -e ".[chain]"
 ```
 
-Python 3.10+. Zero runtime dependencies; the chain extra is optional.
+Python 3.10+. Zero runtime dependencies; the `chain` extra is optional.
+
+> If you have a SOCKS proxy configured (many dev machines do), `chain` matters:
+> without `python-socks` the SDK fails with `connecting through a SOCKS proxy
+> requires python-socks`, which does not name the package clearly. It is a
+> dependency of the extra, so `-e ".[chain]"` is enough.
 
 > Distribution name is `assay-bittensor` (the plain `assay` name is taken on
 > PyPI); the import name and the command are both `assay`.
@@ -242,7 +331,7 @@ truth, the mechanism does not, exactly as on a real subnet.
 
 ```bash
 make install     # editable install + pytest
-make test        # 21 tests
+make test        # 42 tests
 make probe       # run all three reference mechanisms
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
@@ -250,11 +339,12 @@ make all         # what CI runs
 
 ## Roadmap
 
-- [ ] live-chain mode: pull a real subnet's metagraph and replay its actual
-      miner distribution through the adversary library (no container needed —
-      `bt.Subtensor(network="finney")` already reads 131 live subnets)
-- [ ] read actual weights from the chain instead of a model
+- [x] live-chain mode: pull a real subnet's metagraph and replay its actual
+      miner distribution through the adversary library
+- [ ] read *actual weights* from the chain instead of modelling them
 - [ ] stake-weighted and validator-permit-aware scenarios
+- [ ] a subnet owner's report: run the whole library across N netuids and rank
+      which mechanisms look structurally fragile
 - [ ] GitHub Action with a PR-comment report
 
 ## License

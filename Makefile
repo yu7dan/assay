@@ -22,6 +22,11 @@ all: test conformance
 	@. .venv/bin/activate && assay run examples/hardened.py -f json -o assay.json \
 	  && echo "gate: hardened mechanism still holds"
 
+# live replay needs network + the chain extra
+live:
+	@. .venv/bin/activate && \
+	for n in 1 4 8 64; do assay live --netuid $$n --no-color || true; done
+
 clean:
 	rm -rf .pytest_cache assay.json
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

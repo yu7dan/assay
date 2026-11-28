@@ -30,6 +30,8 @@ def render_table(report: Report, *, color: bool = True) -> str:
     lines: list[str] = []
     lines.append("")
     lines.append(f"  {p.paint('assay', BOLD)}  ·  mechanism: {report.mechanism}")
+    if getattr(report, "source", ""):
+        lines.append(f"  {p.paint(report.source, DIM)}")
     lines.append("  " + "─" * 92)
     header = f"  {'':<{STATUS_WIDTH}}  {'scenario':<{NAME_WIDTH}} {'criterion':<46} {'value':>8}"
     lines.append(p.paint(header, DIM))
@@ -70,6 +72,7 @@ def render_table(report: Report, *, color: bool = True) -> str:
 def render_json(report: Report, warnings: Iterable[str] = ()) -> str:
     payload = {
         "mechanism": report.mechanism,
+        "source": getattr(report, "source", ""),
         "summary": {
             "total": len(report.verdicts),
             "passed": len(report.passed),
@@ -94,6 +97,8 @@ def render_json(report: Report, warnings: Iterable[str] = ()) -> str:
 
 def render_markdown(report: Report, warnings: Iterable[str] = ()) -> str:
     lines = [f"# assay report — `{report.mechanism}`", ""]
+    if getattr(report, "source", ""):
+        lines += [f"_{report.source}_", ""]
     for w in warnings:
         lines.append(f"> ⚠️ {w}")
         if w:

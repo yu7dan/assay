@@ -6,6 +6,25 @@ on:
   pull_request:
 
 jobs:
+  # The package claims >=3.10, so the syntax has to actually work there. This
+  # caught a nested same-quote f-string during development, which is 3.12-only.
+  compat:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Environment (${{ matrix.python }})
+        run: |
+          uv venv --python ${{ matrix.python }}
+          uv pip install -e ".[chain,dev]"
+      - name: Tests (${{ matrix.python }})
+        run: uv run python -m pytest -q
+
   verify:
     runs-on: ubuntu-latest
     steps:

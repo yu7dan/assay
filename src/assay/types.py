@@ -87,6 +87,16 @@ class Outcome:
     roles: dict[int, str]
     #: uid -> operator, for sybil/collusion aggregation
     operators: dict[int, str]
+    #: uid -> weight per round, oldest first. Lets a scenario ask "did this
+    #: attacker's reward decay?" instead of only "what did it total?".
+    round_weights: dict[int, list[float]] = field(default_factory=dict)
+    #: copier uid -> the uid it copied, so a copier can be compared against the
+    #: specific miner it copied rather than against a population average.
+    copy_targets: dict[int, int] = field(default_factory=dict)
+    #: uid -> ground-truth quality. Scenarios need this to compute a *fair*
+    #: reward for a role without hardcoding quality assumptions, which would
+    #: break the moment the population comes from a live subnet.
+    quality: dict[int, float] = field(default_factory=dict)
     #: free-form numbers the scenario wants to report
     metrics: dict[str, float] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
@@ -103,6 +113,21 @@ class Outcome:
     def share_of_role(self, role: str) -> float:
         total = self.total_weight()
         return 0.0 if total <= 0 else self.weight_of_role(role) / total
+
+    def uids_of_role(self, role: str) -> list[int]:
+        return [uid for uid, r in self.roles.items() if r == role]
+
+    def mean_weight(self, uids: Sequence[int]) -> float:
+        vals = [self.weights.get(u, 0.0) for u in uids]
+        return (sum(vals) / len(vals)) if vals else 0.0
+
+    def first_round_weight(self, uid: int) -> float:
+        series = self.round_weights.get(uid) or []
+        return series[0] if series else 0.0
+
+    def last_round_weight(self, uid: int) -> float:
+        series = self.round_weights.get(uid) or []
+        return series[-1] if series else 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +150,8 @@ class Verdict:
 class Report:
     mechanism: str
     verdicts: list[Verdict] = field(default_factory=list)
+    #: where the population came from — empty for the synthetic library
+    source: str = ""
 
     @property
     def failures(self) -> list[Verdict]:

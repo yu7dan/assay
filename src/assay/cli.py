@@ -65,8 +65,28 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--seed", type=int, default=0)
     run.add_argument("--sigma", type=float, default=0.12, help="evaluator noise (default 0.12)")
     run.add_argument("--no-color", action="store_true")
+    # live-chain replay
+    run.add_argument(
+        "--netuid", type=int, help="replay against this real subnet's miner distribution"
+    )
+    run.add_argument("--network", default="finney", help="finney (mainnet), test, or local")
+    run.add_argument(
+        "--honest-count", type=int, default=32, help="cap real miners included (default 32)"
+    )
+    run.add_argument("--no-adversaries", action="store_true", help="real miners only, no injected adversaries")
+    run.add_argument("--snapshot", help="use this saved metagraph snapshot instead of the network")
+    run.add_argument("--cached", action="store_true", help="use the cache, never hit the network")
 
     sub.add_parser("list", help="list the adversaries in the library")
+
+    live = sub.add_parser("live", help="inspect a real subnet's miner distribution")
+    live.add_argument("--netuid", type=int, required=True)
+    live.add_argument("--network", default="finney", help="finney (mainnet), test, or local")
+    live.add_argument("--snapshot", help="read this saved snapshot instead of the network")
+    live.add_argument("--cached", action="store_true", help="use the cache, never hit the network")
+    live.add_argument("--save", help="write the snapshot to this path")
+    live.add_argument("--json", action="store_true", help="machine-readable output")
+    live.add_argument("--no-color", action="store_true")
 
     conf = sub.add_parser("conformance", help="check btauth/1 against the published golden vectors")
     conf.add_argument("--format", "-f", choices=["table", "json"], default="table")
@@ -91,6 +111,48 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"assay: {exc}", file=sys.stderr)
         return 2
 
+    # --- optional live-chain population --------------------------------------
+    population_builder = None
+    header = ""
+    if args.netuid is not None or args.snapshot:
+        from . import live as live_mod
+
+        try:
+            if args.snapshot:
+                snapshot = live_mod.load_snapshot(args.snapshot)
+            else:
+                snapshot = live_mod.fetch_metagraph(
+                    args.netuid,
+                    network=args.network,
+                    use_cache=True,
+                    max_age=(
+                        float("inf") if args.cached else live_mod.CACHE_TTL_SECONDS
+                    ),
+                )
+        except live_mod.ChainUnavailable as exc:
+            print(f"assay: {exc}", file=sys.stderr)
+            return 2
+
+        def population_builder(scenario_name: str, snap=snapshot):
+            # honest_baseline gets a clean population: injecting adversaries
+            # there would guarantee a failing baseline and make every other
+            # PASS in the report meaningless.
+            return live_mod.population_from_snapshot(
+                snap,
+                honest_count=args.honest_count,
+                adversaries=(scenario_name != "honest_baseline") and not args.no_adversaries,
+                seed=args.seed,
+            )
+
+        inc = snapshot.incentive_distribution()
+        header = (
+            f"replaying {snapshot.name or ('netuid ' + str(snapshot.netuid))} "
+            f"({snapshot.network}, block {snapshot.block}) — "
+            f"{int(inc.get('count', 0))} real miners, gini {inc.get('gini', 0):.3f}"
+        )
+        if args.format == "table":
+            print(f"\n  {header}\n", file=sys.stderr)
+
     def on_scenario(scenario, verdict):
         if args.format == "table" and not args.no_color:
             mark = {"PASS": "\033[32m·\033[0m", "FAIL": "\033[31mx\033[0m"}.get(verdict.status, "·")
@@ -102,7 +164,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         seed=args.seed,
         eval_sigma=args.sigma,
         on_scenario=on_scenario,
+        population_builder=population_builder,
     )
+    rep.source = header
     warnings = runner.sanity_check(rep)
 
     if args.format == "json":
@@ -144,6 +208,53 @@ def cmd_conformance(args: argparse.Namespace) -> int:
     return 0 if all(c.status != "FAIL" for c in checks) else 1
 
 
+def cmd_live(args: argparse.Namespace) -> int:
+    from . import live as live_mod
+
+    try:
+        if args.snapshot:
+            snapshot = live_mod.load_snapshot(args.snapshot)
+        else:
+            snapshot = live_mod.fetch_metagraph(
+                args.netuid,
+                network=args.network,
+                use_cache=True,
+                max_age=float("inf") if args.cached else live_mod.CACHE_TTL_SECONDS,
+            )
+    except live_mod.ChainUnavailable as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+
+    if args.save:
+        import json
+
+        Path(args.save).write_text(json.dumps(snapshot.to_dict()), encoding="utf-8")
+        print(f"wrote snapshot to {args.save}", file=sys.stderr)
+
+    if args.json:
+        import json
+
+        payload = {
+            "netuid": snapshot.netuid,
+            "network": snapshot.network,
+            "block": snapshot.block,
+            "name": snapshot.name,
+            "symbol": snapshot.symbol,
+            "price": snapshot.price,
+            "miners": len(snapshot.miners),
+            "validators": len(snapshot.validators),
+            "incentive": snapshot.incentive_distribution(),
+            "emission": snapshot.emission_distribution(),
+        }
+        print(json.dumps(payload, indent=2))
+    else:
+        print(live_mod.render_snapshot(snapshot, color=not args.no_color))
+    return 0
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     path = Path(args.path)
     if path.exists():
@@ -162,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     handlers = {
         "run": cmd_run,
         "list": cmd_list,
+        "live": cmd_live,
         "conformance": cmd_conformance,
         "init": cmd_init,
     }
