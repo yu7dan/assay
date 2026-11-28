@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="901" height="583" viewBox="0 0 901 583" role="img" aria-label="assay scan — 14 of the largest subnets">
+  <title>assay scan — 14 of the largest subnets</title>
+  <style>
+    .t { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; white-space: pre; }
+  </style>
+  <rect width="901" height="583" rx="10" fill="#0d1117"/>
+  <path d="M 0 10 A 10 10 0 0 1 10 0 L 891 0 A 10 10 0 0 1 901 10 L 901 34 L 0 34 Z" fill="#161b22"/>
+  <line x1="0" y1="34" x2="901" y2="34" stroke="#30363d" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="900" height="582" rx="10" fill="none" stroke="#30363d" stroke-width="1"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#ff5f57"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#febc2e"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#28c840"/>
+  <text class="t" x="450.5" y="21.0" text-anchor="middle" font-size="11" fill="#6e7681">assay scan — 14 of the largest subnets</text>
+  <text class="t" x="22" y="64" fill="#79c0ff">$ assay scan --top 14 --no-color</text>
+  <text class="t" x="22" y="83" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="102" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="121" fill="#79c0ff">  assay scan  ·  14 subnets, ranked by reward shape among miners that actually get paid</text>
+  <text class="t" x="22" y="140" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="159" fill="#c9d1d9">  netuid  subnet           paid  paid%   top1  gini* gini_all  reading</text>
+  <text class="t" x="22" y="178" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="197" fill="#c9d1d9">       4  Targon              2   0.8%  71.5% 0.215    0.994  thin supply (2) ~</text>
+  <text class="t" x="22" y="216" fill="#c9d1d9">       1  Apex                3   1.2%  41.2% 0.134    0.989  thin supply (3)</text>
+  <text class="t" x="22" y="235" fill="#c9d1d9">     116  Carbon              3   0.6%  37.5% 0.083    0.995  thin supply (3)</text>
+  <text class="t" x="22" y="254" fill="#c9d1d9">     120  Affine              1   0.1% 100.0% 0.000    0.999  single supplier ~</text>
+  <text class="t" x="22" y="273" fill="#c9d1d9">       3  Teutonic            3   1.2%  33.3% 0.000    0.988  thin supply (3)</text>
+  <text class="t" x="22" y="292" fill="#c9d1d9">       9  iota                1   0.4% 100.0% 0.000    0.996  single supplier ~</text>
+  <text class="t" x="22" y="311" fill="#c9d1d9">      18  Zeus               33  13.4%  62.1% 0.897    0.986  paid set highly uneven</text>
+  <text class="t" x="22" y="330" fill="#c9d1d9">       6  Numinous          163  70.0%   7.6% 0.895    0.926  paid set highly uneven</text>
+  <text class="t" x="22" y="349" fill="#c9d1d9">      24  ms.computer       958  93.6%   0.8% 0.598    0.623  paid set uneven</text>
+  <text class="t" x="22" y="368" fill="#c9d1d9">      58  Attune             53  10.8%  30.0% 0.573    0.954  paid set uneven</text>
+  <text class="t" x="22" y="387" fill="#c9d1d9">       8  Vanta              18   7.5%   8.7% 0.242    0.943  paid set spread</text>
+  <text class="t" x="22" y="406" fill="#c9d1d9">       5  Hone              239  97.6%   0.7% 0.197    0.216  paid set spread</text>
+  <text class="t" x="22" y="425" fill="#c9d1d9">      42  CADmind             5   1.4%  20.0% 0.000    0.986  paid set spread</text>
+  <text class="t" x="22" y="444" fill="#c9d1d9">       2  DaniLabs            0   0.0%   0.0% 0.000    0.000  validators only — no miner paid</text>
+  <text class="t" x="22" y="463" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="482" fill="#c9d1d9">  thin supply (&lt;5 paid miners): 6/14   validators only (no miner paid): 1/14   median paid count 4   median gini* 0.219</text>
+  <text class="t" x="22" y="501" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="520" fill="#c9d1d9">  how to read this</text>
+  <text class="t" x="22" y="539" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="558" fill="#c9d1d9">  ... ranked by supply structure; see README for the full method</text>
+</svg>

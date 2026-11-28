@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus all clean live
+.PHONY: install test probe conformance fidelity consensus all clean live assets
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -38,6 +38,10 @@ all: test conformance
 live:
 	@. .venv/bin/activate && \
 	for n in 1 4 8 64; do assay live --netuid $$n --no-color || true; done
+
+# regenerate the README images from real output
+assets:
+	. .venv/bin/activate && python tools/render_terminal_svg.py
 
 clean:
 	rm -rf .pytest_cache assay.json

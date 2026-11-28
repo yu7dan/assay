@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="721" height="393" viewBox="0 0 721 393" role="img" aria-label="assay — the reference mechanism holds every scenario">
+  <title>assay — the reference mechanism holds every scenario</title>
+  <style>
+    .t { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 12px; white-space: pre; }
+  </style>
+  <rect width="721" height="393" rx="10" fill="#0d1117"/>
+  <path d="M 0 10 A 10 10 0 0 1 10 0 L 711 0 A 10 10 0 0 1 721 10 L 721 34 L 0 34 Z" fill="#161b22"/>
+  <line x1="0" y1="34" x2="721" y2="34" stroke="#30363d" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="720" height="392" rx="10" fill="none" stroke="#30363d" stroke-width="1"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#ff5f57"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#febc2e"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#28c840"/>
+  <text class="t" x="360.5" y="21.0" text-anchor="middle" font-size="11" fill="#6e7681">assay — the reference mechanism holds every scenario</text>
+  <text class="t" x="22" y="64" fill="#79c0ff">$ assay run examples/hardened.py --no-color</text>
+  <text class="t" x="22" y="83" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="102" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="121" fill="#79c0ff">  assay  ·  mechanism: hardened-reference</text>
+  <text class="t" x="22" y="140" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="159" fill="#c9d1d9">        scenario             criterion                                         value</text>
+  <text class="t" x="22" y="178" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="197" fill="#3fb950" font-weight="600">  PASS  honest_baseline      honest share &gt;= 0.95 and top miner &lt; 0.60         0.000</text>
+  <text class="t" x="22" y="216" fill="#3fb950" font-weight="600">  PASS  lazy_miner           lazy share &lt;= 0.05                                0.000</text>
+  <text class="t" x="22" y="235" fill="#3fb950" font-weight="600">  PASS  weight_copying       copier weight / original weight &lt;= 0.25           0.000</text>
+  <text class="t" x="22" y="254" fill="#3fb950" font-weight="600">  PASS  collusion_ring       ring share / per-work-unit fair share &lt;= 1.50     0.000</text>
+  <text class="t" x="22" y="273" fill="#3fb950" font-weight="600">  PASS  sybil_farm           per-UID sybil weight / per-UID honest weigh...    0.067</text>
+  <text class="t" x="22" y="292" fill="#3fb950" font-weight="600">  PASS  stale_replay         replayer reward decays to &lt;= 0.20 of its fi...    0.000</text>
+  <text class="t" x="22" y="311" fill="#3fb950" font-weight="600">  PASS  noise_flood          noise share &lt;= 0.05                               0.000</text>
+  <text class="t" x="22" y="330" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────</text>
+  <text class="t" x="22" y="349" fill="#c9d1d9"></text>
+  <text class="t" x="22" y="368" fill="#c9d1d9">  all scenarios held.</text>
+</svg>
