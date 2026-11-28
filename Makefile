@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance all clean
+.PHONY: install test probe conformance fidelity all clean live
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -16,6 +16,10 @@ probe:
 
 conformance:
 	. .venv/bin/activate && assay conformance
+
+# verify the weights-into-rewards model against the chain
+fidelity:
+	. .venv/bin/activate && assay fidelity --netuid 64
 
 # what CI runs
 all: test conformance

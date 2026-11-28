@@ -97,6 +97,20 @@ def _build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--refresh", action="store_true", help="ignore the metagraph cache")
     scan.add_argument("--no-color", action="store_true")
 
+    fid = sub.add_parser(
+        "fidelity",
+        help="verify the harness's weights-into-rewards model against the chain",
+    )
+    fid.add_argument("--netuid", type=int, help="subnet to check")
+    fid.add_argument("--network", default="finney")
+    fid.add_argument("--mechid", type=int, default=0, help="mechanism index (default 0)")
+    fid.add_argument("--snapshot", help="read a saved weight snapshot instead of the chain")
+    fid.add_argument("--save", help="write the weight snapshot to this path")
+    fid.add_argument("--refresh", action="store_true", help="ignore the cache")
+    fid.add_argument("--worst", type=int, default=10, help="how many rows to show (default 10)")
+    fid.add_argument("--format", "-f", choices=["table", "json"], default="table")
+    fid.add_argument("--no-color", action="store_true")
+
     live = sub.add_parser("live", help="inspect a real subnet's miner distribution")
     live.add_argument("--netuid", type=int, required=True)
     live.add_argument("--network", default="finney", help="finney (mainnet), test, or local")
@@ -226,6 +240,56 @@ def cmd_conformance(args: argparse.Namespace) -> int:
     return 0 if all(c.status != "FAIL" for c in checks) else 1
 
 
+def cmd_fidelity(args: argparse.Namespace) -> int:
+    from . import fidelity as fid_mod
+    from .live import ChainUnavailable
+
+    if not args.netuid and not args.snapshot:
+        print("assay: fidelity needs --netuid or --snapshot", file=sys.stderr)
+        return 2
+
+    try:
+        if args.snapshot:
+            snapshot = fid_mod.load_weight_snapshot(args.snapshot)
+        else:
+            snapshot = fid_mod.fetch_weights(
+                args.netuid,
+                network=args.network,
+                mechid=args.mechid,
+                use_cache=not args.refresh,
+            )
+    except ChainUnavailable as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+
+    if args.save:
+        import json
+
+        Path(args.save).write_text(json.dumps(snapshot.to_dict()), encoding="utf-8")
+        print(f"wrote weight snapshot to {args.save}", file=sys.stderr)
+
+    if not snapshot.rows:
+        print(
+            "assay: no validator weight rows on this subnet — nothing to verify "
+            "(nobody has set weights this epoch)",
+            file=sys.stderr,
+        )
+        return 2
+
+    result = fid_mod.measure_fidelity(snapshot, worst_n=args.worst)
+
+    if args.format == "json":
+        print(fid_mod.render_fidelity_json(result))
+    else:
+        print(fid_mod.render_fidelity(result, color=not args.no_color))
+
+    # exit code reports whether the model held, so CI can gate on it
+    return 0 if result.tvd <= fid_mod.CLOSE else 1
+
+
 def cmd_scan(args: argparse.Namespace) -> int:
     from . import scan as scan_mod
     from .live import ChainUnavailable
@@ -353,6 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         "list": cmd_list,
         "live": cmd_live,
         "scan": cmd_scan,
+        "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,
         "init": cmd_init,
     }

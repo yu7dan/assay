@@ -361,6 +361,59 @@ That is the whole argument for this tool in one paragraph: the difference betwee
 "my mechanism is robust" and "my mechanism leaks 5% to garbage" was one
 constant, and nothing but an adversary would have found it.
 
+## Fidelity: is the model right?
+
+Everything above assumes a transformation — a mechanism emits `uid -> weight`,
+and that becomes a reward. `assay fidelity` tests that assumption against the
+chain:
+
+```
+incentive[m] = Σ_v (stake_v × weight[v][m]) / Σ_v stake_v
+```
+
+```bash
+assay fidelity --netuid 64
+```
+
+```
+  assay fidelity  ·  netuid 64  ·  finney
+  ──────────────────────────────────────────────────────────────────────────────
+  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v
+  validators with weights    14
+  stake across them          3,706,598.5
+  miners receiving incentive 17
+
+  agreement   TVD 0.0003   exact
+  the stake-weighted model reproduces the chain's own incentive figure to within rounding
+
+     uid     on-chain   reconstructed       delta
+  ──────────────────────────────────────────────────────────────────────────────
+      82     0.070665        0.070852   -0.000188
+     228     0.039887        0.040024   -0.000136
+      21     0.228138        0.228025   +0.000113
+```
+
+Measured across **17 mainnet subnets on 2026-11-28**: 16 within TVD ≤ 0.05,
+median **0.001**. The model is verified, not assumed — which matters, because
+every verdict this tool produces sits downstream of it.
+
+### The bug this found
+
+The first version of the check reported a **TVD of 0.37** on netuid 24. That
+looked like a topology difference worth writing up. It was a bug.
+
+The chain stores a weight row for *any* hotkey that submits one, but a row from
+a hotkey **without a validator permit** never enters consensus. On netuid 24 one
+non-permitted hotkey held 37% of the stake and had submitted a full weight
+vector; counting it distorted the reconstruction completely.
+
+Filtering to permit-holders took that subnet from 0.37 to **0.0054**. Eight of
+the 17 subnets sampled had such rows, so this was not an edge case — it was the
+common case, silently corrupting an innocent-looking number.
+
+That is the same lesson as the scan correction, in a different register: a
+measurement that looks plausible is not the same as a measurement that is right.
+
 ## btauth/1 conformance
 
 A separate probe, and the only one with an objective oracle: the v11 docs publish
@@ -418,7 +471,8 @@ src/assay/
   report.py       table / json / markdown
   live.py         metagraph fetch, cache, real-distribution populations
   scan.py         batch profiling across netuids
-  cli.py          run · list · live · scan · conformance · init
+  fidelity.py     reconstructs on-chain incentive from real weights + stake
+  cli.py          run · list · live · scan · fidelity · conformance · init
 ```
 
 The mechanism never sees `Miner.true_quality` or `Miner.role`. It sees responses
@@ -429,7 +483,7 @@ truth, the mechanism does not, exactly as on a real subnet.
 
 ```bash
 make install     # editable install + pytest
-make test        # 58 tests
+make test        # 79 tests
 make probe       # run all three reference mechanisms
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
@@ -440,7 +494,10 @@ make all         # what CI runs
 - [x] live-chain mode: pull a real subnet's metagraph and replay its actual
       miner distribution through the adversary library
 - [x] batch scan across netuids, ranked by supply structure
-- [ ] read *actual weights* from the chain instead of modelling them
+- [x] read real validator weights from the chain, and verify the model against
+      what the chain actually paid (17 subnets, median TVD 0.001)
+- [ ] feed real validator weight vectors into mechanisms as an adversarial
+      *validator* scenario (currently we model miners only)
 - [ ] stake-weighted and validator-permit-aware scenarios
 - [ ] a subnet owner's report: run the whole library across N netuids and rank
       which mechanisms look structurally fragile
