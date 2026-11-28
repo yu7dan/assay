@@ -12,9 +12,12 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-132%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-174%20passing-brightgreen)](tests/)
+[![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**[assay-bittensor.vercel.app](https://assay-bittensor.vercel.app)** — docs, live scan output, and the full evidence trail
 
 [Install](#install) · [Use](#use-it) · [Evidence](#evidence) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
