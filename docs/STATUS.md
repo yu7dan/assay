@@ -1,7 +1,7 @@
 # assay — status
 
 Owner: [@yu7dan](https://github.com/yu7dan) · Repo: [github.com/yu7dan/assay](https://github.com/yu7dan/assay)
-Last updated: 2026-11-28 · v0.2
+Last updated: 2026-11-28 · v0.3
 
 ---
 
@@ -15,22 +15,23 @@ their scoring logic.
 
 | | |
 |---|---|
-| Version | v0.2 (adversary library + live chain + batch scan) |
-| Tests | 58 passing |
-| CI | green on Python 3.10 / 3.11 / 3.12 / 3.13 |
+| Version | v0.3 |
+| Tests | 89 passing |
+| CI | 7 jobs green: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime deps | none (bittensor is an optional extra) |
 | License | MIT |
-| Commands | `run` · `list` · `live` · `scan` · `conformance` · `init` |
+| Commands | `run` · `list` · `live` · `scan` · `fidelity` · `conformance` · `report` · `init` |
+| GitHub Action | composite, self-tested on GitHub |
 
 **Verify it in three commands:**
 
 ```bash
 cd assay && make install
-make test     # 58 tests
+make test     # 89 tests
 make probe    # three reference mechanisms, side by side
 ```
 
-## Evidence A — the three-tier comparison
+## Evidence A — three-tier comparison
 
 Same suite, same seeds, same evaluator noise — only the policy differs:
 
@@ -58,8 +59,6 @@ scoring, median of three samples, empty submissions rejected — still loses 5 o
 | median paid miner count | **3** |
 | median `gini*` among paid sets | **0.219** |
 
-Individual shapes:
-
 | netuid | subnet | paid miners | top-1 share | gini* | reading |
 |---|---|---|---|---|---|
 | 15 | ORO | 70 | **94.9%** | 0.950 | one miner takes almost all |
@@ -70,10 +69,35 @@ Individual shapes:
 | 22 | Desearch | 240 | 0.8% | 0.092 | healthy |
 
 Caveat that must travel with this table: `incentive` is per-epoch. A zero means
-"earned nothing in this epoch", not "permanently unpaid". The scan ranks where to
-investigate; it does not accuse anyone.
+"earned nothing in this epoch", not "permanently unpaid".
 
-## Evidence C — btauth/1 conformance
+## Evidence C — the model is verified
+
+`assay fidelity` reconstructs on-chain incentive from real validator weights and
+real stake, then measures the distance from what the chain actually paid:
+
+```
+incentive[m] = Σ_v (stake_v × weight[v][m]) / Σ_v stake_v
+```
+
+**17 mainnet subnets, 2026-11-28: 16 within TVD ≤ 0.05, median 0.001.**
+
+This matters because every verdict the tool produces sits downstream of that
+transformation. It is now verified against reality rather than assumed.
+
+### The bug that check found in itself
+
+The first version reported **TVD 0.37** on netuid 24 and it looked like a
+topology difference worth documenting. It was a bug: the chain stores a weight
+row for *any* hotkey that submits one, but a row from a hotkey **without a
+validator permit** never enters consensus. One non-permitted hotkey held 37% of
+that subnet's stake with a full weight vector.
+
+Filtering to permit-holders took it from 0.37 to **0.0054**. Eight of the 17
+subnets had such rows — the common case, silently corrupting an innocent-looking
+number.
+
+## Evidence D — btauth/1 conformance
 
 `assay conformance` verifies the v11 signed-request format against the golden
 vectors published in the docs, including the pinned ed25519 signature checked
@@ -87,6 +111,9 @@ byte-for-byte. Correctness there is not a matter of opinion.
 - [x] three reference mechanisms at three quality tiers
 - [x] live metagraph replay (`--netuid`, `--snapshot`), offline-testable
 - [x] batch scan with supply-structure ranking
+- [x] fidelity check verifying the weights-into-rewards model
+- [x] composite GitHub Action, self-tested against a passing and a failing mechanism
+- [x] `assay report` for re-rendering saved runs
 - [x] CI gate that fails if a known-bad mechanism ever starts passing
 - [x] Python 3.10–3.13 matrix
 
@@ -94,11 +121,8 @@ byte-for-byte. Correctness there is not a matter of opinion.
 
 | # | Task | Why it matters |
 |---|---|---|
-| [#1](https://github.com/yu7dan/assay/issues/1) | read actual weights from the chain | closes the gap between "modelled" and "real consensus" |
-| [#2](https://github.com/yu7dan/assay/issues/2) | stake-weighted + validator-permit scenarios | stake decides whose vote matters; not modelled yet |
-| [#4](https://github.com/yu7dan/assay/issues/4) | reusable GitHub Action | the adoption path |
-| [#5](https://github.com/yu7dan/assay/issues/5) | publish to PyPI | `uvx assay-bittensor` vs "clone this" |
-| [#3](https://github.com/yu7dan/assay/issues/3) | ~~batch report~~ | **done in v0.2** |
+| [#2](https://github.com/yu7dan/assay/issues/2) | stake-weighted + validator-permit adversarial scenarios | we model miners only; a hostile validator is the other half |
+| [#5](https://github.com/yu7dan/assay/issues/5) | publish to PyPI | needs the owner's PyPI account — blocked on a human |
 
 ## Hackathon context
 
@@ -117,9 +141,9 @@ $3,000 pool, $1,500 first. Submission closes 2027-01-12 23:59 UTC+8.
 | Weight | Criterion | How assay answers it |
 |---|---|---|
 | 25% | Practical utility & impact | one command instead of "deploy and watch", with a named fix per failure |
-| 25% | Technical execution & reliability | 58 tests, 4-version CI matrix, objective conformance oracle, exit-code gate |
-| 15% | Developer experience | 10-line adapter, `assay init` scaffold, JSON/markdown output |
-| 15% | Interoperability & extensibility | plain Python protocol; wraps any existing reward function |
+| 25% | Technical execution & reliability | 89 tests, 4-version CI matrix, self-tested action, verified model, conformance oracle |
+| 15% | Developer experience | 10-line adapter, `assay init` scaffold, JSON/markdown, CI in 5 lines |
+| 15% | Interoperability & extensibility | plain Python protocol; composite action; wraps any existing reward function |
 | 10% | Problem relevance | official v11 template archived, no replacement exists |
 | 10% | Originality | nothing else tests incentive mechanisms adversarially |
 
@@ -127,11 +151,12 @@ $3,000 pool, $1,500 first. Submission closes 2027-01-12 23:59 UTC+8.
 
 1. **No Docker.** A local chain needs admin rights this machine does not grant,
    and it is unnecessary: mainnet and testnet are both reachable read-only, so
-   replay runs on real data instead of a simulation. Fewer dependencies, stronger
-   claim.
-2. **The scan metric was rebuilt.** The first version measured participation
-   (how many registered UIDs earn), which is structural on this network and
-   produced identical verdicts for every subnet. It now measures supply.
-3. **Findings are framed as observations, not accusations.** A zero incentive is
-   a per-epoch fact. Nothing here attributes intent to an operator, and every
-   output carries that caveat.
+   replay runs on real data instead of a simulation.
+2. **The scan metric was rebuilt.** The first version measured participation,
+   which is structural on this network and produced identical verdicts for every
+   subnet. It now measures supply.
+3. **The fidelity check shipped a bug and then caught it.** Documented rather
+   than quietly fixed — a tool that reports its own errors is more trustworthy
+   than one that only reports yours.
+4. **Findings are framed as observations, not accusations.** A zero incentive is
+   a per-epoch fact. Nothing here attributes intent to an operator.
