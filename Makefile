@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus rate track all clean live assets
+.PHONY: install test probe conformance fidelity consensus rate track all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -47,6 +47,17 @@ all: test conformance
 live:
 	@. .venv/bin/activate && \
 	for n in 1 4 8 64; do assay live --netuid $$n --no-color || true; done
+
+# capture real stdout for the demo film — the film reads these files, so this
+# must run before rendering and after any change to the CLI output format
+video-captures:
+	@mkdir -p /tmp/vid
+	. .venv/bin/activate && assay run examples/winner_take_all.py --no-color > /tmp/vid/wta.txt 2>&1 || true
+	. .venv/bin/activate && assay run examples/hardened.py --no-color > /tmp/vid/hardened.txt 2>&1
+	. .venv/bin/activate && assay scan --top 8 --no-color > /tmp/vid/scan.txt 2>&1
+	. .venv/bin/activate && assay rate --top 8 --no-color > /tmp/vid/rate.txt 2>&1
+	. .venv/bin/activate && assay consensus examples/winner_take_all.py --no-color > /tmp/vid/consensus.txt 2>&1 || true
+	@echo "captured 5 files into /tmp/vid"
 
 # regenerate the README images from real output
 assets:

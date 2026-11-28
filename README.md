@@ -19,6 +19,8 @@
 
 **[assay-bittensor.vercel.app](https://assay-bittensor.vercel.app)** — docs, live scan output, and the full evidence trail
 
+**[▶ Watch the 3-minute demo](docs/video/assay-demo.mp4)** — every line of terminal output is real stdout, rendered to film (no screen recording, no stock footage)
+
 [Install](#install) · [Use](#use-it) · [Evidence](#evidence) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
 </div>
