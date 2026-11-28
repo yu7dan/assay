@@ -1,0 +1,55 @@
+name: assay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Create environment
+        run: |
+          uv venv --python 3.12
+          uv pip install -e ".[chain,dev]"
+
+      - name: Unit tests
+        run: uv run python -m pytest -q
+
+      - name: btauth/1 conformance
+        run: uv run assay conformance
+
+      - name: Gate — hardened reference must hold every scenario
+        run: |
+          uv run assay run examples/hardened.py -f markdown -o assay-report.md
+          cat assay-report.md
+
+      - name: Report — known-bad mechanisms must be caught
+        run: |
+          # these are expected to fail; the job passes only if they DO fail
+          for bad in naive_flat quality_only; do
+            if uv run assay run examples/$bad.py -f json -o $bad.json; then
+              echo "::error::$bad passed the suite — the harness lost its teeth"
+              exit 1
+            fi
+            echo "$bad correctly failed $(python3 -c "import json;print(json.load(open('$bad.json'))['summary']['failed'])") scenarios"
+          done
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assay-report
+          path: |
+            assay-report.md
+            naive_flat.json
+            quality_only.json
+          if-no-files-found: ignore

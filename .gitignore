@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# probe artifacts
+subnetprobe.json
+probe-report.md
+*.localnet.log
+
+# wallets — never commit keys
+wallets/
+*.keyfile
+.env
+.env.*
+!.env.example
+
+.DS_Store

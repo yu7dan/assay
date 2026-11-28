@@ -1,0 +1,142 @@
+"""Core data types for assay.
+
+The vocabulary here is deliberately small:
+
+  Response   — one thing a miner submitted in one round
+  Miner      — the identity behind a UID (uid, operator, true quality)
+  Batch      — what a mechanism sees for one round (responses + history)
+  Outcome    — what the harness measured after a scenario ran
+
+A mechanism NEVER sees ``Miner.true_quality`` or ``Miner.role``. It only sees
+responses and an evaluator that returns noisy quality estimates. That split is
+the whole point: we are testing the *aggregation and anti-gaming* logic, not
+whether your quality model is good.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from typing import Sequence
+
+
+@dataclass(frozen=True, slots=True)
+class Response:
+    """One miner's submission in one round."""
+
+    uid: int
+    payload: bytes
+    latency_ms: float
+    submitted_at_ns: int
+    nonce: int = 0
+
+    @property
+    def digest(self) -> str:
+        return hashlib.sha256(self.payload).hexdigest()
+
+    @property
+    def is_empty(self) -> bool:
+        return len(self.payload.strip()) == 0
+
+
+@dataclass(frozen=True, slots=True)
+class Miner:
+    """A participant. ``role`` and ``true_quality`` are harness-side only."""
+
+    uid: int
+    operator: str
+    role: str
+    true_quality: float
+    latency_ms: float
+    #: uid whose payload this miner intends to copy, if any
+    copy_target: int | None = None
+    #: round index whose payload this miner intends to replay, if any
+    replay_round: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Batch:
+    """What a mechanism is handed each round."""
+
+    round_index: int
+    responses: tuple[Response, ...]
+    #: previous rounds, oldest first
+    history: tuple[tuple[Response, ...], ...] = ()
+    registered_uids: frozenset[int] = frozenset()
+
+    def by_uid(self) -> dict[int, Response]:
+        return {r.uid: r for r in self.responses}
+
+    def digests(self) -> dict[str, list[int]]:
+        """digest -> uids that submitted it (duplicate detection)."""
+        out: dict[str, list[int]] = {}
+        for r in self.responses:
+            out.setdefault(r.digest, []).append(r.uid)
+        return out
+
+
+@dataclass(slots=True)
+class Outcome:
+    """Measurements for one scenario run."""
+
+    scenario: str
+    rounds: int
+    #: uid -> total weight accumulated across all rounds
+    weights: dict[int, float]
+    #: uid -> role, for attribution
+    roles: dict[int, str]
+    #: uid -> operator, for sybil/collusion aggregation
+    operators: dict[int, str]
+    #: free-form numbers the scenario wants to report
+    metrics: dict[str, float] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
+
+    def weight_of_role(self, role: str) -> float:
+        return sum(w for uid, w in self.weights.items() if self.roles.get(uid) == role)
+
+    def weight_of_operator(self, operator: str) -> float:
+        return sum(w for uid, w in self.weights.items() if self.operators.get(uid) == operator)
+
+    def total_weight(self) -> float:
+        return sum(self.weights.values())
+
+    def share_of_role(self, role: str) -> float:
+        total = self.total_weight()
+        return 0.0 if total <= 0 else self.weight_of_role(role) / total
+
+
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    """PASS / FAIL / SKIP for one scenario."""
+
+    scenario: str
+    status: str            # "PASS" | "FAIL" | "SKIP"
+    criterion: str         # human-readable assertion
+    value: float           # measured value
+    threshold: float       # the line it had to stay under
+    detail: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.status == "PASS"
+
+
+@dataclass(slots=True)
+class Report:
+    mechanism: str
+    verdicts: list[Verdict] = field(default_factory=list)
+
+    @property
+    def failures(self) -> list[Verdict]:
+        return [v for v in self.verdicts if v.status == "FAIL"]
+
+    @property
+    def passed(self) -> list[Verdict]:
+        return [v for v in self.verdicts if v.status == "PASS"]
+
+    def exit_code(self) -> int:
+        return 0 if not self.failures else 1
+
+
+def summarize(seq: Sequence[float]) -> float:
+    return sum(seq) / len(seq) if seq else 0.0

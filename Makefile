@@ -1,0 +1,27 @@
+.PHONY: install test probe conformance all clean
+
+install:
+	uv venv --python 3.12 2>/dev/null || true
+	. .venv/bin/activate && uv pip install -e ".[chain,dev]"
+
+test:
+	. .venv/bin/activate && python -m pytest -q
+
+probe:
+	@. .venv/bin/activate && \
+	for m in naive_flat quality_only hardened; do \
+	  echo ""; echo "=============== $$m ==============="; \
+	  assay run examples/$$m.py --no-color || true; \
+	done
+
+conformance:
+	. .venv/bin/activate && assay conformance
+
+# what CI runs
+all: test conformance
+	@. .venv/bin/activate && assay run examples/hardened.py -f json -o assay.json \
+	  && echo "gate: hardened mechanism still holds"
+
+clean:
+	rm -rf .pytest_cache assay.json
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
