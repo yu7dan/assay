@@ -19,21 +19,21 @@
   <text class="t" x="22" y="159" fill="#c9d1d9">  netuid  subnet           paid  paid%   top1  gini* gini_all  reading</text>
   <text class="t" x="22" y="178" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
   <text class="t" x="22" y="197" fill="#c9d1d9">       4  Targon              2   0.8%  71.5% 0.215    0.994  thin supply (2) ~</text>
-  <text class="t" x="22" y="216" fill="#c9d1d9">       1  Apex                3   1.2%  41.2% 0.134    0.989  thin supply (3)</text>
-  <text class="t" x="22" y="235" fill="#c9d1d9">     116  Carbon              3   0.6%  37.5% 0.083    0.995  thin supply (3)</text>
-  <text class="t" x="22" y="254" fill="#c9d1d9">     120  Affine              1   0.1% 100.0% 0.000    0.999  single supplier ~</text>
-  <text class="t" x="22" y="273" fill="#c9d1d9">       3  Teutonic            3   1.2%  33.3% 0.000    0.988  thin supply (3)</text>
+  <text class="t" x="22" y="216" fill="#c9d1d9">       1  Apex                3   1.2%  43.7% 0.157    0.990  thin supply (3)</text>
+  <text class="t" x="22" y="235" fill="#c9d1d9">       3  Teutonic            4   1.6%  40.0% 0.150    0.987  thin supply (4)</text>
+  <text class="t" x="22" y="254" fill="#c9d1d9">     116  Carbon              3   0.6%  37.5% 0.083    0.995  thin supply (3)</text>
+  <text class="t" x="22" y="273" fill="#c9d1d9">     120  Affine              1   0.1% 100.0% 0.000    0.999  single supplier ~</text>
   <text class="t" x="22" y="292" fill="#c9d1d9">       9  iota                1   0.4% 100.0% 0.000    0.996  single supplier ~</text>
-  <text class="t" x="22" y="311" fill="#c9d1d9">      18  Zeus               33  13.4%  62.1% 0.897    0.986  paid set highly uneven</text>
-  <text class="t" x="22" y="330" fill="#c9d1d9">       6  Numinous          163  70.0%   7.6% 0.895    0.926  paid set highly uneven</text>
-  <text class="t" x="22" y="349" fill="#c9d1d9">      24  ms.computer       958  93.6%   0.8% 0.598    0.623  paid set uneven</text>
-  <text class="t" x="22" y="368" fill="#c9d1d9">      58  Attune             53  10.8%  30.0% 0.573    0.954  paid set uneven</text>
-  <text class="t" x="22" y="387" fill="#c9d1d9">       8  Vanta              18   7.5%   8.7% 0.242    0.943  paid set spread</text>
-  <text class="t" x="22" y="406" fill="#c9d1d9">       5  Hone              239  97.6%   0.7% 0.197    0.216  paid set spread</text>
+  <text class="t" x="22" y="311" fill="#c9d1d9">       6  Numinous          163  70.0%   7.6% 0.895    0.926  paid set highly uneven</text>
+  <text class="t" x="22" y="330" fill="#c9d1d9">      18  Zeus               33  13.4%  35.4% 0.872    0.983  paid set highly uneven</text>
+  <text class="t" x="22" y="349" fill="#c9d1d9">      24  ms.computer       958  93.6%   1.1% 0.649    0.671  paid set uneven</text>
+  <text class="t" x="22" y="368" fill="#c9d1d9">      58  Attune             56  11.3%  20.0% 0.530    0.947  paid set uneven</text>
+  <text class="t" x="22" y="387" fill="#c9d1d9">       8  Vanta              19   7.9%   8.5% 0.255    0.941  paid set spread</text>
+  <text class="t" x="22" y="406" fill="#c9d1d9">       5  Hone              241  98.4%   0.7% 0.198    0.211  paid set spread</text>
   <text class="t" x="22" y="425" fill="#c9d1d9">      42  CADmind             5   1.4%  20.0% 0.000    0.986  paid set spread</text>
   <text class="t" x="22" y="444" fill="#c9d1d9">       2  DaniLabs            0   0.0%   0.0% 0.000    0.000  validators only — no miner paid</text>
   <text class="t" x="22" y="463" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
-  <text class="t" x="22" y="482" fill="#c9d1d9">  thin supply (&lt;5 paid miners): 6/14   validators only (no miner paid): 1/14   median paid count 4   median gini* 0.219</text>
+  <text class="t" x="22" y="482" fill="#c9d1d9">  thin supply (&lt;5 paid miners): 6/14   validators only (no miner paid): 1/14   median paid count 4   median gini* 0.227</text>
   <text class="t" x="22" y="501" fill="#c9d1d9"></text>
   <text class="t" x="22" y="520" fill="#c9d1d9">  how to read this</text>
   <text class="t" x="22" y="539" fill="#c9d1d9"></text>

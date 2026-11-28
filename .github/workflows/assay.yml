@@ -75,7 +75,10 @@ jobs:
       - name: Report — known-bad mechanisms must be caught
         run: |
           # these are expected to fail; the job passes only if they DO fail
-          for bad in naive_flat quality_only; do
+          # winner_take_all belongs on this list. It was missing, and that gap is
+          # how it passed all seven miner-side scenarios with every value at
+          # 0.000 while paying a single miner.
+          for bad in naive_flat quality_only winner_take_all; do
             if uv run assay run examples/$bad.py -f json -o $bad.json; then
               echo "::error::$bad passed the suite — the harness lost its teeth"
               exit 1

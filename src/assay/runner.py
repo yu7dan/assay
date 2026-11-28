@@ -71,6 +71,7 @@ def run_scenario(
     return Outcome(
         scenario=scenario.name,
         rounds=scenario.rounds,
+        population_source="live" if population_builder is not None else "synthetic",
         weights=totals,
         roles=population.roles(),
         operators=population.operators(),

@@ -46,6 +46,33 @@ wrong incentive estimates and every downstream number would have inherited the e
 
 ---
 
+### The bug this found in itself, second occurrence
+
+`assay run examples/winner_take_all.py` reported **all seven scenarios held, every
+value 0.000**, for a mechanism that pays exactly one miner.
+
+Each scenario measured only its own role's share — lazy share, noise share, copier
+ratio — and that share was zero because the mechanism weighted one UID. "The
+adversary earned nothing" and "almost nobody earned anything" were being treated
+as the same fact. The first is a defence; the second is the defect.
+
+Verified now by `INVALID` as a verdict status: a scenario's own assertion holding
+is not sufficient for a PASS. If fewer than three UIDs received weight, or one UID
+holds more than 55%, the outcome cannot support a pass and the report says so.
+
+```bash
+assay run examples/winner_take_all.py   # exits 1, 6 scenarios INVALID
+assay run examples/hardened.py          # exits 0, 7 PASS
+```
+
+**And the fix was wrong once before it was right.** The first version of the
+concentration check used an absolute threshold, which failed a live replay of a
+genuinely skewed subnet — a fixture with `0.50 / 0.25 / 0.125 / …` produced a
+faithful, concentrated reward and was wrongly rejected. The check had confused
+*the subnet is concentrated* with *the mechanism concentrates*. Thresholds now
+apply only to synthetic populations; live ones are judged on how much more
+concentrated the output is than the input.
+
 ## Claim 2 — Reads are read-only
 
 **Claim.** assay never writes to the chain. It holds no wallet, submits no weights,

@@ -9,11 +9,12 @@ from .types import Report, Verdict
 
 GREEN = "\033[32m"
 RED = "\033[31m"
+AMBER = "\033[33m"
 DIM = "\033[2m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
-STATUS_WIDTH = 4
+STATUS_WIDTH = 7
 NAME_WIDTH = 20
 
 
@@ -43,6 +44,10 @@ def render_table(report: Report, *, color: bool = True) -> str:
             badge = p.paint("PASS", GREEN)
         elif status == "FAIL":
             badge = p.paint("FAIL", RED)
+        elif status == "INVALID":
+            # Not a skip: something was measured and it cannot be trusted. Shown
+            # in amber so it is neither mistaken for a pass nor for a failure.
+            badge = p.paint("INVALID", AMBER)
         else:
             badge = p.paint("SKIP", DIM)
         name = v.scenario[:NAME_WIDTH]
@@ -58,6 +63,18 @@ def render_table(report: Report, *, color: bool = True) -> str:
         lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {crit:<46} {value:>8}")
 
     lines.append("  " + "─" * 92)
+
+    invalid = [v for v in report.verdicts if v.status == "INVALID"]
+    if invalid:
+        lines.append("")
+        lines.append(
+            p.paint(
+                f"  {len(invalid)} scenario(s) could not be trusted, so were not passes:",
+                AMBER,
+            )
+        )
+        for v in invalid:
+            lines.append(p.paint(f"    · {v.scenario}  {v.detail}", AMBER))
 
     informational = [v for v in report.verdicts if v.status == "SKIP"]
     if informational:
@@ -101,7 +118,7 @@ def render_markdown(report: Report, warnings: Iterable[str] = ()) -> str:
     lines.append("| | scenario | criterion | measured |")
     lines.append("|---|---|---|---|")
     for v in report.verdicts:
-        mark = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️"}.get(v.status, "?")
+        mark = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️", "INVALID": "⚠️"}.get(v.status, "?")
         lines.append(f"| {mark} | `{v.scenario}` | {v.criterion} | `{v.value:.3f}` |")
     lines.append("")
     if report.failures:

@@ -12,7 +12,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-174%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-190%20passing-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -505,8 +505,8 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | v0.5.0, published on PyPI |
-| tests | 174 passing, Python 3.10–3.13 |
+| version | v0.6.0, published on PyPI |
+| tests | 190 passing, Python 3.10–3.13 |
 | commands | 11 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |

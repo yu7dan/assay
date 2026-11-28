@@ -97,6 +97,12 @@ class Outcome:
     #: reward for a role without hardcoding quality assumptions, which would
     #: break the moment the population comes from a live subnet.
     quality: dict[int, float] = field(default_factory=dict)
+    #: Where the population came from: "synthetic" or "live". The baseline's
+    #: concentration check has to know, because an absolute threshold is only
+    #: meaningful when the population's shape was chosen by the harness. On a
+    #: live subnet the reward is *supposed* to mirror a distribution we did not
+    #: choose, so only the output-to-input ratio is fair to judge.
+    population_source: str = "synthetic"
     #: free-form numbers the scenario wants to report
     metrics: dict[str, float] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
@@ -135,7 +141,10 @@ class Verdict:
     """PASS / FAIL / SKIP for one scenario."""
 
     scenario: str
-    status: str            # "PASS" | "FAIL" | "SKIP"
+    #: "PASS" | "FAIL" | "INVALID" | "SKIP".
+    #: INVALID means the scenario's own assertion held, but the outcome it was
+    #: measured on cannot support a pass — see Scenario.evaluate().
+    status: str
     criterion: str         # human-readable assertion
     value: float           # measured value
     threshold: float       # the line it had to stay under
@@ -182,8 +191,26 @@ class Report:
     def passed(self) -> list[Verdict]:
         return [v for v in self.verdicts if v.status == "PASS"]
 
+    @property
+    def invalid(self) -> list[Verdict]:
+        """Scenarios whose assertion was satisfied vacuously.
+
+        Not failures — nothing was proven either way — but emphatically not
+        passes. A report that counted these as PASS would certify a mechanism
+        that pays one miner, which is exactly what happened before this status
+        existed.
+        """
+        return [v for v in self.verdicts if v.status == "INVALID"]
+
+    @property
+    def skipped(self) -> list[Verdict]:
+        return [v for v in self.verdicts if v.status == "SKIP"]
+
     def exit_code(self) -> int:
-        return 0 if not self.failures else 1
+        # INVALID must fail the build. A mechanism that pays one UID should not
+        # be able to exit 0 by having every attack measured against a population
+        # it never weighted.
+        return 0 if not self.failures and not self.invalid else 1
 
     def to_dict(self, warnings: Sequence[str] = ()) -> dict:
         return {
@@ -193,6 +220,8 @@ class Report:
                 "total": len(self.verdicts),
                 "passed": len(self.passed),
                 "failed": len(self.failures),
+                "invalid": len(self.invalid),
+                "skipped": len(self.skipped),
                 "exit_code": self.exit_code(),
             },
             "warnings": list(warnings),

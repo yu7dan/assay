@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.6.0 — 2026-11-29
+
+### A mechanism that pays one miner passed all seven scenarios
+
+`assay run examples/winner_take_all.py` printed:
+
+```
+PASS  honest_baseline     0.000
+PASS  lazy_miner          0.000
+PASS  weight_copying      0.000
+PASS  collusion_ring      0.000
+PASS  sybil_farm          0.000
+PASS  stale_replay        0.000
+PASS  noise_flood         0.000
+
+all scenarios held.
+```
+
+**Every value was zero, and every zero was read as a pass.** Each scenario
+measured only its own role's share — lazy share, noise share, copier ratio — and
+that share was zero because the mechanism paid one UID and nothing else.
+
+"Adversary earned nothing" and "almost nobody earned anything" were conflated.
+The first is a defence. The second is the defect.
+
+### The gap in the tests
+
+`test_validator_scenarios.py` asserted that `winner_take_all` fails the
+**validator-side** concentration gate, and it does. Nothing asserted what it does
+against the seven **miner-side** scenarios. CI's known-bad list held only
+`naive_flat` and `quality_only`. The one mechanism the suite was blind to was the
+one already in the repository.
+
+### Fixed
+
+- **`INVALID` is a new verdict status.** A scenario's own assertion holding is no
+  longer sufficient for a PASS: if fewer than three UIDs received weight, or one
+  UID holds more than 55% of it, the result is `INVALID` with the reason stated.
+- **`honest_baseline` checks distribution.** It formerly asserted only
+  `honest share >= 0.95`, which is 1.000 by construction when the population is
+  entirely honest. It now also requires effective suppliers ≥ 3.5 (1/HHI) — the
+  healthy reference scores 4.98–5.00, `winner_take_all` scores 2.78.
+- **`Report.invalid` and a hard exit code.** INVALID fails the build; otherwise a
+  report full of them would go green.
+- **Rendering distinguishes all four statuses**, and lists each INVALID with its
+  reason instead of folding it into `SKIP`.
+- **CI catches `winner_take_all`.** Added to the known-bad list, so this specific
+  regression cannot return.
+
+### The mistake made while fixing it
+
+The first version of the concentration check used an absolute threshold and broke
+the live-replay test: a fixture whose real incentive is deliberately skewed
+(`0.50 / 0.25 / 0.125 / …`) produced a faithful, concentrated reward, and the
+check failed it. It had confused **"the subnet is concentrated"** with **"the
+mechanism concentrates"**.
+
+The thresholds now apply only to synthetic populations, where the harness chose
+the shape. Live populations are judged on how much *more* concentrated the output
+is than the input, which is invariant to how skewed the subnet happens to be.
+
+That distinction was made twice — once in `_supply_diagnosis` and once in
+`HonestBaseline.measure` — because the first fix left the same absolute check in
+a second place.
+
+### Numbers
+
+- Tests: 174 → 190, including 16 in `tests/test_vacuous_pass.py` that pin the
+  exact command, the exact output, and the live-vs-synthetic distinction.
+
 ## 0.5.0 — 2026-11-29
 
 Two commands that turn a one-off measurement into a product you return to.

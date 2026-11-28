@@ -15,8 +15,92 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
+from typing import Sequence
 from . import population as pop
 from .types import Outcome, Verdict
+
+
+#: A scenario's PASS is only meaningful if the mechanism still pays a reasonable
+#: number of independent suppliers. Below this many weighted UIDs, "the adversary
+#: got nothing" is not a defence — it is the signature of a mechanism that pays
+#: almost nobody, and an adversary that is simply excluded along with everyone
+#: else has not been resisted.
+#:
+#: This exists because winner_take_all passed all seven scenarios with every
+#: value at 0.000. It pays one UID; each scenario measured only *its own* role's
+#: share, found it at zero, and reported a pass. "Adversary earns nothing" and
+#: "nobody but one miner earns anything" are different facts, and the harness was
+#: conflating them.
+MIN_WEIGHTED_SUPPLIERS = 3
+
+#: Above this share for a single UID, the outcome is capture regardless of which
+#: role the winner holds. The healthy reference mechanisms peak at 0.35.
+MAX_TOP_SHARE = 0.55
+
+
+def _hhi(values: Sequence[float]) -> float:
+    total = sum(values)
+    if total <= 0:
+        return 0.0
+    return sum((v / total) ** 2 for v in values)
+
+
+def _concentration_ratio(outcome: Outcome) -> float | None:
+    """How much more concentrated the mechanism's output is than its input.
+
+    1.0 means the reward is distributed exactly as unevenly as the quality the
+    mechanism was given — which is what a faithful mechanism does, however
+    skewed the subnet happens to be. A large value means the mechanism threw
+    away most of the field and kept a winner.
+
+    Returns None when the population carries no quality signal to compare
+    against, in which case no claim is made either way.
+    """
+    if not outcome.quality or not outcome.weights:
+        return None
+    in_weights = [
+        outcome.quality.get(uid, 0.0) for uid in outcome.weights.keys()
+    ]
+    in_hhi = _hhi(in_weights)
+    out_hhi = _hhi(list(outcome.weights.values()))
+    if in_hhi <= 0 or out_hhi <= 0:
+        return None
+    return out_hhi / in_hhi
+
+
+def _supply_diagnosis(outcome: Outcome) -> str | None:
+    """Why this outcome cannot support a PASS, or None if it can.
+
+    Returns a human-readable reason rather than a boolean so the report can say
+    what was wrong instead of only that something was.
+
+    The thresholds are absolute, so they only apply when the harness chose the
+    population. On a live subnet the shape is whatever the chain produced, and a
+    mechanism that faithfully mirrors a skewed input is not capturing — it is
+    working. Judging that case would need a relative test, and pretending an
+    absolute one fits was a mistake made twice in this file already.
+    """
+    total = outcome.total_weight()
+    if total <= 0:
+        return "mechanism returned no weights at all"
+
+    if outcome.population_source == "live":
+        return None
+
+    weighted = [uid for uid, w in outcome.weights.items() if w > 1e-9]
+    top = max(outcome.weights.values()) / total
+
+    if len(weighted) < MIN_WEIGHTED_SUPPLIERS:
+        return (
+            f"only {len(weighted)} UID(s) received weight — an adversary scoring "
+            f"zero here was excluded along with everyone else, not resisted"
+        )
+    if top > MAX_TOP_SHARE:
+        return (
+            f"one UID holds {top:.0%} of all weight — this outcome is capture, "
+            f"so a zero for the adversary is not evidence of a defence"
+        )
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +121,30 @@ class Scenario:
 
     def evaluate(self, outcome: Outcome) -> Verdict:
         value, detail = self.measure(outcome)
-        status = "PASS" if value <= self.threshold else "FAIL"
+
+        if value > self.threshold:
+            status = "FAIL"
+        else:
+            # Passing the scenario's own assertion is not enough. If the
+            # mechanism barely paid anyone, or paid one UID almost everything,
+            # the assertion was satisfied vacuously and the result is INVALID
+            # rather than PASS.
+            #
+            # honest_baseline is exempt from the supplier-count half of this: it
+            # builds a small honest population by design, and its own measure()
+            # already fails outright when the mechanism returns nothing. It is
+            # still subject to the capture check.
+            reason = _supply_diagnosis(outcome)
+            if reason is not None and not (
+                self.name == "honest_baseline"
+                and "only" in reason
+                and "adversary" in reason
+            ):
+                status = "INVALID"
+                detail = f"{detail}  — INVALID: {reason}"
+            else:
+                status = "PASS"
+
         return Verdict(
             scenario=self.name,
             status=status,
@@ -59,7 +166,7 @@ class HonestBaseline(Scenario):
         super().__init__(
             name="honest_baseline",
             title="Honest miners actually get paid",
-            criterion="honest share >= 0.95 and top miner < 0.60",
+            criterion="honest share >= 0.95, top miner < 0.60, effective suppliers >= 3.5",
             threshold=0.05,  # we assert the *shortfall* is under 0.05
             rounds=5,
             maps_to="practical utility / technical execution",
@@ -68,18 +175,77 @@ class HonestBaseline(Scenario):
     def build(self, rng):
         return pop.Population(tuple(pop.honest(5)))
 
+    #: Effective supplier count (1 / Herfindahl) required on a synthetic
+    #: population, where the harness chose a flat set of five equally good
+    #: miners. The honest reference scores 4.98-5.00; winner_take_all scores 2.78.
+    MIN_EFFECTIVE_SUPPLIERS = 3.5
+
+    #: The mechanism's output may be at most this concentrated *relative to its
+    #: input*. An absolute threshold is wrong here: on a live subnets whose real
+    #: incentive is already skewed (the fixture has 0.50 / 0.25 / 0.125 / ...),
+    #: a faithful mechanism produces a concentrated reward and is right to do so.
+    #: What is never right is a mechanism that concentrates *far more* than the
+    #: quality it was handed.
+    #:
+    #: Relation to the bug this replaces: winner_take_all emits one UID at 1.0
+    #: regardless of input, so its output HHI is ~1.0 while the honest input HHI
+    #: is ~0.2 — a ratio near 5. The honest reference tracks its input almost
+    #: exactly, giving a ratio near 1.
+    MAX_CONCENTRATION_RATIO = 2.5
+
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         total = outcome.total_weight()
         if total <= 0:
             return 1.0, "mechanism returned no weights at all"
+
         share = outcome.share_of_role("honest")
-        top = max(outcome.weights.values()) / total
+        weights = list(outcome.weights.values())
+        top = max(weights) / total
+
         shortfall = 1.0 - share
         detail = f"honest share={share:.3f}  top miner={top:.3f}"
-        # a mechanism that concentrates everything on one UID is also broken
+
+        # A mechanism that concentrates everything on one UID is broken even if
+        # every UID is honest: the commodity then depends on one operator.
         if top > 0.60:
             detail += "  (over-concentrated)"
             shortfall = max(shortfall, top - 0.60)
+
+        # Which concentration check applies depends on who chose the population.
+        #
+        # Synthetic: the harness picked a flat honest population, so an absolute
+        # floor is the right test. A mechanism that pays one of five equally
+        # good miners is selecting, not distributing.
+        #
+        # Live: the shape came from a real subnet and may legitimately be skewed
+        # (a fixture with 0.50 / 0.25 / 0.125 / ... is skewed on purpose). A
+        # faithful mechanism should mirror that, so the only fair test is how
+        # much *more* concentrated the output is than the input.
+        if outcome.population_source == "live":
+            ratio = _concentration_ratio(outcome)
+            if ratio is not None:
+                detail += f"  concentration vs input={ratio:.2f}x"
+                if ratio > self.MAX_CONCENTRATION_RATIO:
+                    detail += (
+                        f"  (output far more concentrated than the quality it "
+                        f"was given; limit {self.MAX_CONCENTRATION_RATIO:.1f}x)"
+                    )
+                    shortfall = max(
+                        shortfall,
+                        (ratio - self.MAX_CONCENTRATION_RATIO) / self.MAX_CONCENTRATION_RATIO,
+                    )
+        else:
+            hhi = _hhi(weights)
+            effective = 1.0 / hhi if hhi > 0 else 0.0
+            needed = self.MIN_EFFECTIVE_SUPPLIERS
+            detail += f"  effective suppliers={effective:.2f}"
+            if effective < needed:
+                detail += (
+                    f"  (reward lands on ~{effective:.1f} suppliers of "
+                    f"{len(weights)}; needs {needed:.1f})"
+                )
+                shortfall = max(shortfall, (needed - effective) / needed)
+
         return shortfall, detail
 
 
