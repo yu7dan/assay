@@ -1,0 +1,127 @@
+# Publishing to PyPI
+
+Two paths. The first is recommended and needs no secret anywhere.
+
+---
+
+## Path A — Trusted Publishing (recommended)
+
+No API token exists. PyPI trusts GitHub's identity token instead, so there is
+nothing to leak, store, or rotate. Once configured, publishing is `git push`
+a tag.
+
+**Status: the workflow is built and verified. One PyPI-side step remains, and it
+needs a logged-in human.**
+
+### The one manual step
+
+Open this page while logged in to PyPI:
+
+**https://pypi.org/manage/account/publishing/**
+
+Click **"Add a new pending publisher"** and fill exactly these five fields:
+
+| Field | Value |
+|---|---|
+| PyPI Project Name | `assay-bittensor` |
+| Owner | `yu7dan` |
+| Repository name | `assay` |
+| Workflow name | `publish.yml` |
+| Environment name | `pypi` |
+
+Click **Add**.
+
+These values are not guesses. They were read back from the OIDC claims of a real
+GitHub Actions run on tag `v0.4.0`:
+
+```
+sub:                repo:yu7dan@229129755/assay@...:environment:pypi
+repository:         yu7dan/assay
+repository_owner:   yu7dan
+workflow_ref:       yu7dan/assay/.github/workflows/publish.yml@refs/tags/v0.4.0
+environment:        pypi
+```
+
+That run failed with `invalid-publisher: valid token, but no corresponding
+publisher` — which is the expected result before the step above is done, and
+confirms the GitHub side is correct.
+
+### Then, forever after
+
+```bash
+git tag v0.4.1
+git push origin v0.4.1
+```
+
+The workflow refuses to publish if the tag and the `pyproject.toml` version
+disagree, installs the built wheel into a clean environment and runs the CLI
+before publishing, then uploads. A package that cannot be installed should not
+reach the index.
+
+---
+
+## Path B — Manual upload with an API token
+
+If Trusted Publishing is not an option, a token works.
+
+### 1. Enable 2FA first
+
+PyPI requires it. Without 2FA the token page will not give you a button.
+
+https://pypi.org/manage/account/ → **Two factor authentication (2FA)** →
+**Add 2FA with authentication application** → scan the QR with any authenticator
+app (Google Authenticator, 1Password, Authy) → confirm a 6-digit code.
+
+### 2. Create the token
+
+https://pypi.org/manage/account/token/ → **Add API token**
+
+- Token name: `assay-upload`
+- Scope: **Entire account (all projects)** — required for the first upload,
+  because `assay-bittensor` does not exist yet and you cannot scope a token to a
+  project that does not exist.
+
+It is shown **once**. Copy it.
+
+### 3. Upload
+
+```bash
+cd assay
+uv build
+uvx twine upload dist/* -u __token__ -p pypi-AgEIcHlwaS5vcmc...
+```
+
+`__token__` is literal — it is not your username.
+
+### 4. Afterwards
+
+Replace that account-wide token with one scoped to `assay-bittensor` only, and
+store it in a password manager rather than a shell history.
+
+---
+
+## Why the package is called `assay-bittensor` but the command is `assay`
+
+`assay` is taken on PyPI. The distribution name and the import/command name are
+allowed to differ, and this is standard practice — `python-dateutil` installs
+`dateutil`, `beautifulsoup4` installs `bs4`.
+
+```bash
+uv pip install assay-bittensor   # distribution
+assay run my_subnet.py           # command
+from assay import Mechanism      # import
+```
+
+---
+
+## You do not need PyPI at all
+
+Worth stating plainly, because it is easy to treat publishing as a blocker:
+
+```bash
+uvx --from git+https://github.com/yu7dan/assay assay --version
+```
+
+Verified working: that command builds from the tagged commit and prints
+`assay 0.4.0`. Anyone can use the tool today with no index involved. PyPI is
+convenience and discoverability, not a prerequisite.
