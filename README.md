@@ -541,13 +541,26 @@ question.
 </td></tr>
 </table>
 
+## Documentation
+
+| | |
+|---|---|
+| [`docs/subnets.md`](docs/subnets.md) | every netuid this tool has read, with real figures and dates |
+| [`docs/mechanism.md`](docs/mechanism.md) | how the Bittensor claims are verified, file by file and command by command |
+| [`docs/STATUS.md`](docs/STATUS.md) | the evidence collected during development, including what failed |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | what exists, what does not, and in what order |
+| [`CHANGELOG.md`](CHANGELOG.md) | every version, including the bugs each one fixed |
+| [`.env.example`](.env.example) | there is nothing to configure — and the file says why |
+
 ## Develop
 
 ```bash
 make install     # editable install + pytest
-make test        # 132 tests
+make test        # 174 tests
 make probe       # three reference mechanisms, side by side
 make consensus   # validator-side scenarios
+make rate        # structural scores across the largest subnets
+make track       # record today's observation, read the trend back
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
 ```
