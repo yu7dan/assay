@@ -1,7 +1,7 @@
 # assay — status
 
 Owner: [@yu7dan](https://github.com/yu7dan) · Repo: [github.com/yu7dan/assay](https://github.com/yu7dan/assay)
-Last updated: 2026-11-28 · v0.3
+Last updated: 2026-11-28 · v0.4
 
 ---
 
@@ -15,19 +15,19 @@ their scoring logic.
 
 | | |
 |---|---|
-| Version | v0.3 |
-| Tests | 89 passing |
+| Version | v0.4 |
+| Tests | 129 passing |
 | CI | 7 jobs green: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime deps | none (bittensor is an optional extra) |
 | License | MIT |
-| Commands | `run` · `list` · `live` · `scan` · `fidelity` · `conformance` · `report` · `init` |
+| Commands | `run` · `consensus` · `list` · `live` · `scan` · `fidelity` · `conformance` · `report` · `init` |
 | GitHub Action | composite, self-tested on GitHub |
 
 **Verify it in three commands:**
 
 ```bash
 cd assay && make install
-make test     # 89 tests
+make test     # 129 tests
 make probe    # three reference mechanisms, side by side
 ```
 
@@ -97,6 +97,38 @@ Filtering to permit-holders took it from 0.37 to **0.0054**. Eight of the 17
 subnets had such rows — the common case, silently corrupting an innocent-looking
 number.
 
+## Evidence D — validator-side: what is and is not the mechanism's fault
+
+`assay consensus` runs the mechanism once per validator and combines the results
+by stake. Three behaviours: honest, outlier, copier.
+
+| Scenario | Gated? | Result on the reference population |
+|---|---|---|
+| `weight_concentration` | **yes** | `winner_take_all` takes **100%** → FAIL; healthy mechanisms ~12–18% → PASS |
+| `validator_outlier` | no | 1 of 6 validators holding 1/6 stake hands **0.167** of emission to a zero-work miner |
+| `validator_capture` | no | 40% outlier + 20% copier (never runs the code) = **0.600** of emission |
+
+Two of three are informational and always will be: a hostile validator overwrites
+the result *after* the mechanism runs. No scoring rule prevents it. What the
+numbers buy is a price on a given stake distribution.
+
+The copier is the cheapest capture available — consensus is stake-weighted, so a
+validator that resubmits someone else's vector contributes its stake to that
+judgement without producing an opinion of its own.
+
+### A scenario I wrote, then deleted
+
+`mechanism_agreement` compared two honest validators' top choice. Four
+mechanisms from naive to hardened scored identically, because the outcome is
+governed by the population's quality gap relative to evaluator noise — not by
+anything the mechanism does. A test that cannot separate broken from good is
+worse than no test, because it implies coverage it does not have.
+
+Its one mechanism-owned fragment survives as a measurement: sensitivity to
+evaluator noise (TVD between σ=0.10 and σ=0.25 runs) is 0.000 for `naive_flat`,
+0.110 for median-of-3, 0.184 for a single sample. Real, but not strong enough
+to gate across all mechanism shapes.
+
 ## Evidence D — btauth/1 conformance
 
 `assay conformance` verifies the v11 signed-request format against the golden
@@ -121,8 +153,10 @@ byte-for-byte. Correctness there is not a matter of opinion.
 
 | # | Task | Why it matters |
 |---|---|---|
-| [#2](https://github.com/yu7dan/assay/issues/2) | stake-weighted + validator-permit adversarial scenarios | we model miners only; a hostile validator is the other half |
-| [#5](https://github.com/yu7dan/assay/issues/5) | publish to PyPI | needs the owner's PyPI account — blocked on a human |
+| [#5](https://github.com/yu7dan/assay/issues/5) | publish to PyPI | needs the owner's PyPI account — **blocked on a human** |
+
+All engineering issues are closed. The remaining work is the demo video and the
+two Typeform checkpoints, both of which need the owner.
 
 ## Hackathon context
 
