@@ -1,6 +1,18 @@
 # Publishing to PyPI
 
-Two paths. The first is recommended and needs no secret anywhere.
+**Status: live at https://pypi.org/project/assay-bittensor/ (v0.4.1).**
+
+
+Two paths. Either works; the first needs no secret anywhere, the second was the
+one actually used for the first release and is simpler if you already have a
+token.
+
+## Token hygiene after the first upload
+
+An account-scoped token was used for the initial release and was shared in a
+chat transcript. **Rotate it.** Create a new token scoped to `assay-bittensor`
+only, revoke the old one at https://pypi.org/manage/account/token/, and keep the
+replacement in a password manager rather than a chat window.
 
 ---
 

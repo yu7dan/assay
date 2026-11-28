@@ -233,6 +233,7 @@ def run_conformance() -> list[Check]:
 def render(checks: list[Check], *, color: bool = True) -> str:
     GREEN = "\033[32m"
     RED = "\033[31m"
+    YELLOW = "\033[33m"
     DIM = "\033[2m"
     RESET = "\033[0m"
 
@@ -249,9 +250,32 @@ def render(checks: list[Check], *, color: bool = True) -> str:
         lines.append(f"  {badge}  {c.name:<28} {paint(c.detail, DIM)}")
     lines.append("  " + "─" * 78)
     bad = [c for c in checks if c.status == "FAIL"]
+    skipped = [c for c in checks if c.status == "SKIP"]
+    passed = [c for c in checks if c.status == "PASS"]
+
     if bad:
         lines.append(paint(f"  {len(bad)} check(s) failed", RED))
-    else:
-        lines.append(paint("  all checks held", GREEN))
+    if skipped:
+        # Saying "all checks held" while most of them never ran is a false
+        # claim. The signature checks are the substance of this module, so a
+        # SKIP there is not a pass — it is no coverage at all.
+        lines.append(
+            paint(
+                f"  {len(passed)} passed, {len(skipped)} skipped — "
+                f"NOT verified",
+                YELLOW,
+            )
+        )
+        lines.append("")
+        lines.append(
+            paint(
+                "  the skipped checks are the signature verifications; install the",
+                DIM,
+            )
+        )
+        lines.append(paint("  optional dependency to run them:", DIM))
+        lines.append(paint("    pip install 'assay-bittensor[chain]'", DIM))
+    elif not bad:
+        lines.append(paint(f"  all {len(passed)} checks held", GREEN))
     lines.append("")
     return "\n".join(lines)

@@ -81,3 +81,42 @@ def test_none_receiver_is_empty_string():
         receiver_ss58=None,
     )
     assert payload.decode().endswith(f"{c.ALICE_ED}\n")
+
+
+def test_skipped_checks_are_not_reported_as_held():
+    """A SKIP must never be summarised as a pass.
+
+    Four of the six checks need the optional bittensor dependency. On a machine
+    without it the tool used to print "all checks held" while the signature
+    verifications — the entire substance of the module — had never run. That is
+    a false claim about coverage, which is the one thing a verification tool
+    cannot afford to get wrong.
+    """
+    checks = [
+        c.Check("body sha256", "PASS", "ok"),
+        c.Check("ed25519 golden signature", "SKIP", "bittensor not installed"),
+        c.Check("sr25519 roundtrip", "SKIP", "bittensor not installed"),
+    ]
+    text = c.render(checks, color=False)
+
+    assert "all checks held" not in text, text
+    assert "NOT verified" in text
+    assert "2 passed" not in text  # only one passed
+    assert "1 passed, 2 skipped" in text
+    assert "assay-bittensor[chain]" in text
+
+
+def test_full_pass_reports_the_count():
+    checks = [c.Check("a", "PASS", ""), c.Check("b", "PASS", "")]
+    text = c.render(checks, color=False)
+    assert "all 2 checks held" in text
+    assert "NOT verified" not in text
+
+
+def test_failure_takes_precedence_over_the_skip_notice():
+    checks = [
+        c.Check("body sha256", "FAIL", "mismatch"),
+        c.Check("ed25519 golden signature", "SKIP", ""),
+    ]
+    text = c.render(checks, color=False)
+    assert "1 check(s) failed" in text

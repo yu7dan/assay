@@ -2,6 +2,8 @@
 
 # assay
 
+[![PyPI](https://img.shields.io/badge/pypi-assay--bittensor-blue)](https://pypi.org/project/assay-bittensor/)
+
 **An assayer tells you whether the gold is real or adulterated.**
 
 `assay` does that for Bittensor subnets — it tells you whether your incentive
@@ -269,11 +271,17 @@ uv venv && source .venv/bin/activate
 uv pip install -e .
 uv pip install -e ".[chain]"   # for signature checks and live-chain replay
 
+# from PyPI, no install
+uvx --from assay-bittensor assay list
+uv pip install assay-bittensor
+
 # or straight from git, no clone
 uvx --from git+https://github.com/yu7dan/assay assay list
 ```
 
-Once published to PyPI this becomes `uvx assay-bittensor`.
+`uvx` needs `--from assay-bittensor` because the distribution name and the
+command name differ — that is deliberate, `assay` is taken on PyPI. Same reason
+`python-dateutil` installs `dateutil`.
 
 Python 3.10+. Zero runtime dependencies; the `chain` extra is optional.
 
