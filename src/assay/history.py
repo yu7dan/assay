@@ -1,0 +1,395 @@
+"""History — record what a subnet looked like, so it can be compared to now.
+
+A scan is a snapshot. A snapshot answers "what does this subnet look like"; it
+cannot answer "is it getting better or worse", which is the question anyone
+deciding whether to depend on a subnet actually has.
+
+This module is deliberately boring: an append-only JSONL log per subnet, one
+line per observation. No database, no schema migration, no service. It is
+readable with ``tail``, greppable, and trivially portable — which matters more
+than efficiency at the volume this will ever see.
+
+What the trend answers, and what it does not
+--------------------------------------------
+
+Answers:
+
+  - Is the number of **paid** miners growing or shrinking?
+  - Is the top-1 share rising (capture) or falling (diversification)?
+  - Are the same UIDs earning each period, or is the paid set turning over?
+
+Does not answer — and the report must never imply otherwise:
+
+  - Whether the subnet will be worth anything.
+  - Whether a shrinking paid set means the mechanism is broken. It can equally
+    mean the commodity became cheaper to produce and fewer operators are needed.
+  - Anything at all from a single observation. A trend needs at least two
+    points, and a *meaningful* trend needs several weeks apart.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Iterable, Sequence
+
+from .live import MetagraphSnapshot
+from .scan import SubnetProfile, profile_from_snapshot
+
+DEFAULT_STORE = Path.home() / ".cache" / "assay" / "history"
+
+#: A trend needs two points. A *readable* trend needs this many.
+MIN_POINTS_FOR_TREND = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Observation:
+    """One subnet, one moment."""
+
+    netuid: int
+    ts: float
+    block: int | None
+    name: str
+
+    registered_miners: int
+    validators: int
+    earning_miners: int
+    earning_fraction: float
+    earning_gini: float
+    top1_of_earning: float
+    incentive_gini_all: float
+    #: uids that earned, sorted — lets the report compute turnover
+    earning_uids: tuple[int, ...] = ()
+
+    @classmethod
+    def from_snapshot(cls, snapshot: MetagraphSnapshot) -> "Observation":
+        profile: SubnetProfile = profile_from_snapshot(snapshot)
+        earning = sorted(n.uid for n in snapshot.miners if n.incentive > 0)
+        return cls(
+            netuid=snapshot.netuid,
+            ts=time.time(),
+            block=snapshot.block,
+            name=snapshot.name,
+            registered_miners=profile.registered_miners,
+            validators=profile.validators,
+            earning_miners=profile.earning_miners,
+            earning_fraction=profile.earning_fraction,
+            earning_gini=profile.earning_gini,
+            top1_of_earning=profile.top1_of_earning,
+            incentive_gini_all=profile.incentive_gini,
+            earning_uids=tuple(earning),
+        )
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "Observation":
+        return cls(
+            netuid=int(d["netuid"]),
+            ts=float(d["ts"]),
+            block=d.get("block"),
+            name=d.get("name", ""),
+            registered_miners=int(d["registered_miners"]),
+            validators=int(d["validators"]),
+            earning_miners=int(d["earning_miners"]),
+            earning_fraction=float(d["earning_fraction"]),
+            earning_gini=float(d["earning_gini"]),
+            top1_of_earning=float(d["top1_of_earning"]),
+            incentive_gini_all=float(d.get("incentive_gini_all", 0.0)),
+            earning_uids=tuple(int(u) for u in d.get("earning_uids", [])),
+        )
+
+
+# ---------------------------------------------------------------------------
+# store
+# ---------------------------------------------------------------------------
+
+
+def _path_for(netuid: int, store: Path) -> Path:
+    return store / f"netuid-{netuid:03d}.jsonl"
+
+
+def record(
+    observations: Iterable[Observation],
+    *,
+    store: Path | None = None,
+    min_interval: float = 60 * 30,
+) -> int:
+    """Append observations. Skips a subnet observed too recently.
+
+    ``min_interval`` exists so that running ``history`` twice in an afternoon
+    does not manufacture a flat trend out of two points twenty minutes apart.
+    """
+    store = store or DEFAULT_STORE
+    store.mkdir(parents=True, exist_ok=True)
+    written = 0
+
+    for obs in observations:
+        path = _path_for(obs.netuid, store)
+        latest = latest_observation(obs.netuid, store=store)
+        if latest is not None and (obs.ts - latest.ts) < min_interval:
+            continue
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(asdict(obs), ensure_ascii=False) + "\n")
+        written += 1
+    return written
+
+
+def load(netuid: int, *, store: Path | None = None) -> list[Observation]:
+    store = store or DEFAULT_STORE
+    path = _path_for(netuid, store)
+    if not path.is_file():
+        return []
+    out: list[Observation] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            out.append(Observation.from_dict(json.loads(line)))
+        except Exception:
+            continue  # a torn line should not poison the whole file
+    out.sort(key=lambda o: o.ts)
+    return out
+
+
+def latest_observation(netuid: int, *, store: Path | None = None) -> Observation | None:
+    series = load(netuid, store=store)
+    return series[-1] if series else None
+
+
+def available_netuids(*, store: Path | None = None) -> list[int]:
+    store = store or DEFAULT_STORE
+    if not store.is_dir():
+        return []
+    out: list[int] = []
+    for p in sorted(store.glob("netuid-*.jsonl")):
+        try:
+            out.append(int(p.stem.split("-")[1]))
+        except (IndexError, ValueError):
+            continue
+    return out
+
+
+# ---------------------------------------------------------------------------
+# trend
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Trend:
+    netuid: int
+    name: str
+    points: int
+    span_days: float
+
+    first_ts: float
+    last_ts: float
+
+    earning_now: int
+    earning_then: int
+    top1_now: float
+    top1_then: float
+    gini_now: float
+    gini_then: float
+
+    #: how many uids were earning at both ends
+    retained_uids: int
+    #: how many are new since the first observation
+    new_uids: int
+
+    @property
+    def enough_points(self) -> bool:
+        return self.points >= MIN_POINTS_FOR_TREND
+
+    @property
+    def delta_earning(self) -> int:
+        return self.earning_now - self.earning_then
+
+    @property
+    def delta_top1(self) -> float:
+        return self.top1_now - self.top1_then
+
+    @property
+    def delta_gini(self) -> float:
+        return self.gini_now - self.gini_then
+
+    @property
+    def reading(self) -> str:
+        """A plain-language label. Never a verdict, never a prediction.
+
+        More miners and higher concentration are not opposites — they can happen
+        at once, and that shape deserves its own name rather than being rounded
+        to whichever signal is louder.
+        """
+        if not self.enough_points:
+            return f"too few points ({self.points}) — keep recording"
+
+        more_miners = self.delta_earning > 0
+        fewer_miners = self.delta_earning < 0
+        more_concentrated = self.delta_top1 > 0.10
+        less_concentrated = self.delta_top1 < -0.02
+
+        if more_miners and more_concentrated:
+            return "mixed — more miners, but more concentrated"
+        if fewer_miners and more_concentrated:
+            return "supply base narrowing on both measures"
+        if more_miners and less_concentrated:
+            return "supply base widening"
+        if fewer_miners:
+            return "fewer paid miners"
+        if more_concentrated:
+            return "more concentrated"
+        if less_concentrated:
+            return "less concentrated"
+        return "stable over this window"
+
+
+def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
+    series = load(netuid, store=store)
+    if len(series) < 2:
+        return None
+
+    first, last = series[0], series[-1]
+    first_set, last_set = set(first.earning_uids), set(last.earning_uids)
+
+    return Trend(
+        netuid=netuid,
+        name=last.name or first.name,
+        points=len(series),
+        span_days=(last.ts - first.ts) / 86400.0,
+        first_ts=first.ts,
+        last_ts=last.ts,
+        earning_now=last.earning_miners,
+        earning_then=first.earning_miners,
+        top1_now=last.top1_of_earning,
+        top1_then=first.top1_of_earning,
+        gini_now=last.earning_gini,
+        gini_then=first.earning_gini,
+        retained_uids=len(first_set & last_set),
+        new_uids=len(last_set - first_set),
+    )
+
+
+# ---------------------------------------------------------------------------
+# rendering
+# ---------------------------------------------------------------------------
+
+
+def render_trend(t: Trend, *, color: bool = True) -> str:
+    BOLD = "\033[1m"
+    DIM = "\033[2m"
+    GOOD = "\033[32m"
+    WARN = "\033[33m"
+    RESET = "\033[0m"
+
+    def paint(s: str, c: str) -> str:
+        return f"{c}{s}{RESET}" if color else s
+
+    def arrow(delta: float, *, good_down: bool = True) -> str:
+        if abs(delta) < 1e-9:
+            return paint("→", DIM)
+        rising = delta > 0
+        good = (not rising) if good_down else rising
+        mark = "↑" if rising else "↓"
+        return paint(mark, GOOD if good else WARN)
+
+    lines = [
+        "",
+        f"  {paint(f'assay history · netuid {t.netuid}', BOLD)}"
+        f"  {paint(t.name or '—', DIM)}",
+        "  " + "─" * 76,
+        f"  {t.points} observation{'s' if t.points != 1 else ''} over {t.span_days:.1f} days",
+        "",
+        f"  {'paid miners':<22} {t.earning_then:>5} → {t.earning_now:<5} "
+        f"{arrow(t.delta_earning, good_down=False)}  {paint(f'{t.delta_earning:+d}', DIM)}",
+        f"  {'top-1 share':<22} {t.top1_then:>5.1%} → {t.top1_now:<5.1%} "
+        f"{arrow(t.delta_top1)}  {paint(f'{t.delta_top1:+.1%}', DIM)}",
+        f"  {'gini* (paid set)':<22} {t.gini_then:>5.3f} → {t.gini_now:<5.3f} "
+        f"{arrow(t.delta_gini)}  {paint(f'{t.delta_gini:+.3f}', DIM)}",
+        "",
+        f"  {'paid set turnover':<22} {t.retained_uids} kept, {t.new_uids} new",
+        "  " + "─" * 76,
+        f"  {paint(t.reading, BOLD if t.enough_points else DIM)}",
+    ]
+
+    if not t.enough_points:
+        lines += [
+            "",
+            f"  {DIM}Two points describe a line, not a trend. Keep recording — this"
+            f" report becomes{'' if not color else ''}{RESET}"
+            if color
+            else f"  {DIM}Two points describe a line, not a trend. Keep recording — this report becomes{RESET}",
+            f"  {DIM}meaningful from {MIN_POINTS_FOR_TREND} observations onward, ideally a"
+            f" few days apart.{RESET}",
+        ]
+
+    lines += [
+        "",
+        f"  {paint('read this as', BOLD)}",
+        f"  {DIM}A widening supply base is not a recommendation to hold anything.{RESET}",
+        f"  {DIM}A narrowing one is not proof of a broken mechanism — the commodity may{RESET}",
+        f"  {DIM}simply need fewer operators now. This is an observation about structure,{RESET}",
+        f"  {DIM}not a forecast about price.{RESET}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_trend_json(t: Trend) -> str:
+    return json.dumps(
+        {
+            "netuid": t.netuid,
+            "name": t.name,
+            "points": t.points,
+            "span_days": round(t.span_days, 2),
+            "paid_miners": {"then": t.earning_then, "now": t.earning_now, "delta": t.delta_earning},
+            "top1_share": {"then": round(t.top1_then, 4), "now": round(t.top1_now, 4), "delta": round(t.delta_top1, 4)},
+            "gini_paid": {"then": round(t.gini_then, 4), "now": round(t.gini_now, 4), "delta": round(t.delta_gini, 4)},
+            "turnover": {"retained": t.retained_uids, "new": t.new_uids},
+            "reading": t.reading,
+            "enough_points": t.enough_points,
+            "caveat": (
+                "a widening supply base is not a recommendation to hold anything; "
+                "a narrowing one is not proof of a broken mechanism"
+            ),
+        },
+        indent=2,
+    )
+
+
+def render_table(trends: Sequence[Trend], *, color: bool = True) -> str:
+    BOLD = "\033[1m"
+    DIM = "\033[2m"
+    RESET = "\033[0m"
+
+    def paint(s: str, c: str) -> str:
+        return f"{c}{s}{RESET}" if color else s
+
+    lines = [
+        "",
+        f"  {paint('assay history', BOLD)}  ·  {len(trends)} subnet(s) with recorded history",
+        "  " + "─" * 98,
+        f"  {'netuid':>6}  {'subnet':<16} {'pts':>4} {'days':>6} {'paid':>7} "
+        f"{'Δpaid':>6} {'top1':>7} {'Δtop1':>7}  reading",
+        "  " + "─" * 98,
+    ]
+    for t in trends:
+        name = (t.name or "—")[:16]
+        lines.append(
+            f"  {t.netuid:>6}  {name:<16} {t.points:>4} {t.span_days:>6.1f} "
+            f"{t.earning_now:>7} {t.delta_earning:>+6} {t.top1_now:>6.1%} "
+            f"{t.delta_top1:>+7.1%}  {DIM}{t.reading}{RESET}"
+            if color
+            else f"  {t.netuid:>6}  {name:<16} {t.points:>4} {t.span_days:>6.1f} "
+            f"{t.earning_now:>7} {t.delta_earning:>+6} {t.top1_now:>6.1%} "
+            f"{t.delta_top1:>+7.1%}  {t.reading}"
+        )
+    lines.append("  " + "─" * 98)
+    lines += [
+        "",
+        f"  {paint('one observation is a snapshot; this is the line through them.', DIM)}",
+        f"  {paint('record regularly — `assay history --record` on a schedule.', DIM)}",
+        "",
+    ]
+    return "\n".join(lines)

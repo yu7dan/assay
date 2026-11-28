@@ -123,6 +123,30 @@ def _build_parser() -> argparse.ArgumentParser:
     fid.add_argument("--format", "-f", choices=["table", "json"], default="table")
     fid.add_argument("--no-color", action="store_true")
 
+    rate = sub.add_parser(
+        "rate",
+        help="score subnets on observed supply structure",
+    )
+    rate.add_argument("--netuid", type=int, action="append", help="subnet(s) to rate")
+    rate.add_argument("--top", type=int, default=12, help="rate this many of the largest subnets")
+    rate.add_argument("--network", default="finney")
+    rate.add_argument("--store", help="history directory to read for the trend component")
+    rate.add_argument("--format", "-f", choices=["table", "detail", "json"], default="table")
+    rate.add_argument("--no-color", action="store_true")
+
+    hist = sub.add_parser(
+        "history",
+        help="record subnet observations over time and compare them",
+    )
+    hist.add_argument("--netuid", type=int, action="append", help="subnet(s) to record or read")
+    hist.add_argument("--top", type=int, help="record this many of the largest subnets")
+    hist.add_argument("--record", action="store_true", help="take a new observation")
+    hist.add_argument("--all", action="store_true", help="show every subnet that has history")
+    hist.add_argument("--network", default="finney")
+    hist.add_argument("--store", help="override the history directory")
+    hist.add_argument("--format", "-f", choices=["table", "json"], default="table")
+    hist.add_argument("--no-color", action="store_true")
+
     live = sub.add_parser("live", help="inspect a real subnet's miner distribution")
     live.add_argument("--netuid", type=int, required=True)
     live.add_argument("--network", default="finney", help="finney (mainnet), test, or local")
@@ -426,6 +450,149 @@ def cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rate(args: argparse.Namespace) -> int:
+    from pathlib import Path as _Path
+
+    from . import history as hist_mod
+    from . import rate as rate_mod
+    from . import scan as scan_mod
+    from .live import ChainUnavailable, fetch_metagraph
+
+    store = _Path(args.store).expanduser() if args.store else None
+
+    netuids = list(dict.fromkeys(args.netuid or []))
+    if not netuids:
+        try:
+            netuids = scan_mod.list_active_netuids(network=args.network, limit=args.top)
+        except Exception as exc:
+            print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+            return 2
+
+    if not netuids:
+        print("assay: nothing to rate", file=sys.stderr)
+        return 2
+
+    ratings = []
+    for netuid in netuids:
+        try:
+            snap = fetch_metagraph(netuid, network=args.network, use_cache=True)
+        except ChainUnavailable as exc:
+            print(f"assay: netuid {netuid} skipped — {exc}", file=sys.stderr)
+            continue
+        except Exception as exc:
+            print(f"assay: netuid {netuid} skipped — {type(exc).__name__}", file=sys.stderr)
+            continue
+        profile = scan_mod.profile_from_snapshot(snap)
+        tr = hist_mod.trend(netuid, store=store)
+        ratings.append(rate_mod.rate(profile, trend=tr))
+        if args.format == "table":
+            print(f"  rated netuid {netuid}", file=sys.stderr, end="\r")
+
+    if args.format == "table":
+        print(" " * 32, file=sys.stderr, end="\r")
+
+    if not ratings:
+        print("assay: no subnets could be rated", file=sys.stderr)
+        return 2
+
+    ratings.sort(key=lambda r: r.structural, reverse=True)
+
+    if args.format == "json":
+        import json as _json
+
+        if len(ratings) == 1:
+            print(rate_mod.render_json(ratings[0]))
+        else:
+            print(_json.dumps([_json.loads(rate_mod.render_json(r)) for r in ratings], indent=2))
+    elif args.format == "detail":
+        for r in ratings:
+            print(rate_mod.render(r, color=not args.no_color))
+    else:
+        print(rate_mod.render_table(ratings, color=not args.no_color))
+    return 0
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    from pathlib import Path as _Path
+
+    from . import history as hist_mod
+    from .live import ChainUnavailable, fetch_metagraph
+
+    store = _Path(args.store).expanduser() if args.store else None
+
+    # ---- record -----------------------------------------------------------
+    if args.record:
+        netuids = list(args.netuid or [])
+        if args.top:
+            from . import scan as scan_mod
+
+            try:
+                netuids += scan_mod.list_active_netuids(network=args.network, limit=args.top)
+            except Exception as exc:
+                print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+                return 2
+        if not netuids:
+            print("assay: --record needs --netuid or --top", file=sys.stderr)
+            return 2
+
+        observations = []
+        for netuid in dict.fromkeys(netuids):
+            try:
+                snap = fetch_metagraph(netuid, network=args.network, use_cache=True)
+                observations.append(hist_mod.Observation.from_snapshot(snap))
+                print(f"  recorded netuid {netuid}", file=sys.stderr)
+            except ChainUnavailable as exc:
+                print(f"assay: netuid {netuid} skipped — {exc}", file=sys.stderr)
+            except Exception as exc:
+                print(f"assay: netuid {netuid} skipped — {type(exc).__name__}", file=sys.stderr)
+
+        written = hist_mod.record(observations, store=store)
+        print(
+            f"\n  {written} observation(s) appended"
+            + (f" ({len(observations) - written} skipped as too recent)" if len(observations) > written else ""),
+            file=sys.stderr,
+        )
+
+    # ---- read -------------------------------------------------------------
+    if args.netuid:
+        targets = list(dict.fromkeys(args.netuid))
+    elif args.all:
+        targets = hist_mod.available_netuids(store=store)
+    else:
+        targets = hist_mod.available_netuids(store=store)
+
+    if not targets:
+        print(
+            "assay: no history recorded yet.\n"
+            "  start with:  assay history --record --top 24",
+            file=sys.stderr,
+        )
+        return 0 if args.record else 2
+
+    trends = [t for t in (hist_mod.trend(n, store=store) for n in targets) if t is not None]
+
+    if not trends:
+        held = [n for n in targets if hist_mod.load(n, store=store)]
+        print(
+            f"  {len(held)} subnet(s) have only one observation — a trend needs at least two.\n"
+            "  run `assay history --record --top 24` again later.",
+            file=sys.stderr,
+        )
+        return 0
+
+    if args.format == "json" and len(trends) == 1:
+        print(hist_mod.render_trend_json(trends[0]))
+    elif args.format == "json":
+        import json as _json
+
+        print(_json.dumps([_json.loads(hist_mod.render_trend_json(t)) for t in trends], indent=2))
+    elif len(trends) == 1:
+        print(hist_mod.render_trend(trends[0], color=not args.no_color))
+    else:
+        print(hist_mod.render_table(trends, color=not args.no_color))
+    return 0
+
+
 def cmd_live(args: argparse.Namespace) -> int:
     from . import live as live_mod
 
@@ -530,6 +697,8 @@ def main(argv: list[str] | None = None) -> int:
         "consensus": cmd_consensus,
         "list": cmd_list,
         "live": cmd_live,
+        "history": cmd_history,
+        "rate": cmd_rate,
         "scan": cmd_scan,
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,

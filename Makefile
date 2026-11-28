@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus all clean live assets
+.PHONY: install test probe conformance fidelity consensus rate track all clean live assets
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -24,6 +24,15 @@ consensus:
 	  echo ""; echo "=============== $$m ==============="; \
 	  assay consensus examples/$$m.py --no-color || true; \
 	done
+
+# structural score across the largest subnets
+rate:
+	. .venv/bin/activate && assay rate --top 12 --no-color
+
+# record today's observation, then read the trend back
+track:
+	@. .venv/bin/activate && assay history --record --top 24
+	@. .venv/bin/activate && assay history --all --no-color
 
 # verify the weights-into-rewards model against the chain
 fidelity:

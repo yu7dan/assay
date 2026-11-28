@@ -152,6 +152,8 @@ A full PR-commenting example lives in
 | `assay run` | does my mechanism survive seven adversaries? |
 | `assay consensus` | what can a hostile validator do to it? |
 | `assay scan` | which subnets look structurally fragile right now? |
+| `assay history` | is this subnet's supply base widening or narrowing? |
+| `assay rate` | how does supply structure compare across subnets? |
 | `assay live` | what does this one real subnet look like? |
 | `assay fidelity` | is this tool's model of rewards actually correct? |
 | `assay conformance` | does the `btauth/1` wire format match the published vectors? |
@@ -248,6 +250,81 @@ Five shapes, all in one sample:
 **Caveat that travels with this table:** `incentive` is a per-epoch quantity. A
 zero means "no reward that epoch", not "permanently unpaid". The scan ranks where
 to investigate; it does not accuse anyone.
+
+## A snapshot answers "what". Only history answers "which way".
+
+`assay scan` tells you sixteen subnets have thin supply today. It cannot tell you
+whether netuid 64 paid **18 miners three weeks ago and 11 now** — and that change
+is the difference between a subnet having a bad week and a subnet losing its
+supply base.
+
+```bash
+assay history --record --top 24     # append an observation
+assay history --netuid 64           # read the line back
+```
+
+```
+  assay history · netuid 64  Chutes
+  ────────────────────────────────────────────────────────────────────────────
+  4 observations over 21.0 days
+
+  paid miners               18 → 11    ↓  -7
+  top-1 share             8.7% → 24.1% ↑  +15.4%
+  gini* (paid set)       0.240 → 0.440 ↑  +0.200
+
+  paid set turnover      3 kept, 8 new
+  ────────────────────────────────────────────────────────────────────────────
+  supply base narrowing on both measures
+```
+
+Storage is one append-only JSONL file per subnet — no database, no service,
+`tail`-able and greppable. **A trend is only reported from three observations
+onward**; two points describe a straight line between two points, not a
+direction, and the report says so instead of drawing one.
+
+> A widening supply base is not a recommendation to hold anything. A narrowing
+> one is not proof of a broken mechanism — the commodity may simply need fewer
+> operators now. This is an observation about structure, not a forecast about
+> price.
+
+## Rating subnets, and the four times the score was wrong
+
+`assay rate` composes a 0–100 structural score from supply shape. The first
+version was a plain weighted average, and running it against sixteen live subnets
+produced four indefensible answers:
+
+| subnet | what it looked like | why averaging failed |
+|---|---|---|
+| **42 · CADmind** | 5 paid miners, `gini*` 0.000 → scored **77.1, "broad supply"** | a sqrt curve against 8 saturated at single digits, so five miners splitting evenly read as a market |
+| **2 · DaniLabs** | nobody paid → scored **the same** as 3 paid miners | one ceiling covered 0 and 3 miners alike |
+| **18 · Zeus** | top miner 90% → scored **46.4** | three mediocre components averaged the capture away |
+| **8 · Vanta** | 18 miners → labelled **"broad supply"** | the grade threshold sat below the supplier ceiling, so the label was reachable |
+
+The fix was not to retune weights. It was to stop letting one catastrophic
+dimension average its way out: **supplier count and top-1 share impose hard
+ceilings on the composite**, and grade thresholds are aligned with those ceilings
+so a label can never describe a set the ceiling forbids.
+
+```
+  assay rate · netuid 18  Zeus
+  structural   48.7 / 100   concentrated
+  one operator supplies most of the commodity
+
+  component                           weight  score  evidence
+  Independent suppliers                 32%   0.79  33 miners paid
+  Evenness of the paid set              26%   0.10  paid-set gini 0.897
+  Largest single supplier               24%   0.04  top miner 89.7% — dominant
+  Share of registered miners earning    10%   0.67  20.0% of registered earn
+```
+
+The score is never shown alone: every component ships with its weight, sub-score
+and evidence, so a reader can disagree with the number on the evidence instead of
+trusting it.
+
+> **Structural only.** It scores how a subnet's reward is distributed, not
+> whether the commodity is worth anything, and it cannot see the future. It is
+> not a price signal and not an investment rating. Structure is not value — a
+> subnet can distribute its reward perfectly and produce something nobody wants.
 
 ## Validators: the other half
 
@@ -425,8 +502,9 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | v0.4.1, published on PyPI |
-| tests | 132 passing, Python 3.10–3.13 |
+| version | v0.5.0, published on PyPI |
+| tests | 174 passing, Python 3.10–3.13 |
+| commands | 11 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
 | what is not | that any subnet has been made safer by it |
@@ -443,17 +521,17 @@ neither is confused for the other.
 <table>
 <tr><td><b>Now</b></td><td>
 Seven adversary scenarios · validator-side consensus modelling · live metagraph
-replay · batch scan · verified reward model · <code>btauth/1</code> conformance ·
-CI action · on PyPI.
+replay · batch scan · <b>history and trend</b> · <b>structural rating</b> ·
+verified reward model · <code>btauth/1</code> conformance · CI action · on PyPI.
 </td></tr>
 <tr><td><b>Next</b></td><td>
-<b>History.</b> Every scan is a snapshot; there is no time series. Storing them
-turns "what does this subnet look like" into "is its supply base widening or
-narrowing", which is the observation a fund or a subnet owner actually needs.
+A public monthly structural report built from accumulated history, so the data
+starts existing before anyone is asked to rely on it. Real validator weight
+vectors replayed as adversarial input rather than modelled stake.
 </td></tr>
 <tr><td><b>Then</b></td><td>
-Real validator weight vectors replayed as adversarial input, rather than modelled
-stake. Hosted CI with report history and regression alerts. Mechanism audits.
+Hosted CI with report history and regression alerts. Mechanism audits as an
+engagement, using the same tooling this repository ships.
 </td></tr>
 <tr><td><b>Positioning</b></td><td>
 Developer infrastructure — <b>Track 2</b> of the 2026 Bittensor Global Hackathon.
