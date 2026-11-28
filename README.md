@@ -264,12 +264,16 @@ confirm the assumptions you built into it.
 ## Install
 
 ```bash
+# from a clone
 uv venv && source .venv/bin/activate
 uv pip install -e .
+uv pip install -e ".[chain]"   # for signature checks and live-chain replay
 
-# for signature checks and live-chain replay
-uv pip install -e ".[chain]"
+# or straight from git, no clone
+uvx --from git+https://github.com/yu7dan/assay assay list
 ```
+
+Once published to PyPI this becomes `uvx assay-bittensor`.
 
 Python 3.10+. Zero runtime dependencies; the `chain` extra is optional.
 
