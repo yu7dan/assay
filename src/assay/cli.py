@@ -79,6 +79,24 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("list", help="list the adversaries in the library")
 
+    scan = sub.add_parser(
+        "scan", help="profile many subnets and rank by reward concentration"
+    )
+    scan.add_argument("--netuids", help="comma-separated netuids, e.g. 1,4,8,64")
+    scan.add_argument(
+        "--top",
+        type=int,
+        default=20,
+        help="when --netuids is omitted, scan the N largest subnets by neuron count (default 20)",
+    )
+    scan.add_argument("--network", default="finney")
+    scan.add_argument("--workers", type=int, default=4, help="parallel fetches (default 4)")
+    scan.add_argument("--min-neurons", type=int, default=8, help="skip smaller subnets")
+    scan.add_argument("--format", "-f", choices=["table", "json", "markdown"], default="table")
+    scan.add_argument("--out", "-o", help="write the report to a file")
+    scan.add_argument("--refresh", action="store_true", help="ignore the metagraph cache")
+    scan.add_argument("--no-color", action="store_true")
+
     live = sub.add_parser("live", help="inspect a real subnet's miner distribution")
     live.add_argument("--netuid", type=int, required=True)
     live.add_argument("--network", default="finney", help="finney (mainnet), test, or local")
@@ -208,6 +226,66 @@ def cmd_conformance(args: argparse.Namespace) -> int:
     return 0 if all(c.status != "FAIL" for c in checks) else 1
 
 
+def cmd_scan(args: argparse.Namespace) -> int:
+    from . import scan as scan_mod
+    from .live import ChainUnavailable
+
+    if args.netuids:
+        try:
+            netuids = [int(x.strip()) for x in args.netuids.split(",") if x.strip()]
+        except ValueError:
+            print("assay: --netuids must be a comma-separated list of integers", file=sys.stderr)
+            return 2
+    else:
+        try:
+            netuids = scan_mod.list_active_netuids(
+                network=args.network, min_neurons=args.min_neurons, limit=args.top
+            )
+        except ChainUnavailable as exc:
+            print(f"assay: {exc}", file=sys.stderr)
+            return 2
+        except Exception as exc:
+            print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+            return 2
+
+    if not netuids:
+        print("assay: no subnets to scan", file=sys.stderr)
+        return 2
+
+    def progress(done: int, total: int, netuid: int, profile) -> None:
+        if args.format == "table":
+            mark = "." if profile is not None else "\033[31mx\033[0m"
+            print(f"  {done}/{total} netuid {netuid} {mark}", file=sys.stderr, end="\r")
+
+    profiles = scan_mod.scan(
+        netuids,
+        network=args.network,
+        workers=args.workers,
+        use_cache=not args.refresh,
+        on_progress=progress,
+    )
+    if args.format == "table":
+        print(" " * 48, file=sys.stderr, end="\r")
+
+    if not profiles:
+        print("assay: no subnets could be profiled", file=sys.stderr)
+        return 2
+
+    if args.format == "json":
+        text = scan_mod.render_scan_json(profiles)
+    elif args.format == "markdown":
+        text = scan_mod.render_scan_markdown(profiles)
+    else:
+        text = scan_mod.render_scan(profiles, color=not args.no_color)
+
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}", file=sys.stderr)
+    else:
+        print(text)
+    return 0
+
+
 def cmd_live(args: argparse.Namespace) -> int:
     from . import live as live_mod
 
@@ -274,6 +352,7 @@ def main(argv: list[str] | None = None) -> int:
         "run": cmd_run,
         "list": cmd_list,
         "live": cmd_live,
+        "scan": cmd_scan,
         "conformance": cmd_conformance,
         "init": cmd_init,
     }

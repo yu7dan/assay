@@ -92,6 +92,28 @@ class MetagraphSnapshot:
         """Miners with a non-zero on-chain incentive this epoch."""
         return tuple(n for n in self.miners if n.incentive > 0)
 
+    @property
+    def emission_total(self) -> float:
+        return sum(n.emission for n in self.neurons)
+
+    @property
+    def validator_emission_share(self) -> float:
+        """Fraction of this epoch's emission that lands on validator permits.
+
+        Distinguishes a subnet with no *miner supply* from a subnet that simply
+        produced nothing: emission can be flowing entirely to validators while
+        every miner UID sits at zero incentive.
+        """
+        total = self.emission_total
+        if total <= 0:
+            return 0.0
+        return sum(n.emission for n in self.validators) / total
+
+    @property
+    def has_miner_supply(self) -> bool:
+        """True when at least one non-validator UID earned an incentive."""
+        return any(n.incentive > 0 for n in self.miners)
+
     def incentive_distribution(self) -> dict[str, float]:
         """Concentration statistics of on-chain incentive across registered miners.
 

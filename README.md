@@ -119,6 +119,82 @@ That ambiguity is the point. A subnet owner cannot answer "is my mechanism
 healthy?" from these numbers alone, and that is the question `assay` exists to
 make answerable.
 
+### Batch scan: where to look first
+
+```bash
+assay scan --top 20              # the 20 largest subnets
+assay scan --netuids 1,4,8,64    # specific ones
+```
+
+A scan of the 24 largest subnets, 2026-11-28:
+
+```
+  netuid  subnet           paid  paid%   top1  gini* gini_all  reading
+  ─────────────────────────────────────────────────────────────────────────────
+       4  Targon              2   0.8%  71.5% 0.215    0.994  thin supply (2)
+       1  Apex                3   1.2%  41.2% 0.134    0.989  thin supply (3)
+     116  Carbon              3   0.6%  37.5% 0.083    0.995  thin supply (3)
+     120  Affine              1   0.1% 100.0% 0.000    0.999  single supplier
+       3  Teutonic            3   1.2%  33.3% 0.000    0.988  thin supply (3)
+       9  iota                1   0.4% 100.0% 0.000    0.996  single supplier
+      15  ORO                70  28.7%  94.9% 0.950    0.986  paid set highly uneven
+      18  Zeus               33  13.4%  62.1% 0.897    0.986  paid set highly uneven
+       6  Numinous          163  70.0%   7.6% 0.895    0.926  paid set highly uneven
+      19  blockmachine       35  14.4%  21.0% 0.664    0.952  paid set uneven
+      24  ms.computer       958  93.6%   0.8% 0.598    0.623  paid set uneven
+      58  Attune             53  10.8%  30.0% 0.573    0.954  paid set uneven
+       8  Vanta              18   7.5%   8.7% 0.242    0.943  paid set spread
+       5  Hone              239  97.6%   0.7% 0.197    0.216  paid set spread
+      13  Data Universe     239  96.8%   0.5% 0.099    0.129  paid set spread
+      22  Desearch          240  97.2%   0.8% 0.092    0.118  paid set spread
+      42  CADmind             5   1.4%  20.0% 0.000    0.986  paid set spread
+       2  DaniLabs            0   0.0%   0.0% 0.000    0.000  validators only
+      10  Pareton             0   0.0%   0.0% 0.000    0.000  validators only
+      14  Cacheon             0   0.0%   0.0% 0.000    0.000  validators only
+      20  Witness             0   0.0%   0.0% 0.000    0.000  validators only
+      11  TrajectoryRL        0   0.0%   0.0% 0.000    0.000  validators only
+      17  404—GEN             0   0.0%   0.0% 0.000    0.000  validators only
+      21  AdTAO               0   0.0%   0.0% 0.000    0.000  validators only
+  ─────────────────────────────────────────────────────────────────────────────
+  thin supply (<5 paid miners): 6/24
+  validators only (no miner paid): 7/24
+  median paid count 3   median gini* 0.219
+```
+
+Five shapes, all in one sample:
+
+- **7 of 24 pay validators only.** Every neuron with a non-zero emission holds a
+  validator permit and every miner UID sits at zero incentive. The subnet is
+  still emitting — it just has no miner supply this epoch. That is a different
+  condition from being inactive, and it needed its own label.
+- **6 of 24 have thin supply** — under five miners earn anything at all.
+- **netuid 15 (ORO)**: 70 miners are paid, and the top one takes **94.9%** of the
+  paid set. `gini*` 0.950.
+- **netuid 6 (Numinous)**: 163 paid, top-1 only 7.6%, but `gini*` 0.895 — a long
+  tail where most earn crumbs.
+- **netuid 5 / 13 / 22**: ~97% of registered miners earn, `gini*` under 0.2. These
+  are what a healthy subnets look like.
+
+> UID space is not fixed at 256 — netuid 24 has 1024 slots with 958 paid. So
+> "registered miners" is not comparable across subnets in absolute terms, only as
+> a fraction. The metrics here are all ratios for that reason.
+
+`gini*` is concentration among miners that actually earned; `gini_all` is across
+every registered UID. The second column is nearly identical for all four subnets
+(0.94–0.99) and therefore useless as a signal — subnets have hundreds of UID
+slots and most holders never run a miner. The first column separates a subnet
+produced by two hotkeys from one where eighteen miners split the reward evenly.
+
+**This distinction was a correction.** The first version of `assay scan` ranked
+by `gini_all`, and every subnet came out between 0.87 and 0.98 — a wall of
+identical verdicts measuring a structural constant. The tests in
+`tests/test_scan.py` now pin the property that the two metrics must disagree, so
+it cannot silently regress.
+
+The finding worth carrying into a pitch: **a subnet whose commodity comes from
+two hotkeys has a supply problem no incentive design fixes**, and that fact is
+invisible on any dashboard that reports emission totals.
+
 ### Live replay finds things synthetic data hides
 
 Running `quality_only` against netuid 64's real distribution:
@@ -141,6 +217,25 @@ Running `quality_only` against netuid 64's real distribution:
 Note `stale_replay` at **1.164** — the replayer's reward *increased* over time.
 It did real work in round 1 and then resubmitted that same answer forever, and a
 quality-only mechanism paid it more each round.
+
+### A fourth correction, in the scanner itself
+
+The scan metric was wrong in the same way, and it is worth describing because it
+is a different kind of mistake: not a bug in the code, but a bug in what the
+code *measured*.
+
+Ranking by concentration across all registered miners produced 0.87–0.98 for
+every subnet sampled. Four data points, four identical verdicts, zero
+discrimination — a metric that had quietly become a constant. The cause is
+structural: registration is cheap, subnets have hundreds of UID slots, and most
+holders never run a miner, so "most registered UIDs earn nothing" is the normal
+state of the network rather than a finding about any subnet.
+
+The fix was to separate the two things that number had been conflating:
+*participation* (how many of the registered crowd earns — structural, and
+mostly explains itself) from *supply* (how the paid set is shaped — that is
+where a real problem lives). `assay scan` now ranks on the second and reports
+the first as context.
 
 ### Three measurement bugs that live data exposed
 
@@ -214,6 +309,7 @@ assay run assay_my_subnet.py                  # human table
 assay run assay_my_subnet.py -f json -o r.json
 assay run assay_my_subnet.py -f markdown      # paste into your README
 assay run assay_my_subnet.py -s sybil_farm    # one scenario
+assay run assay_my_subnet.py --netuid 64      # replay a real subnet's distribution
 ```
 
 **3. Wire it into CI.** Exit code `0` means every scenario held, `1` means at
@@ -320,7 +416,9 @@ src/assay/
   runner.py       the harness loop
   conformance.py  btauth/1 golden vectors
   report.py       table / json / markdown
-  cli.py          run · list · conformance · init
+  live.py         metagraph fetch, cache, real-distribution populations
+  scan.py         batch profiling across netuids
+  cli.py          run · list · live · scan · conformance · init
 ```
 
 The mechanism never sees `Miner.true_quality` or `Miner.role`. It sees responses
@@ -331,7 +429,7 @@ truth, the mechanism does not, exactly as on a real subnet.
 
 ```bash
 make install     # editable install + pytest
-make test        # 42 tests
+make test        # 58 tests
 make probe       # run all three reference mechanisms
 make conformance # btauth/1 golden vectors
 make all         # what CI runs
@@ -341,6 +439,7 @@ make all         # what CI runs
 
 - [x] live-chain mode: pull a real subnet's metagraph and replay its actual
       miner distribution through the adversary library
+- [x] batch scan across netuids, ranked by supply structure
 - [ ] read *actual weights* from the chain instead of modelling them
 - [ ] stake-weighted and validator-permit-aware scenarios
 - [ ] a subnet owner's report: run the whole library across N netuids and rank
