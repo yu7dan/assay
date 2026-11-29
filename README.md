@@ -256,6 +256,37 @@ Five shapes, all in one sample:
 zero means "no reward that epoch", not "permanently unpaid". The scan ranks where
 to investigate; it does not accuse anyone.
 
+## Real subnet patterns, not just reference mechanisms
+
+`examples/real/` holds scoring rules reproduced from **actual Bittensor subnets**,
+so the question is not "how would a bad mechanism fail" but "how does this one
+fail".
+
+**[RaoFoundation's official template](examples/real/README.md)** — the repository the
+Bittensor docs point new subnet owners at — fails **3 of 7**:
+
+| scenario | measured | allowed |
+|---|---|---|
+| `weight_copying` | **1.000** | 0.25 |
+| `sybil_farm` | **0.510** | 0.40 |
+| `stale_replay` | **1.000** | 0.20 |
+
+A copier scores exactly what the miner it copied scores, because the rule compares
+answers rather than identities. Eight sybil hotkeys from one operator capture half
+the per-UID reward an honest miner gets. A replayed answer never decays, because
+nothing in the rule mentions time.
+
+The template is a minimal starting point and says so. But a subnet owner who ships
+it unchanged inherits all three, and two of them cost money.
+
+**[Ranked harmonic](examples/real/README.md)** — the ranking pattern — fails **4 of 7**,
+and introduces one of its own: four colluding hotkeys submitting a single answer
+**amplify** to 3.28× their fair share, because four copies occupy four ranks.
+
+```bash
+make real    # both, side by side
+```
+
 ## A snapshot answers "what". Only history answers "which way".
 
 `assay scan` tells you sixteen subnets have thin supply today. It cannot tell you

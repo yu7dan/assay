@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus rate track all clean live assets video-captures
+.PHONY: install test probe conformance fidelity consensus rate track real all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -23,6 +23,14 @@ consensus:
 	for m in hardened winner_take_all; do \
 	  echo ""; echo "=============== $$m ==============="; \
 	  assay consensus examples/$$m.py --no-color || true; \
+	done
+
+# scoring rules reproduced from real subnets
+real:
+	@. .venv/bin/activate && \
+	for m in subnet_template ranked_reward; do \
+	  echo ""; echo "=============== $$m ==============="; \
+	  assay run examples/real/$$m.py --no-color || true; \
 	done
 
 # structural score across the largest subnets
