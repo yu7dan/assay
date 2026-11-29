@@ -548,11 +548,19 @@ def cmd_check(args: argparse.Namespace) -> int:
     if guard is not None:
         print(f"\n  could not reproduce this mechanism", file=sys.stderr)
         print(f"  \u2717 {guard}\n", file=sys.stderr)
-        if stubbed and "_Any" in guard:
+        if guard.startswith("importing the rule ran module code"):
             # The refusal is about the module the rule lives in, not the rule.
             # `validator.py` on SN22 builds a Validator at import time, and with
             # its dependencies replaced by placeholders that constructor raises
             # before `proportions()` is ever reached.
+            #
+            # This used to test `"_Any" in guard`, which is true whenever a
+            # stubbed type appears in the rule's *signature* — `-> np.ndarray`
+            # with numpy absent renders as `->_gen._Any`. So a rule mis-called
+            # with the wrong number of arguments was reported as "the module,
+            # not the rule", sending the reader to fix something that was fine.
+            # The guard says which failure it is; this reads that, not a string
+            # that happens to contain a placeholder name.
             print(
                 "  This is the module, not the rule. Importing "
                 f"{chosen.path} runs code that\n"

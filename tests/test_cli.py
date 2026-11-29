@@ -344,3 +344,29 @@ def test_check_strict_imports_refuses(tmp_path: Path) -> None:
     assert "Traceback" not in proc.stderr
     assert "could not import" in proc.stderr
     assert proc.returncode == 3
+
+
+def test_check_does_not_blame_the_module_for_a_call_shape_error(tmp_path: Path) -> None:
+    """A stubbed type in the *signature* is not the module failing to import.
+
+    0.7.3 tested `"_Any" in guard` to decide whether to print "this is the
+    module, not the rule". A rule annotated `-> np.ndarray`, on a machine without
+    numpy, renders its signature as `->_gen._Any`, so every such refusal was
+    blamed on import-time side effects and the real cause — the rule takes two
+    arguments and the wrapper passes one — went unmentioned.
+    """
+    repo = tmp_path / "repo" / "validator"
+    repo.mkdir(parents=True)
+    (repo / "weights.py").write_text(
+        "import not_a_real_module_xyz as np\n"
+        "\n"
+        "def weights_for(hotkeys: list[str], scores: dict[str, float]) -> np.ndarray:\n"
+        "    return np.zeros(len(hotkeys))\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(tmp_path / "repo"), "--no-color")
+    assert "Traceback" not in proc.stderr
+    assert proc.returncode == 3
+    assert "This is the module, not the rule" not in proc.stderr
+    assert "weights_for" in proc.stderr
+    assert "not_a_real_module_xyz" in proc.stderr

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.4 — 2026-11-29
+
+### `check` blamed the module for the wrapper's own mistake
+
+On the real SN22 checkout, 0.7.3 refuses correctly — `weights_from_shares()` at
+rank 1, its signature printed, `desearch` named as stubbed — and then explains
+the refusal as *"This is the module, not the rule. Importing weights.py runs code
+that needs desearch"*. That is false: the module imported fine. The wrapper
+passed one argument to a two-argument rule.
+
+The decision was made by testing `"_Any" in guard`, and `_Any` appears in the
+*rendered signature* whenever a stubbed type is used as an annotation — which is
+every numpy-returning rule on a machine without numpy. The guard now says which
+of the two failures it hit, and the caller reads that sentence instead of
+searching the text for a placeholder name. A call-shape refusal also mentions
+what was stubbed, because a TypeError is equally what arithmetic on a placeholder
+looks like, and a reader given only one of the two causes fixes the wrong one.
+
 ## 0.7.3 — 2026-11-29
 
 ### `check` crashed exactly where the new stubbing was supposed to help

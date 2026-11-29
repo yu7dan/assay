@@ -768,11 +768,21 @@ def _self_check():
                 f"dependency: {exc} (stubbed: {', '.join(STUBBED)})"
             )
         if isinstance(exc, TypeError):
+            hint = ""
+            if STUBBED:
+                # A TypeError is also what arithmetic on a placeholder looks
+                # like. If a dependency was substituted, the reader has to be
+                # told both possibilities or they will fix the wrong one.
+                hint = (
+                    " Stubbed on this machine: "
+                    + ", ".join(STUBBED)
+                    + " — arithmetic on a placeholder raises this same way."
+                )
             return (
                 f"calling the rule raised {type(exc).__name__}: {exc}."
                 + signature()
                 + "can only supply one quality per response, or one uid-to-quality "
-                "mapping, not whatever shape the rule expects."
+                "mapping, not whatever shape the rule expects." + hint
             )
         return f"calling the rule raised {type(exc).__name__}: {exc}"
     if not flat:
