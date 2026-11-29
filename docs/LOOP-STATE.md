@@ -5,7 +5,24 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 10 — exit 3 stopped being a dead end. It now
+Last updated: 2026-11-30 (iteration 12 — a fourth real subnet adapter, SN34
+BitMind, and a false positive caught before it shipped. Modelling
+`pass_rate × (min(v,10)+log2(v-9)) × sqrt(model_price/0.03)` without the
+`media_ids_to_mark` line produced weight_copying 1.000 and stale_replay 1.00 —
+two FAILs that belonged to the adapter, not the subnet. With paid-digest dedupe
+all 7 held, which is where the real finding is: `sybil_farm` sends eight
+*identical* payloads, so content dedupe answers it for free and 0.020 says
+nothing about sybil resistance. 269 tests; `examples/real` now reports "Already
+4 assay mechanisms".
+
+Iteration 11 (2026-11-29 23:35, commit 033639b, shipped but not logged): 0.7.8
+made the scaffold's import lazy and routed it through `assay.stubs`, and moved
+the stub machinery out of the generated wrapper template into the package so one
+implementation serves both. `silence_logging()` was needed because bittensor v11
+raises `AttributeError` on `bt.logging`, which is not a `ModuleNotFoundError` and
+escaped the retry loop. `assay run` now prints `N import(s) stubbed (...)`.
+
+Iteration 10 — exit 3 stopped being a dead end. It now
 writes `assay_adapter.py` with the rule's real signature, `responses`/`uids`
 filled from assay's own batch, and `_need()` on exactly the arguments that belong
 to the subnet's data model. Verified end to end: filling those three TODOs on the
@@ -28,10 +45,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.7.3 (three releases today: 0.7.1 ranking, 0.7.2
-  batch wrapper, 0.7.3 a crash in the stub footer). 0.7.1's full install path was
-  verified in a clean 3.13 venv; later ones were built and published by the same
-  workflow
+- PyPI: `assay-bittensor` **0.7.8** (latest: scaffold import made lazy and
+  routed through `assay.stubs`; 0.7.1–0.7.7 shipped earlier today)
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -40,13 +55,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 264 passing |
+| tests | 269 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.7, verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
+| **PyPI** | **0.7.8, verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -68,10 +83,15 @@ nobody has done so.
 3. **The live path needs `bittensor` installed**, which is a heavy dependency
    with proxy requirements that break on flaky networks. Untested end to end
    since the last machine change.
-4. **Real-subnet evidence is three adapters, one named.** `examples/real/` holds
-   the official template pattern, harmonic rank decay, and SN22 (DEsearch) —
-   the first reproduced from a named subnet's repository and the first that
-   mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
+4. **Real-subnet evidence is four adapters, three named.** `examples/real/`
+   holds the official template pattern, harmonic rank decay, SN22 (DEsearch,
+   6 of 7) and SN34 (BitMind, 7 of 7). Three named is a habit; five is a
+   category.
+   **New from iteration 12: the harness has a blind spot these adapters found.**
+   `sybil_farm` sends eight *identical* payloads, so any mechanism that dedupes
+   content passes it for free — SN34's 0.020 is dedupe, not sybil resistance. A
+   farm submitting eight *different* cheap generations is the case that matters
+   and nothing tests it.
 5. **`assay check` has still never produced a verdict on a *named* real subnet.**
    The shape wall is now *handled* rather than hit: SN60x's
    `get_rewards(label, responses, uids, axons, trackers)` and ORO's
@@ -92,25 +112,32 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **The scaffold does not stub missing imports.** Its `_load()` imports the
-   rule's module directly, so on a machine without `bittensor` (or `torch`) the
-   filled scaffold dies with `ModuleNotFoundError` instead of running — the
-   wrapper template has the stub machinery, the scaffold does not reuse it.
-   Cheapest fix: copy the `_patch_bittensor` + placeholder-import block from
-   `ADAPTER_TEMPLATE` into `scaffold.py`'s template, or say plainly in the
-   docstring "run this where the subnet runs". Decide before the next real
-   subnet, because #2 on a laptop hits it immediately.
-2. **Fill one real scaffold.** The scaffold makes this a data-entry job instead of
-   a modelling one: pick SN60x or ORO, fill the `_need()` lines from the subnet's
-   own repo, run, and record the verdict. That is the first *named* real-subnet
-   verdict and the point of the last two iterations.
+1. **Add `sybil_distinct`: a farm whose hotkeys submit *different* payloads.**
+   Iteration 12 found the current `sybil_farm` cannot distinguish "the mechanism
+   resists sybils" from "the mechanism dedupes identical bytes" — SN34 passed at
+   0.020 with no sybil resistance at all. `population.sybil()` needs a
+   `distinct=True` option (fresh payload per hotkey, same mediocre quality) and a
+   scenario that measures it; keep `sybil_farm` as-is and report both, since
+   "clone caught" and "farm resisted" are different facts. This is the highest
+   value item because it makes a *pass* mean something again.
+2. **Fill one real scaffold.** Still the missing last mile: nobody has filled a
+   scaffold for a named subnet on a machine that has that subnet's data and
+   reported the verdict. 10 minutes of data entry, not a feature gap.
 3. **Add 2 more real subnet adapters** (`examples/real/`) — five is a category.
-   Natix SN60x `get_rewards` is the natural third: `0.5*MCC_100 + 0.5*accuracy_10`
-   × `compute_penalty`, raised to `REWARD_CURVE_EXPONENT`.
+   Natix SN60x `get_rewards` is the natural fifth: `0.5*MCC_100 + 0.5*accuracy_10`
+   × `compute_penalty`, raised to `REWARD_CURVE_EXPONENT`. Its public repo has
+   not been found on GitHub (searched `subnet-60`, `natix`), so pick a subnet
+   whose code is actually fetchable — `macrocosm-os/apex` (SN1) and
+   `taoshidev/vanta-network` (SN8) both resolve and were fetched successfully.
 4. **Look at the site on a phone.** Never checked at 390px.
 5. Verify a clean-machine install including the `[chain]` extra.
 6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
    root plus ticking the listing; check whether that needs the user).
+
+**Network notes for the next iteration** (learned the hard way): `api.github.com`
+and `raw.githubusercontent.com` both work but are flaky — a fetch timed out once
+at 25 s and succeeded on retry, so always pass `--max-time 20` and retry once
+before concluding a file does not exist. `git clone` still times out entirely.
 
 ## Needs the user
 
@@ -130,6 +157,21 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 12 — SN34, and a false positive caught before it shipped
+Added `examples/real/sn34_generator_pay.py` from `BitMind-AI/bitmind-subnet`
+(`gas/evaluation/rewards.py`, `gas/koth_weights.py`). First draft modelled the
+arithmetic but not `media_ids_to_mark`: weight_copying 1.000, stale_replay 1.00.
+With a paid-digest set, all 7 hold — so the finding is the harness, not the
+subnet: `sybil_farm`'s identical payloads make content dedupe look like sybil
+resistance (0.020). 269 tests (two new pins on the volume curve and the dedupe),
+docs updated, `check examples/real` now says "Already 4".
+
+### 11 — 0.7.8: the scaffold opens where bittensor is not installed
+(scaffold import made lazy + routed through `assay.stubs`, stub machinery moved
+out of the wrapper template into the package, `bt.logging` AttributeError
+covered, `assay run` prints how many imports were stubbed). Logged late — the
+commit shipped at 23:35 on 2026-11-29 without a loop-state entry.
 
 ### 10 — exit 3 now leaves a file to edit (0.7.7)
 Iteration 9 ended at the honest conclusion "a fourth guessed shape will not fix

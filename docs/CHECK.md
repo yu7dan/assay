@@ -116,13 +116,14 @@ Point `check` at a directory of assay mechanisms and it says so instead of
 wrapping `Mechanism.score()` in another wrapper that would call it with a float:
 
 ```
-  Already 3 assay mechanisms.
+  Already 4 assay mechanisms.
 
   No inference needed — these files implement assay's own interface
   and run as they are. Nothing to wrap, nothing to guess.
 
     ranked_reward.py  (RankedReward)
     sn22_paid_volume.py  (Sn22PaidVolume)
+    sn34_generator_pay.py  (Sn34GeneratorPay)
     subnet_template.py  (SubnetTemplateReward)
 ```
 

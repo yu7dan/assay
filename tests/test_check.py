@@ -368,10 +368,21 @@ def test_assay_mechanism_is_recognised_not_wrapped(tmp_path):
 
 
 def test_own_reference_mechanisms_are_found():
-    """The three real-subnet adapters in this repo are mechanisms, not subnets."""
+    """The real-subnet adapters in this repo are mechanisms, not subnets.
+
+    Counted by name rather than by number: a test that says `== 3` is a test that
+    goes red when the fourth real adapter lands, which is the wrong signal from
+    the right change.
+    """
     root = Path(__file__).resolve().parents[1] / "examples" / "real"
     found = check.discover(root)
-    assert len(found.native) == 3
+    names = {candidate.path.name for candidate in found.native}
+    assert names == {
+        "ranked_reward.py",
+        "sn22_paid_volume.py",
+        "sn34_generator_pay.py",
+        "subnet_template.py",
+    }
     assert not found.ambiguous
 
 

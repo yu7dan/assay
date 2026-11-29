@@ -13,8 +13,9 @@ fail".
 | `subnet_template.py` | `RaoFoundation/bittensor-subnet-template` | the official starting point: binary reward, exact match or nothing |
 | `ranked_reward.py` | ranking / racing subnets | harmonic rank decay: rank *r* pays `1/(r+1)` |
 | `sn22_paid_volume.py` | `desearch-ai/subnet-22` | pay ∝ *verified volume* per pool, binary pass/fail verdict, 30% to an emission-control hotkey |
+| `sn34_generator_pay.py` | `BitMind-AI/bitmind-subnet` (SN34) | generator lane: `pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed model price / 0.03)` |
 
-All three are reproduced from the published rule, not paraphrased. Where assay's
+All four are reproduced from the published rule, not paraphrased. Where assay's
 interface forced an adaptation, the file says so and says why.
 
 ## Results
@@ -95,6 +96,35 @@ refuses to call that a pass. Both available modelling choices are wrong in
 different directions, so the honest output is "not answered", and the tool says
 so instead of scoring it. This is the first case where the limit is assay's
 model of a subnet, not the subnet's mechanism.
+
+### SN34 (BitMind) — 7 of 7 held, and the second version is the honest one
+
+The generator lane pays `pass_rate × volume × sqrt(model_price / 0.03)`, with
+`volume = min(v, 10) + log2(v - 9)`. The 10th verified generation is worth a
+hundred 1000th ones, so there is nothing to gain from flooding, and a failed
+verification costs the miner its pass rate. It held every scenario:
+
+```
+FAIL  weight_copying   copier weight / original weight <= 0.25     1.000   ← first draft
+FAIL  stale_replay     replayer reward decays to <= 0.20 of first  1.000   ← first draft
+...
+PASS  weight_copying                                                0.000  ← after dedupe
+PASS  sybil_farm      per-UID sybil weight / per-UID honest         0.020  ← after dedupe
+```
+
+The first draft modelled the arithmetic and dropped one sentence of the
+docstring — `media_ids_to_mark`, "media IDs to mark as rewarded". With that line
+missing, a byte-identical resubmission is a fresh generation, and the harness
+duly reported two FAILs that belong to the adapter, not to the subnet. Adding a
+paid-digest set took both to zero. That is the lesson this file is kept for: an
+adapter that under-models one line of a rule **manufactures** a defect, and the
+output looks exactly like a real finding.
+
+It also leaves a hole in the harness. `sybil_farm` submits eight *identical*
+payloads from one operator, which content-dedupe catches for free — 0.020 is not
+evidence of sybil resistance, it is evidence that the clones were clones. A farm
+that submits eight *different* cheap generations is the case SN34 is actually
+exposed to, and assay has no scenario for it yet.
 
 ## One we could not reproduce, and why that is a finding
 
