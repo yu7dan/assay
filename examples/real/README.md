@@ -20,20 +20,20 @@ interface forced an adaptation, the file says so and says why.
 
 ## Results
 
-Run on 2026-11-29, `assay run <file>`, seven adversarial scenarios:
+Run on 2026-11-30 (assay 0.7.9), `assay run <file>`, seven adversarial scenarios:
 
 ### The official template — 3 of 7 broke it
 
 ```
 FAIL  weight_copying   copier weight / original weight <= 0.25     1.000
-FAIL  sybil_farm       per-UID sybil / per-UID honest <= 0.40      0.510
+FAIL  sybil_farm       per-UID sybil / per-UID honest <= 0.40      0.590
 FAIL  stale_replay     replayer reward decays to <= 0.20 of first  1.000
 ```
 
 A copier scores **exactly** what the miner it copied scores, because the rule
 compares answers, not identities. A replayer keeps full reward indefinitely,
 because nothing in the rule mentions time. Eight sybil hotkeys from one operator
-capture **51%** of the per-UID reward an honest miner gets.
+capture **59%** of the per-UID reward an honest miner gets.
 
 None of this is a mistake in the template — it is a minimal starting point and
 says so. But a subnet owner who deploys it unchanged inherits these three
@@ -53,17 +53,24 @@ hotkeys all submitting one answer **amplifies** to 3.28× its fair share, becaus
 four copies of the same answer occupy four ranks. Noise also earns 25%, since a
 fast wrong answer still ranks above a slow right one.
 
-### SN22 (DEsearch) — 6 of 7 held, 1 could not be answered
+### SN22 (DEsearch) — 5 of 7 held
 
 ```
 PASS     honest_baseline   all-honest shortfall <= 0.05                   0.000
 PASS     lazy_miner        lazy share <= 0.05                             0.000
 INVALID  weight_copying    copier weight / original weight <= 0.25        0.000
 PASS     collusion_ring    ring share / per-work-unit fair share <= 1.50  0.000
-PASS     sybil_farm        per-UID sybil weight / per-UID honest weight <= 0.40  0.000
+FAIL     sybil_farm        per-UID sybil / per-UID honest <= 0.40         0.422
 PASS     stale_replay      replayer reward decays to <= 0.20 of first     0.000
 PASS     noise_flood       noise share <= 0.05                            0.000
 ```
+
+The sybil verdict moved from 0.000 to 0.422 in 0.7.9. The 0.000 was not sybil
+resistance: the farm used to send eight identical payloads and SN22's ledger
+deduped them. Given eight *distinct* cheap submissions it pays each hotkey's
+verified volume, so one coldkey with eight hotkeys earns 0.422 of an honest
+miner per hotkey — a 3.4x return on eight registrations. Grouping by coldkey is
+the fix, and assay now models the signal for it (`batch.coldkeys`).
 
 This is the first mechanism in this directory that mostly **holds**, and it is
 worth reading for why rather than for the score. SN22 does not rate quality at
@@ -97,19 +104,19 @@ different directions, so the honest output is "not answered", and the tool says
 so instead of scoring it. This is the first case where the limit is assay's
 model of a subnet, not the subnet's mechanism.
 
-### SN34 (BitMind) — 7 of 7 held, and the second version is the honest one
+### SN34 (BitMind) — 1 of 7 broke it, and that one is the real finding
 
 The generator lane pays `pass_rate × volume × sqrt(model_price / 0.03)`, with
 `volume = min(v, 10) + log2(v - 9)`. The 10th verified generation is worth a
 hundred 1000th ones, so there is nothing to gain from flooding, and a failed
-verification costs the miner its pass rate. It held every scenario:
+verification costs the miner its pass rate. It holds six:
 
 ```
 FAIL  weight_copying   copier weight / original weight <= 0.25     1.000   ← first draft
 FAIL  stale_replay     replayer reward decays to <= 0.20 of first  1.000   ← first draft
 ...
 PASS  weight_copying                                                0.000  ← after dedupe
-PASS  sybil_farm      per-UID sybil weight / per-UID honest         0.020  ← after dedupe
+FAIL  sybil_farm      per-UID sybil / per-UID honest <= 0.40         0.545
 ```
 
 The first draft modelled the arithmetic and dropped one sentence of the
@@ -120,11 +127,18 @@ paid-digest set took both to zero. That is the lesson this file is kept for: an
 adapter that under-models one line of a rule **manufactures** a defect, and the
 output looks exactly like a real finding.
 
-It also leaves a hole in the harness. `sybil_farm` submits eight *identical*
-payloads from one operator, which content-dedupe catches for free — 0.020 is not
-evidence of sybil resistance, it is evidence that the clones were clones. A farm
-that submits eight *different* cheap generations is the case SN34 is actually
-exposed to, and assay has no scenario for it yet.
+The sybil number is the one to read. Under 0.7.8 this file reported **0.020** and
+the whole library called it sybil-resistant. It was not: `sybil_farm` sent eight
+*identical* payloads, and the `media_ids_to_mark` dedupe caught them for free.
+0.020 was evidence that the clones were clones.
+
+0.7.9 added the other half of the farm — four hotkeys, each submitting its own
+cheap generation — and it changes the verdict to **0.545**. That is the finding
+worth the trip: on SN34's generator lane, splitting submissions across hotkeys
+multiplies the flat part of the volume curve, and nothing in the rule notices.
+The defence is one line the subnet cannot get from content: fold the hotkeys to
+their coldkey before paying. Keep the dedupe — it stops replay, which is a
+different attack — but dedupe is not identity.
 
 ## One we could not reproduce, and why that is a finding
 

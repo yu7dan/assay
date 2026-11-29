@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.7.9 — 2026-11-30
+
+### A sybil PASS now means sybil resistance, not "you dedupe"
+
+`sybil_farm` had a hole that made its most valuable verdict meaningless. The
+farm sent eight **byte-identical** payloads, so any mechanism that pays one unit
+of work per distinct digest answered it for free. SN34 (BitMind) scored
+**0.020** — the best sybil number in the library — while containing no identity
+logic whatsoever, and the report called that "resistance to Sybil attacks".
+
+The scenario now runs both shapes in one population: four hotkeys clone (the
+lazy farm) and four each submit their **own** equally mediocre work. The verdict
+is the worse of the two elasticities and both are printed, so the failure names
+which defence is missing:
+
+    1 operator, 8 hotkeys, per-uid honest=0.6744  identical-payload x4=0.552
+    distinct-payload x4=0.577  (want both <= 0.40: dedupe is not identity)
+
+Distinct payloads cannot be caught by content. The only signal that separates
+eight hotkeys from eight miners is identity, and on Bittensor that is public:
+`Batch.coldkeys` (new) is the metagraph's hotkey -> coldkey map, plus
+`batch.by_coldkey()`. A mechanism that ignores it cannot pass this scenario, and
+that is the honest answer rather than a flattering one.
+
+What moved, measured on the four real adapters at seed 0:
+
+| adapter | 8 clones | 8 clones, 4 distinct | |
+|---|---|---|---|
+| SN34 generator pay | 0.020 PASS | **0.545 FAIL** | dedupe was the whole defence |
+| SN22 paid volume | 0.000 PASS | **0.422 FAIL** | same, total |
+| subnet template | 0.510 FAIL | 0.590 FAIL | already failed |
+| harmonic rank decay | 0.202 PASS | 0.209 PASS | genuinely resists |
+
+`examples/hardened.py` gained defence 5 — fold to coldkey, pay the *mean* of its
+hotkeys, split back out — and holds at 0.113. Summing is what makes a farm
+profitable; a mean cannot be inflated by adding hotkeys no better than the ones
+already there. `examples/per_coldkey.py` is the minimal version of that idea
+(0.072) for anyone who wants the pattern without the other four defences.
+
+274 tests. `sybil_farm`'s criterion string changed, so a CI baseline holding the
+old text will need one update.
+
 ## 0.7.8 — 2026-11-29
 
 ### The scaffold now opens on a laptop

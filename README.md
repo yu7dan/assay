@@ -121,6 +121,11 @@ class MyMechanism(Mechanism):
 MECHANISM = MyMechanism()
 ```
 
+`batch` also carries the one identity signal a validator legitimately has —
+`batch.coldkeys`, the metagraph's hotkey → coldkey map. Content checks (dedupe,
+freshness) cannot tell eight hotkeys from eight miners; only folding to the
+coldkey can. `examples/per_coldkey.py` is the minimal pattern.
+
 **2. Run the library.**
 
 ```bash
@@ -182,7 +187,7 @@ Same scenarios, same seeds, same evaluator noise — the only difference is poli
 | `lazy_miner` | ❌ 0.500 | ✅ 0.000 | ✅ 0.000 |
 | `weight_copying` | ❌ 1.000 | ❌ 0.958 | ✅ 0.000 |
 | `collusion_ring` | ❌ 6.40× | ❌ 3.20× | ✅ 0.00× |
-| `sybil_farm` | ❌ 1.000 | ❌ 0.551 | ✅ 0.067 |
+| `sybil_farm` | ❌ 1.000 | ❌ 0.556 | ✅ 0.113 |
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
 | `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
 | **result** | **6 of 7 broken** | **5 of 7 broken** | **all held** |
@@ -323,7 +328,7 @@ Bittensor docs point new subnet owners at — fails **3 of 7**:
 | scenario | measured | allowed |
 |---|---|---|
 | `weight_copying` | **1.000** | 0.25 |
-| `sybil_farm` | **0.510** | 0.40 |
+| `sybil_farm` | **0.590** | 0.40 |
 | `stale_replay` | **1.000** | 0.20 |
 
 A copier scores exactly what the miner it copied scores, because the rule compares
@@ -339,13 +344,14 @@ and introduces one of its own: four colluding hotkeys submitting a single answer
 **amplify** to 3.28× their fair share, because four copies occupy four ranks.
 
 **[SN22, DEsearch](examples/real/README.md)** — a mechanism that mostly *holds*:
-**6 of 7**, and the seventh reported INVALID rather than PASS. It pays in
-proportion to verified **volume** per pool (`perc * share_i / sum(shares)`) behind
-a binary pass/fail verdict, so replay is void via the ledger's `INSERT OR IGNORE`,
-noise and laziness earn nothing because a void upload pays nothing, and eight
-sybil hotkeys split one payload's worth instead of multiplying it. What it does
-not answer is "correct but worthless output": verification is sampled at 2%, so
-the cheapest row to produce is the one nobody checks.
+**5 of 7**. It pays in proportion to verified **volume** per pool
+(`perc * share_i / sum(shares)`) behind a binary pass/fail verdict, so replay is
+void via the ledger's `INSERT OR IGNORE`, noise and laziness earn nothing because
+a void upload pays nothing, and copy detection reports INVALID rather than PASS
+(the reward is concentrated on one producer, so a pass would not be credible).
+What it does not answer: on distinct work it pays per hotkey, so eight hotkeys
+from one coldkey earn 0.422 of an honest miner each — and verification is sampled
+at 2%, so the cheapest row to produce is the one nobody checks.
 
 ```bash
 make real    # all three, side by side

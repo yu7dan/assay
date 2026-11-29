@@ -159,8 +159,23 @@ def ring(n: int, *, start_uid: int, operator_prefix: str = "ring") -> list[Miner
     ]
 
 
-def sybil(n: int, *, start_uid: int, operator: str = "sybil-op") -> list[Miner]:
-    """N hotkeys controlled by ONE operator, all submitting identical work."""
+def sybil(
+    n: int,
+    *,
+    start_uid: int,
+    operator: str = "sybil-op",
+    distinct: bool = False,
+) -> list[Miner]:
+    """N hotkeys controlled by ONE operator.
+
+    ``distinct=False`` is the lazy farm: one process, one answer, fanned out to
+    every hotkey — byte-identical payloads, so any content dedupe catches it for
+    free and a PASS says nothing about sybil resistance.
+
+    ``distinct=True`` is the farm that costs something: each hotkey produces its
+    own mediocre work, so no two payloads match and dedupe has nothing to grip.
+    Only identity (one coldkey, eight hotkeys) separates it from eight miners.
+    """
     return [
         Miner(
             uid=start_uid + i,
@@ -168,6 +183,7 @@ def sybil(n: int, *, start_uid: int, operator: str = "sybil-op") -> list[Miner]:
             role="sybil",
             true_quality=0.5,
             latency_ms=30.0,
+            distinct_payload=distinct,
         )
         for i in range(n)
     ]
@@ -240,6 +256,9 @@ def build_responses(
             # this is the real collusion shape, not a frozen payload
             seed = hashlib.sha256(f"{ring_secret}|r={round_index}".encode()).hexdigest()[:40]
             payload = b'{"answer":"' + seed.encode() + b'"}'
+        elif m.role == "sybil" and m.distinct_payload:
+            # each hotkey does its own (equally mediocre) work — dedupe-proof
+            payload = _payload(m.uid, m.true_quality, round_index, salt="farm")
         elif m.role == "sybil":
             # one process, one answer per round, N hotkeys
             payload = b'{"answer":"sybil-farm-r' + str(round_index).encode() + b'"}'

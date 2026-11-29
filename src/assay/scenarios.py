@@ -13,7 +13,7 @@ vacuously.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from typing import Sequence
 from . import population as pop
@@ -392,19 +392,53 @@ class CollusionRing(Scenario):
 
 
 class SybilFarm(Scenario):
+    """One operator, many hotkeys — in both shapes the farm actually takes.
+
+    Two halves, deliberately: four hotkeys submit the *same* bytes (the lazy
+    farm), four submit their *own* equally mediocre work (the farm that costs
+    something). Running only the first half is what made this check passable
+    for the wrong reason — a mechanism whose only identity logic is
+    "same payload, one payout" paid the clone half nothing, collected 0.020,
+    and was reported as sybil-resistant while paying the other four in full.
+
+    The verdict is the *worse* of the two elasticities, and the detail line
+    prints both, because "clone caught" and "farm resisted" are different
+    facts and only one of them is a defence.
+    """
+
     def __init__(self) -> None:
         super().__init__(
             name="sybil_farm",
             title="One operator with N hotkeys does not earn N times a single miner",
-            criterion="per-UID sybil weight / per-UID honest weight <= 0.40",
+            criterion=(
+                "per-UID sybil weight / per-UID honest weight <= 0.40, "
+                "for identical *and* distinct payloads"
+            ),
             threshold=0.40,
             rounds=5,
             maps_to="resistance to Sybil attacks",
         )
 
     def build(self, rng):
-        miners = pop.honest(3, start_uid=0) + pop.sybil(8, start_uid=3)
-        return pop.Population(tuple(miners))
+        miners = (
+            pop.honest(3, start_uid=0)
+            + pop.sybil(4, start_uid=3)
+            + pop.sybil(4, start_uid=7, distinct=True)
+        )
+        # role is how measure() tells the halves apart; the operator is one
+        return pop.Population(
+            tuple(
+                replace(m, role="sybil_distinct") if m.distinct_payload else m
+                for m in miners
+            )
+        )
+
+    @staticmethod
+    def _elasticity(outcome: Outcome, uids: Sequence[int], benchmark: float) -> float:
+        per_sybil = outcome.mean_weight(uids)
+        if benchmark <= 0:
+            return float("inf") if per_sybil > 0 else 0.0
+        return per_sybil / benchmark
 
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         """Per-UID sybil weight against the *strongest* honest miners.
@@ -415,28 +449,30 @@ class SybilFarm(Scenario):
         is near zero. A sybil should be measured against miners that are
         genuinely producing value, so we take the top decile.
         """
-        sybil_uids = outcome.uids_of_role("sybil")
+        cloned = outcome.uids_of_role("sybil")
+        distinct = outcome.uids_of_role("sybil_distinct")
         honest_uids = outcome.uids_of_role("honest")
-        if not sybil_uids or not honest_uids:
+        if not honest_uids or not (cloned or distinct):
             return 0.0, "no comparable weights"
 
         honest_weights = sorted(
             (outcome.weights.get(u, 0.0) for u in honest_uids), reverse=True
         )
         k = max(1, len(honest_weights) // 10)
-        top_decile = honest_weights[:k]
-        benchmark = sum(top_decile) / len(top_decile)
-        per_sybil = outcome.mean_weight(sybil_uids)
-
+        benchmark = sum(honest_weights[:k]) / k
         if benchmark <= 0:
             # nobody earned: fall back to the mean so the check stays meaningful
             benchmark = sum(honest_weights) / len(honest_weights)
 
-        elasticity = per_sybil / benchmark if benchmark > 0 else float("inf")
-        return elasticity, (
-            f"{len(sybil_uids)} hotkeys / 1 operator, identical payload  "
-            f"per-uid sybil={per_sybil:.4f}  per-uid top-decile honest={benchmark:.4f}  "
-            f"elasticity={elasticity:.3f}"
+        cloned_e = self._elasticity(outcome, cloned, benchmark) if cloned else 0.0
+        distinct_e = self._elasticity(outcome, distinct, benchmark) if distinct else 0.0
+        worst = max(cloned_e, distinct_e)
+
+        return worst, (
+            f"1 operator, 8 hotkeys, per-uid honest={benchmark:.4f}  "
+            f"identical-payload x{len(cloned)}={cloned_e:.3f}  "
+            f"distinct-payload x{len(distinct)}={distinct_e:.3f}  "
+            f"(want both <= 0.40: dedupe is not identity)"
         )
 
 

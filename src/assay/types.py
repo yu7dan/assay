@@ -8,7 +8,8 @@ The vocabulary here is deliberately small:
   Outcome    — what the harness measured after a scenario ran
 
 A mechanism NEVER sees ``Miner.true_quality`` or ``Miner.role``. It only sees
-responses and an evaluator that returns noisy quality estimates. That split is
+responses, an evaluator that returns noisy quality estimates, and the public
+hotkey -> coldkey mapping (which is what identity-based anti-sybil logic uses). That split is
 the whole point: we are testing the *aggregation and anti-gaming* logic, not
 whether your quality model is good.
 """
@@ -52,6 +53,9 @@ class Miner:
     copy_target: int | None = None
     #: round index whose payload this miner intends to replay, if any
     replay_round: int | None = None
+    #: sybil only: each hotkey submits its *own* work instead of one cloned
+    #: payload. This is the farm that content dedupe cannot see.
+    distinct_payload: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +67,23 @@ class Batch:
     #: previous rounds, oldest first
     history: tuple[tuple[Response, ...], ...] = ()
     registered_uids: frozenset[int] = frozenset()
+    #: uid -> hotkey key (coldkey) that controls it. On Bittensor this link is
+    #: public: the metagraph maps every hotkey to a coldkey, and a coldkey can
+    #: own many hotkeys. It is here because it is the only identity signal a
+    #: validator actually has, and a mechanism that ignores it cannot tell one
+    #: operator's eight hotkeys from eight independent miners. Empty when the
+    #: caller does not supply a mapping, in which case a mechanism must fall
+    #: back to per-UID accounting.
+    coldkeys: Mapping[int, str] = field(default_factory=dict)
+
+    def by_coldkey(self) -> dict[str, list[int]]:
+        """coldkey -> uids it controls, for per-operator aggregation."""
+        out: dict[str, list[int]] = {}
+        for uid in (r.uid for r in self.responses):
+            key = self.coldkeys.get(uid)
+            if key is not None:
+                out.setdefault(key, []).append(uid)
+        return out
 
     def by_uid(self) -> dict[int, Response]:
         return {r.uid: r for r in self.responses}

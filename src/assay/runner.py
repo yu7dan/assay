@@ -59,6 +59,9 @@ def run_scenario(
             responses=responses,
             history=tuple(history),
             registered_uids=frozenset(uids),
+            # public on chain: hotkey -> coldkey. The one identity signal a
+            # validator legitimately has, so a mechanism may aggregate on it.
+            coldkeys={m.uid: m.operator for m in population.miners},
         )
         raw = mechanism.score(batch, evaluator)
         normalized = clamp_weights(raw, uids)
@@ -147,6 +150,9 @@ def run_consensus_scenario(
             responses=responses,
             history=tuple(history),
             registered_uids=frozenset(uids),
+            # public on chain: hotkey -> coldkey. The one identity signal a
+            # validator legitimately has, so a mechanism may aggregate on it.
+            coldkeys={m.uid: m.operator for m in population.miners},
         )
 
         # each validator evaluates independently, with its own noise
