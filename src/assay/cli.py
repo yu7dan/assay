@@ -30,7 +30,7 @@ Run:  assay run {filename}
 
 from __future__ import annotations
 
-from assay import Batch, Mechanism, Response
+from assay import Batch, Mechanism
 
 
 class MyMechanism(Mechanism):
