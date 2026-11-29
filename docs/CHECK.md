@@ -6,8 +6,12 @@ someone who is merely curious. So `check` removes it.
 
 ```bash
 git clone https://github.com/your-org/your-subnet && cd your-subnet
-assay check .
+assay check .                      # a whole repo
+assay check hparams/rewards.py     # or the one file you already suspect
 ```
+
+A single file is scanned exactly like a directory holding only that file, and a
+scaffold it writes lands next to the file you named.
 
 It scans the repository, finds the function that maps a miner's response to a
 reward, generates an adapter that calls it, and runs the seven scenarios.

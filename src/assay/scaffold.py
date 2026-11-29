@@ -50,7 +50,7 @@ def prefill(arg: ast.arg) -> tuple[str, str] | None:
     name = arg.arg.lower()
     rendered = _rendered(arg)
     if name in RESPONSE_ARGS:
-        return "responses", "assay's own Response objects — convert if yours differ"
+        return "responses", "assay's own Response objects — payload is bytes, see _payload_text()"
     if name in UID_ARGS:
         return "uids", "uids in batch order"
     if name in VALUE_ARGS:
@@ -176,6 +176,19 @@ def _as_weights(produced, keys):
     return out
 
 
+def _payload_text(response) -> str:
+    """assay's payload as text.
+
+    The payload is bytes on the wire, and nearly every reward rule compares it
+    to a str. Decoding is one line, but it is one line nobody expects: matching
+    a label against a bytes payload raises `TypeError: a bytes-like object is
+    required, not 'str'` from inside the subnet's code, which reads as a bug in
+    the subnet rather than a conversion left undone here.
+    """
+    raw = getattr(response, "payload", b"") or b""
+    return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+
+
 def _load():
 @@LOAD@@
 
@@ -204,7 +217,7 @@ def _self_check():
 
 def scaffold_source(found: Discovery, candidate: Candidate) -> str:
     """Render the adapter skeleton for a rule assay cannot call on its own."""
-    target = _find_def(candidate, found.root)
+    target = _find_def(candidate, found.paths_root)
     positional: list[ast.arg] = []
     signature = ""
     if target is not None:
@@ -259,8 +272,8 @@ def scaffold_source(found: Discovery, candidate: Candidate) -> str:
     detail = "\n".join(f"  {name:<10} {why}" for name, why in missing)
     source = TEMPLATE
     for key, value in {
-        "@@REPO_REPR@@": repr(str(found.root.resolve())),
-        "@@REPO@@": str(found.root.resolve()),
+        "@@REPO_REPR@@": repr(str(found.paths_root.resolve())),
+        "@@REPO@@": str(found.paths_root.resolve()),
         "@@LABEL@@": candidate.label,
         "@@OWNER@@": f" (method of {candidate.owner})" if candidate.owner else "",
         "@@SIGNATURE@@": signature,

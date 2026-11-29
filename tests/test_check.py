@@ -847,3 +847,36 @@ def test_three_similar_penalty_functions_are_reported_ambiguous(tmp_path):
     found = check.discover(tmp_path)
     assert found.best is not None
     assert found.ambiguous
+
+
+def test_discovery_on_a_file_matches_discovery_on_its_directory(tmp_path):
+    """One file is a directory holding one file, and must rank identically."""
+    write(tmp_path, "rewards.py", """
+        from typing import Dict
+
+
+        def weights_for_scores(peer_scores: Dict[str, float]) -> Dict[str, float]:
+            total = sum(peer_scores.values()) or 1.0
+            return {uid: s / total for uid, s in peer_scores.items()}
+    """)
+    write(tmp_path, "other.py", """
+        def helper(x):
+            return x
+    """)
+
+    by_dir = check.discover(tmp_path)
+    by_file = check.discover(tmp_path / "rewards.py")
+
+    assert by_dir.best is not None and by_file.best is not None
+    assert by_file.best.function == by_dir.best.function
+    assert by_file.best.score == by_dir.best.score
+    # the candidate's path is relative to the file's directory, as always
+    assert by_file.best.path == Path("rewards.py")
+    # and it resolves to the file that was named
+    assert by_file.resolve(by_file.best) == (tmp_path / "rewards.py").resolve()
+
+
+def test_a_non_python_file_yields_nothing(tmp_path):
+    """A `.txt` or a directory of data is not a rule; it must not be parsed."""
+    (tmp_path / "notes.txt").write_text("def reward(x): return 1.0\n", encoding="utf-8")
+    assert check.discover(tmp_path / "notes.txt").best is None

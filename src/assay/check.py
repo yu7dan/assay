@@ -77,6 +77,8 @@ SKIP_DIRS = {
 
 #: Upper bound on how much source we are willing to parse.
 MAX_FILES = 400
+#: a file bigger than this is not a reward rule, it is generated code or data
+MAX_BYTES = 200_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +117,19 @@ class Discovery:
     #: files that failed to parse; recorded rather than dropped
     unparseable: list[tuple[Path, str]] = field(default_factory=list)
     truncated: bool = False
+    #: directory that ``candidate.path`` is relative to.  Equal to ``root`` for
+    #: a directory scan; the named file's parent when a single file was given,
+    #: so ``root / candidate.path`` would double the filename.
+    base: Path | None = None
+
+    @property
+    def paths_root(self) -> Path:
+        """Directory to put on ``sys.path`` / resolve ``candidate.path`` against."""
+        return self.base or self.root
+
+    def resolve(self, candidate: "Candidate") -> Path:
+        """Absolute path of the file a candidate was found in."""
+        return self.paths_root / candidate.path
 
     @property
     def best(self) -> Candidate | None:
@@ -156,12 +171,22 @@ class Discovery:
         return top.score - second.score <= 1
 
 
+def _iter_python_single(path: Path):
+    """The single-file form of `_iter_python`: same guard, no walk."""
+    try:
+        if path.suffix != ".py" or path.stat().st_size > MAX_BYTES:
+            return
+    except OSError:
+        return
+    yield path
+
+
 def _iter_python(root: Path):
     count = 0
     for path in sorted(root.rglob("*.py")):
         if any(part in SKIP_DIRS for part in path.parts):
             continue
-        if path.stat().st_size > 200_000:
+        if path.stat().st_size > MAX_BYTES:
             continue
         yield path
         count += 1
@@ -328,11 +353,23 @@ def _builds_uid_mapping(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 
 
 def discover(root: Path) -> Discovery:
-    """Scan a repository for plausible scoring functions."""
-    root = Path(root)
-    found = Discovery(root=root)
+    """Scan a repository — or one file — for plausible scoring functions.
 
-    for path in _iter_python(root):
+    A single file is scanned exactly like a directory holding only that file.
+    Naming one `rewards.py` is the most natural way to use this command, and
+    answering it with "is not a directory" sent the reader to retype a path
+    that was already correct.
+    """
+    root = Path(root)
+    if root.is_file():
+        base = root.parent
+        paths = _iter_python_single(root)
+    else:
+        base = root
+        paths = _iter_python(root)
+    found = Discovery(root=root, base=base)
+
+    for path in paths:
         try:
             source = path.read_text(encoding="utf-8", errors="replace")
             tree = ast.parse(source)
@@ -382,7 +419,7 @@ def discover(root: Path) -> Discovery:
             )
             found.candidates.append(
                 Candidate(
-                    path=path.relative_to(root),
+                    path=path.relative_to(base),
                     function=node.name,
                     lineno=node.lineno,
                     score=score,
@@ -916,14 +953,14 @@ def write_adapter(
     from .scaffold import scaffold_source
 
     reasons = "; ".join(candidate.reasons) or "highest heuristic score"
-    shape = _call_shape(candidate, found.root)
+    shape = _call_shape(candidate, found.paths_root)
     if shape == "scaffold":
         # Nothing to wrap: the rule's arguments are the subnet's data model.
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(scaffold_source(found, candidate), encoding="utf-8")
         return out
     source = ADAPTER_TEMPLATE.format(
-        repo=str(found.root.resolve()),
+        repo=str(found.paths_root.resolve()),
         label=candidate.label,
         reasons=reasons,
         owner_note=f" (method of {candidate.owner})" if candidate.owner else "",

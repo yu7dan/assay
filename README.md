@@ -270,7 +270,8 @@ curious.
 
 ```bash
 git clone https://github.com/your-org/your-subnet && cd your-subnet
-assay check .
+assay check .                      # a whole repo
+assay check hparams/rewards.py     # or the one file you already suspect
 ```
 
 It scans for the scoring rule, ranks candidates on explainable signals, generates

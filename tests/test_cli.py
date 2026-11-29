@@ -413,3 +413,65 @@ def test_check_does_not_blame_the_module_for_a_call_shape_error(tmp_path: Path) 
     assert "This is the module, not the rule" not in proc.stderr
     assert "weights_for" in proc.stderr
     assert "not_a_real_module_xyz" in proc.stderr
+
+
+def test_check_accepts_a_single_file(tmp_path: Path) -> None:
+    """Naming one `rewards.py` is how anyone would use this first.
+
+    It answered "is not a directory" — a true statement that told the reader
+    nothing, about a path that was already correct. A file is scanned exactly
+    like a directory holding only that file.
+    """
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    rule = repo / "rewards.py"
+    rule.write_text(
+        "from typing import Dict\n"
+        "\n"
+        "\n"
+        "def weights_for_scores(peer_scores: Dict[str, float]) -> Dict[str, float]:\n"
+        "    total = sum(peer_scores.values()) or 1.0\n"
+        "    return {uid: s / total for uid, s in peer_scores.items()}\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(rule), "--no-color")
+
+    assert "is not a directory" not in proc.stderr
+    assert "Traceback" not in proc.stderr
+    # A rule that pays every submission by its peer score breaks the attacks.
+    assert proc.returncode == 1
+    assert "weights_for_scores" in proc.stdout
+    assert "honest_baseline" in proc.stdout
+
+
+def test_check_single_file_writes_the_scaffold_beside_it(tmp_path: Path) -> None:
+    """The scaffold's `REPO` is the directory to import from, not the file.
+
+    When discovery was given a file, `found.root` was that file, so the
+    scaffold rendered `REPO = Path('.../rewards.py')`, put a *file* on
+    sys.path, and lost the rule's signature entirely — it reported "takes 0
+    arguments" about a rule with five.
+    """
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    rule = repo / "rewards.py"
+    rule.write_text(
+        "def get_rewards(label, responses, uids, axons, trackers):\n"
+        "    return {uid: 0.5 for uid in uids}\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(rule), "--no-color")
+
+    assert proc.returncode == 3
+    scaffold = repo / "assay_adapter.py"
+    assert scaffold.exists()
+    text = scaffold.read_text(encoding="utf-8")
+    assert "Signature: (label, responses, uids, axons, trackers)" in text
+    assert f"REPO = Path({str(repo)!r})" in text
+    assert "takes 5 arguments and 3 of them (label, axons, trackers)" in text
+
+
+def test_check_names_a_missing_path_instead_of_a_missing_directory(tmp_path: Path) -> None:
+    proc = run_cli("check", str(tmp_path / "nope"), "--no-color")
+    assert proc.returncode == 2
+    assert "does not exist" in proc.stderr

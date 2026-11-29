@@ -531,9 +531,13 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     from . import check as check_mod
 
-    root = _Path(args.repo).expanduser().resolve()
-    if not root.is_dir():
-        print(f"assay: {root} is not a directory", file=sys.stderr)
+    target = _Path(args.repo).expanduser()
+    if not target.exists():
+        print(f"assay: {target} does not exist", file=sys.stderr)
+        return 2
+    root = target.resolve()
+    if root.is_file() and root.suffix != ".py":
+        print(f"assay: {target} is not a Python file", file=sys.stderr)
         return 2
 
     found = check_mod.discover(root)
@@ -563,7 +567,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         # The file is already an adapter. Wrapping `Mechanism.score` in another
         # wrapper would call it with a float and report nonsense about a
         # repository that needs no inference at all.
-        return _check_native(root / chosen.path, chosen, args)
+        return _check_native(found.resolve(chosen), chosen, args)
 
     tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
     adapter = check_mod.write_adapter(
@@ -614,7 +618,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             if not getattr(args, "no_scaffold", False):
                 from . import scaffold as scaffold_mod
 
-                target = root / "assay_adapter.py"
+                target = (found.base or root) / "assay_adapter.py"
                 written = scaffold_mod.write_scaffold(found, chosen, target)
                 if written is not None:
                     print(

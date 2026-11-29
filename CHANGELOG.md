@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.8.0 — 2026-11-30
+
+### `assay check` accepts the file you were going to name anyway
+
+`assay check hparams/rewards.py` answered `is not a directory` — true, useless,
+and about a path that was already correct. Anywhere `check` takes a repository it
+now takes one `.py` file too, scanned exactly like a directory holding only that
+file. The most natural first command is no longer a dead end.
+
+Two things had to follow the file rather than the directory: the scaffold's
+`REPO = Path(...)` (which was rendered as the *file*, putting a file on
+`sys.path` and losing the rule's signature — the refusal then read "this rule
+takes 0 arguments" about a rule with five), and the path candidates are resolved
+against. Both now go through `Discovery.paths_root`.
+
+### The scaffold stops hiding the `bytes` payload
+
+Filling a scaffold for a rule that matches text against a label hit
+`TypeError: a bytes-like object is required, not 'str'` — from inside the
+subnet's own code, which reads as a subnet bug rather than a missing decode.
+The scaffold now ships `_payload_text(response)`, and the `responses` prefill
+says payload is bytes.
+
 ## 0.7.9 — 2026-11-30
 
 ### A sybil PASS now means sybil resistance, not "you dedupe"
