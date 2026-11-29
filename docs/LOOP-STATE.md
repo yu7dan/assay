@@ -47,7 +47,7 @@ observation history.
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.5 — the pair call shape; 0.7.4 was verified from PyPI in a clean 3.12 venv (`check` on a repo importing `bittensor` printed a verdict naming the stub, not an AttributeError)** |
+| **PyPI** | **0.7.6 — the pair call shape, with the version agreeing with itself; 0.7.5 shipped the same code but its `--version` says 0.7.4, so it needs yanking** |
 | real users | **zero** |
 | revenue | none |
 
@@ -121,12 +121,16 @@ nobody has done so.
 
 ## Needs the user
 
-1. **Five people to ask, and a channel to ask them in.** The product's untested
+1. **Yank 0.7.5 on PyPI** (`https://pypi.org/manage/project/assay-bittensor/release/0.7.5/`
+   → Options → Yank). Same code as 0.7.6, but its `--version` says 0.7.4, and a
+   yank is the only way to stop picky resolvers preferring it.
+
+2. **Five people to ask, and a channel to ask them in.** The product's untested
    claim is that a subnet owner finds a defect before an attacker does. That
    needs one sentence sent to real subnet owners (Discord `#subnet-owners`, or
    the Bittensor forum). I will not send anything without approval — say how you
    want it addressed and where, and I will draft it for you to send.
-2. **A yes/no on whether the demo film should ship at all.** It is 8.9 MB, now
+3. **A yes/no on whether the demo film should ship at all.** It is 8.9 MB, now
    excluded from the sdist, still in the repo. Fine either way — recording it
    here so the decision is not made twice.
 
@@ -145,6 +149,9 @@ invented; nested pool-keyed mappings are still refused. Also: the emit tuple
 *loading* the module from *calling* the rule. Prototyped on a fixture: 7
 verdicts, 5 broken — same profile as the mapping rule. Then read eight real
 weight functions to try to land a named verdict and found the shape wall above.
+Then 0.7.5 shipped with `__version__` still 0.7.4 — own test caught it, CI red,
+but the tag build had already uploaded before the cancel landed, so 0.7.6 exists
+for the number alone and 0.7.5 needs yanking.
 
 ### 8 — the published `check` crashed on the case stubbing exists for (0.7.3, 0.7.4)
 Installed 0.7.2 from PyPI into a clean 3.12 venv (not editable) and pointed it at

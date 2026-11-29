@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.6 — 2026-11-29
+
+### 0.7.5 reports itself as 0.7.4
+
+0.7.5 shipped the pair call shape, and its wheel says `__version__ = "0.7.4"`.
+I bumped `pyproject.toml` and forgot `src/assay/__init__.py`; the repo's own
+`test_version_matches_pyproject` caught it, CI went red — but the first tag build
+had already uploaded its files by the time the cancel landed, and a PyPI filename
+cannot be reused. So `pip install assay-bittensor` gives you a 0.7.5 whose
+`assay --version` says 0.7.4.
+
+0.7.6 is the same code with the version agreeing with itself. 0.7.5 should be
+yanked; nothing is wrong with it except the number it prints.
+
 ## 0.7.5 — 2026-11-29
 
 ### A whole shape of real subnet rules was being refused
