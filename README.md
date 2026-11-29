@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo/assay-mark-256.png" alt="assay" width="150">
+<img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/logo/assay-mark-256.png" alt="assay" width="150">
 
 # assay
 
@@ -47,7 +47,7 @@ You get a table of what survived, a named defect per failure, and an exit code
 that fails CI.
 
 <div align="center">
-  <img src="assets/terminal-quality-only.svg" alt="assay run against a competent first-pass mechanism: 5 of 7 scenarios broke it" width="760">
+  <img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/terminal-quality-only.svg" alt="assay run against a competent first-pass mechanism: 5 of 7 scenarios broke it" width="760">
 </div>
 
 **That output is the point of the whole project.** The mechanism it is running
@@ -190,7 +190,7 @@ Same scenarios, same seeds, same evaluator noise — the only difference is poli
 | **result** | **6 of 7 broken** | **5 of 7 broken** | **all held** |
 
 <div align="center">
-  <img src="assets/terminal-hardened.svg" alt="assay run against the hardened reference mechanism: all scenarios held" width="760">
+  <img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/terminal-hardened.svg" alt="assay run against the hardened reference mechanism: all scenarios held" width="760">
 </div>
 
 The gap between `quality_only` and `hardened` is four checks, not a research
@@ -216,7 +216,7 @@ and nothing but an adversary would have found it.
 ## Real subnets, right now
 
 <div align="center">
-  <img src="assets/terminal-scan.svg" alt="assay scan output across the largest Bittensor subnets" width="820">
+  <img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/terminal-scan.svg" alt="assay scan output across the largest Bittensor subnets" width="820">
 </div>
 
 ```bash
