@@ -89,16 +89,14 @@ nobody has done so.
    needs pandas and a whole asset-class model); it is a `check`-ranking test
    case, not an adapter. Good candidates: subnets whose validator computes a
    reward from a `dict` of responses in <200 lines.
-4. **Publish the real-subnet results to the site docs** — they exist in the repo
-   README only, which most judges will not scroll to. 20 doc pages are authored
-   in `../site/lib/docs.ts`; there is no page for `examples/real/`.
-5. Look at the site on a phone. Never checked at 390px.
-6. Verify a clean-machine install including the `[chain]` extra. The base extra
+4. **Look at the site on a phone.** Never checked at 390px. (The real-subnet
+   page now carries SN22 and the `check` measurements — iteration 6.)
+5. Verify a clean-machine install including the `[chain]` extra. The base extra
    is verified from PyPI (iteration 3); `[chain]` still needs the network.
-7. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
-   root — v0.7.0 qualifies — plus ticking the listing in the UI; check whether
+6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+   root — v0.7.1 qualifies — plus ticking the listing in the UI; check whether
    that needs the user).
-8. Write the first dated artifact since the film. Nothing on this project has a
+7. Write the first dated artifact since the film. Nothing on this project has a
    date that says it is alive.
 
 ## Needs the user
@@ -127,7 +125,15 @@ timed out, `raw.githubusercontent.com` is instant): SN22 `format_score()` (rank
 `combine_scores()`. Also `examples/real` now reports "Already 3 assay mechanisms"
 and runs the leader directly instead of wrapping `Mechanism.score` in a wrapper
 that would call it with a float; `--function Owner.method` disambiguates.
-240 tests. Not released: 0.7.0 is on PyPI, this is 0.7.1 work.
+240 tests, committed 25c2b9c, and 0.7.1 verified end to end from a locally built
+wheel in a clean venv (`assay check` on a synthetic repo produced all seven
+verdicts for the first time from an install). The site's "Real subnet rules" page
+was stale at two adapters — it now has SN22, the `check` measurement table, and
+"three shapes, three verdicts"; `next build` green.
+**Network note: `git push` over the default HTTP/2 hangs past 120 s from this
+host and HTTP/1.1 finishes in 3 (`git -c http.version=HTTP/1.1 push`).
+`git clone` times out entirely — fetch single files from
+`raw.githubusercontent.com` instead, which is instant.**
 
 ### 5 — SN22 reproduced, and it mostly holds
 `examples/real/sn22_paid_volume.py` models `desearch-ai/subnet-22`: weight is

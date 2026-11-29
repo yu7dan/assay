@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.1 — unreleased
+## 0.7.1 — 2026-11-29
 
 ### `assay check` ranked a formatter over the mechanism, on real repositories
 
