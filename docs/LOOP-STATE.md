@@ -10,8 +10,10 @@ writes `assay_adapter.py` with the rule's real signature, `responses`/`uids`
 filled from assay's own batch, and `_need()` on exactly the arguments that belong
 to the subnet's data model. Verified end to end: filling those three TODOs on the
 SN60x fixture makes `assay run` produce all 7 verdicts (6 broken). 0.7.7 built and
-installed from a wheel in a clean 3.13 venv; the same refusal + scaffold works
-from that install. Push is stuck again on this host's network — see below.)
+installed from a wheel in a clean 3.13 venv, then published as 0.7.7 through the
+trusted publisher (run 46277974741, 200 OK) and re-verified *from PyPI* in a clean
+3.13 venv: `assay --version` = 0.7.7, `check` on the 5-arg fixture writes the
+scaffold, three edits later `assay run` prints all seven verdicts.)
 
 **Note for the next iteration: two loop instances ran concurrently on
 2026-11-29 19:31–19:50 and interleaved commits in the same files.** Check
@@ -44,7 +46,7 @@ observation history.
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.6 live. 0.7.7 is built, installed and verified locally (clean 3.13 venv, `assay --version` = 0.7.7, scaffold written on the 5-arg fixture) but **not yet uploaded** — `git push` timed out 3× from this host at 15:20, so the tag has not been pushed and CI never ran. Next iteration: push `ad9e416`, then `git tag v0.7.7 && git push --tags`, then verify from PyPI** |
+| **PyPI** | **0.7.7, verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -90,10 +92,14 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Ship 0.7.7.** `git push` + `git tag v0.7.7` + `git push --tags` (HTTP/1.1,
-   retry — it failed three times at 15:20 and succeeded on retry on previous
-   days). Then verify from PyPI in a clean venv: `assay --version` = 0.7.7 and
-   `check` on a 5-arg fixture writes `assay_adapter.py`.
+1. **The scaffold does not stub missing imports.** Its `_load()` imports the
+   rule's module directly, so on a machine without `bittensor` (or `torch`) the
+   filled scaffold dies with `ModuleNotFoundError` instead of running — the
+   wrapper template has the stub machinery, the scaffold does not reuse it.
+   Cheapest fix: copy the `_patch_bittensor` + placeholder-import block from
+   `ADAPTER_TEMPLATE` into `scaffold.py`'s template, or say plainly in the
+   docstring "run this where the subnet runs". Decide before the next real
+   subnet, because #2 on a laptop hits it immediately.
 2. **Fill one real scaffold.** The scaffold makes this a data-entry job instead of
    a modelling one: pick SN60x or ORO, fill the `_need()` lines from the subnet's
    own repo, run, and record the verdict. That is the first *named* real-subnet
@@ -138,7 +144,10 @@ be handed to the mapping wrapper and repaid with a bogus constant-zero verdict).
 Verified: the scaffold imports in a venv with no bittensor, raises at the first
 TODO, and after three edits `assay run` yields all 7 verdicts (6 broken).
 `--no-scaffold` opts out; an existing `assay_adapter.py` is never overwritten.
-264 tests. Not published — push timed out.
+264 tests; 0.7.7 published and re-verified from PyPI (v0.7.7 → ad9e416). Known
+limit found while verifying: the scaffold imports the rule's module for real, so
+a machine without the subnet's dependencies gets `ModuleNotFoundError` (see
+next-up #1).
 
 ### 9 — `check` refused a call shape real subnets actually use (0.7.5)
 `compute_weights(hotkeys, scores)` — identifiers and values as two parallel
