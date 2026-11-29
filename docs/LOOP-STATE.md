@@ -133,8 +133,14 @@ exit code, plus every error path and `--help` on all 11 commands (26 tests,
 was truncating at 46 chars and cutting the thresholds themselves — added
 `[project.urls]` (the PyPI page had zero links to the repo), and cut the sdist
 from 8.9 MB to 120 KB by excluding the demo film and caches. Built 0.6.0
-offline, installed it into a clean venv, re-walked the whole path. Commit
-6b33d2e. **PyPI still serves 0.4.1 — upload is blocked on the user.**
+offline, installed it into a clean venv, re-walked the whole path.
+
+Pushed (aa1fc0f…2ae0b11); CI green, 7/7 jobs, 3.10–3.13. Chased the release
+blocker to its root in the CI logs: `invalid-publisher`, so the workflow and
+the OIDC token are fine and only the PyPI-side publisher is missing. Corrected
+two false statements found on the way — the changelog implied 0.6.0 had
+shipped, and README's status table said "v0.6.0, published on PyPI" when the
+installable version is 0.4.1. **Still blocked on the user for the upload.**
 
 ### 1 — real subnet adapters
 Added `examples/real/` with two scoring rules reproduced from published subnet
