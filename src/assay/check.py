@@ -217,6 +217,19 @@ def _score_function(node: ast.FunctionDef | ast.AsyncFunctionDef, path: Path) ->
         score += 4
         reasons.append("inside a rewards/ or scoring/ directory")
 
+    # A vendored copy of the official template is boilerplate, not the mechanism.
+    # PolarisCloudAI/polarisvalidator keeps `template/validator/reward.py` next to
+    # its real logic in `neurons/utils/alpha_penalty.py`; without this penalty the
+    # boilerplate won on filename alone and the real rule came fourth.
+    if "template" in parent_names:
+        score -= 6
+        reasons.append("inside template/ — vendored boilerplate, not this subnet's rule")
+
+    # A helper in utils/ computes one input to the reward, not the reward.
+    if "utils" in parent_names or "util" in parent_names:
+        score -= 3
+        reasons.append("inside utils/ — a helper, not the aggregate rule")
+
     # returning a float is the shape of a single-response reward
     for sub in ast.walk(node):
         if isinstance(sub, ast.Return) and sub.value is not None:
@@ -248,13 +261,13 @@ def _score_function(node: ast.FunctionDef | ast.AsyncFunctionDef, path: Path) ->
             score -= 6
             reasons.append(f"annotated to return {ret} — a formatter, not a reward")
         elif _is_mapping_type(ret):
-            score += 5
+            score += 8
             reasons.append(f"annotated to return a uid→weight mapping ({ret})")
 
     # The mechanism decides who gets paid, so it emits the mapping. A body that
     # builds `{uid: weight}` is the strongest structural signal available.
     if _builds_uid_mapping(node):
-        score += 6
+        score += 9
         reasons.append("body builds a mapping keyed by uid")
 
     # a function that only logs and calls something else is not the rule

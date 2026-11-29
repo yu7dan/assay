@@ -357,3 +357,77 @@ def test_bittensor_logging_is_shimmed(tmp_path, monkeypatch):
     proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert "AttributeError" not in proc.stdout
     assert "AttributeError" not in proc.stderr
+
+
+# ---------------------------------------------------------------------------
+# ranking lessons from real repositories
+# ---------------------------------------------------------------------------
+
+
+def test_vendored_template_does_not_outrank_the_real_rule(tmp_path):
+    """PolarisCloudAI/polarisvalidator keeps the official template beside its own.
+
+    Before the penalty, `template/validator/reward.py::reward()` won on filename
+    and directory alone and the subnet's actual rule came fourth.
+    """
+    write(tmp_path, "template/validator/reward.py", """
+        def reward(response) -> float:
+            return 1.0
+    """)
+    write(tmp_path, "neurons/alpha_penalty.py", """
+        def apply_penalties_to_scores(scores) -> dict:
+            out = {}
+            for uid, value in scores.items():
+                out[uid] = value * 0.5
+            return out
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "apply_penalties_to_scores"
+
+
+def test_mapping_return_outranks_a_scalar_helper(tmp_path):
+    """A reward is the aggregate that emits {uid: weight}, not one input to it."""
+    write(tmp_path, "utils/gpu_specs.py", """
+        def get_gpu_weight(specs) -> float:
+            return 1.0
+    """)
+    write(tmp_path, "rewards/core.py", """
+        def distribute(scores) -> dict[int, float]:
+            out = {}
+            for uid, value in scores.items():
+                out[uid] = value
+            return out
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "distribute"
+
+
+def test_utils_helper_is_penalised_against_a_sibling(tmp_path):
+    write(tmp_path, "utils/weight_utils.py", """
+        def normalize_scores(scores) -> float:
+            return sum(scores)
+    """)
+    write(tmp_path, "rewards/weights.py", """
+        def build_weights(scores) -> float:
+            return sum(scores)
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.path.parts[0] == "rewards"
+
+
+def test_three_similar_penalty_functions_are_reported_ambiguous(tmp_path):
+    """On the real repo this happens; picking one would be a guess."""
+    for name in ("alpha", "beta", "gamma"):
+        write(tmp_path, f"neurons/{name}.py", f"""
+            def apply_penalties(scores) -> dict:
+                out = {{}}
+                for uid, value in scores.items():
+                    out[uid] = value
+                return out
+        """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.ambiguous
