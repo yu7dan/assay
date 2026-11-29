@@ -297,6 +297,20 @@ Roughly: `check` reproduces a mechanism whose rule is a pure function of measure
 quality, and refuses the ones that need a query, a model, or a service. When the
 top two candidates score closely it says **ambiguous** rather than picking one.
 
+The ranking is not a guess dressed up in confidence — it was measured against two
+real repositories, and the first version got both wrong:
+
+| repository | picked | should have picked |
+|---|---|---|
+| `desearch-ai/subnet-22` | `format_score() -> str` | `weights_from_shares()`, rank 4 |
+| `taoshidev/proprietary-trading-network` | `normalize_scores()` | `combine_scores()` |
+
+Both mistakes are fixed in 0.7.1 (the return annotation gives a formatter away;
+payout vocabulary tells the mechanism from a rescaling step) and both are
+reproduced as fixtures in `tests/test_check.py`, so the ranking cannot regress
+silently. Point `check` at a directory that already holds assay mechanisms and it
+says so and runs one, instead of wrapping `score()` in another wrapper.
+
 ## Real subnet patterns, not just reference mechanisms
 
 `examples/real/` holds scoring rules reproduced from **actual Bittensor subnets**,
@@ -588,9 +602,9 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | **v0.6.1, published on PyPI** |
-| tests | 216 passing, Python 3.10–3.13 |
-| commands | 11 |
+| version | **v0.7.1, published on PyPI** |
+| tests | 240 passing, Python 3.10–3.13 |
+| commands | 12 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
 | what is not | that any subnet has been made safer by it |
@@ -599,17 +613,17 @@ That last row is the honest one. Everything here is a simulation around a
 verified core; the product thesis is that a subnet owner who runs it will find a
 real defect before an attacker does. That thesis is untested.
 
-**The second-honest row is the install advice.** 0.6.0 is published, and in 0.6.0
-`assay init` works — 0.4.1 crashed with `KeyError: 'uid'` and never wrote a file,
-which is the bug that made a test suite for the CLI necessary in the first place.
-0.6.1 changes one printed sentence: `honest_baseline` used to pass with `0.000`
-next to "honest share >= 0.95", which reads as the opposite of what happened.
+**The second-honest row is the install advice.** 0.4.1 crashed on `assay init`
+with `KeyError: 'uid'` and never wrote a file, which is the bug that made a test
+suite for the CLI necessary in the first place. Anything from 0.6.0 up works;
+0.7.1 is current and adds `assay check`, which finds the scoring rule in a
+repository so you do not have to write an adapter to try the tool.
 
 Some mirrors still serve 0.4.1 because they cached it before the release. If
-`assay --version` says `0.4.1`, pin the version:
+`assay --version` says something older than 0.7.1, pin the version:
 
 ```bash
-pip install --index-url https://pypi.org/simple "assay-bittensor==0.6.1"
+pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.1"
 ```
 
 Or work from a clone:
