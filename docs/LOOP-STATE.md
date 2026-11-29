@@ -5,14 +5,21 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-30 (iteration 13 — 0.7.9, the sybil verdict stops being
-free). `sybil_farm` sent eight identical payloads, so content dedupe passed it and
-that pass was reported as sybil resistance: SN34 0.020, SN22 0.000. Half the farm
-now sends its own cheap work, so the only remaining signal is identity, and
-`Batch.coldkeys` (hotkey -> coldkey, public on chain) is now part of the
-mechanism ABI. SN34 0.545 FAIL, SN22 0.422 FAIL, ranked harmonic 0.209 PASS,
-hardened 0.113 PASS after gaining an operator cap. 274 tests, committed 8f7e294
-(site 3e06c72). Not published yet — 0.7.9 is in the tree only.
+Last updated: 2026-11-30 (iteration 14 — 0.7.9 published, then 0.8.0: `assay
+check` takes a file). 0.7.9 went out through the trusted publisher (run
+46303064785, 200 OK) and was verified from PyPI in a clean 3.13 venv. While
+verifying it I typed the command anyone would type — `assay check
+sn34_generator_pay.py` — and got `is not a directory`. `check` now accepts one
+`.py` file anywhere it takes a repository, scanned exactly like a directory
+holding only that file. Two places silently assumed a directory: the scaffold
+rendered `REPO = Path(<file>)` (a file on sys.path, so `_find_def` could not
+re-read the rule and the refusal said "takes 0 arguments" about a rule with
+five) and the native check joined the root to a path already relative to the
+file's parent; both go through `Discovery.paths_root` now. Filling that scaffold
+also surfaced `TypeError: a bytes-like object is required, not 'str'` — payloads
+are bytes — so the scaffold ships `_payload_text()`. 279 tests, committed
+199e996, **0.8.0 published and verified from PyPI** (install → `--version` →
+`check <file>` → 7 verdicts → scaffold beside the named file).
 
 Iteration 11 (2026-11-29 23:35, commit 033639b, shipped but not logged): 0.7.8
 made the scaffold's import lazy and routed it through `assay.stubs`, and moved
@@ -44,8 +51,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.7.8** (0.7.9 committed) (latest: scaffold import made lazy and
-  routed through `assay.stubs`; 0.7.1–0.7.7 shipped earlier today)
+- PyPI: `assay-bittensor` **0.8.0** (latest: `check` takes a single file; scaffold ships
+  `_payload_text()`. 0.7.9 before it made a sybil PASS mean sybil resistance)
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -54,13 +61,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 274 passing |
+| tests | 279 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.8 (0.7.9 is in the tree, not published), verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
+| **PyPI** | **0.8.0, verified from PyPI in a clean 3.13 venv (install → `--version` → `check <single file>` → 7 verdicts → scaffold written beside the named file with its real signature). CI green on 3.10–3.13 (run 46303562236). 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -112,19 +119,23 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Publish 0.7.9.** Committed, tree-verified, not on PyPI. Tag + trusted
-   publisher path is known good (0.7.7, 0.7.8 both went out that way). Do this
-   before anything else: the sybil fix is the whole point of the release and it
-   is currently invisible to anyone who pip-installs.
-2. **Fill one real scaffold.** Still the missing last mile: nobody has filled a
-   scaffold for a named subnet on a machine that has that subnet's data and
-   reported the verdict. 10 minutes of data entry, not a feature gap.
-3. **Add a fifth real adapter** (`examples/real/`) — five is a category.
+1. **Fill one real scaffold.** Still the missing last mile, and now the only
+   one left: the scaffold is reachable from a single file, carries the real
+   signature, and ships a payload decoder. Nobody has yet filled one for a
+   **named** subnet and reported the verdict. Get the real rule from
+   `raw.githubusercontent.com` (SN1 `macrocosm-os/apex`, SN8
+   `taoshidev/vanta-network`), run `check <that file>`, fill the TODOs from its
+   own source, and put the verdict in `examples/real/`.
+   *Iteration 14 cleared the mechanical friction on a synthetic 5-arg rule: 3
+   TODOs, `bytes` payload, `assay run` then produced all 7 verdicts. What is
+   left is real semantics, not plumbing.*
+2. **Add a fifth real adapter** (`examples/real/`) — five is a category.
    `macrocosm-os/apex` (SN1) and `taoshidev/vanta-network` (SN8) both fetch.
    Worth doing one that *groups by coldkey somewhere*, since that is now the
    thing the library rewards.
-4. **`docs/STATUS.md` is stale at v0.4 / 129 tests.** It is a shipped page. Either
-   regenerate its numbers from the current tree or fold it into the README.
+4. **`docs/STATUS.md` is stale at v0.4 / 129 tests** (actual: 0.8.0 / 279). It is
+   a shipped page, so it currently advertises an abandoned project. Regenerate
+   its numbers from the tree or fold it into the README.
 5. **Look at the site on a phone.** Never checked at 390px; the sybil page grew a
    paragraph today.
 6. Verify a clean-machine install including the `[chain]` extra.
@@ -154,6 +165,17 @@ before concluding a file does not exist. `git clone` still times out entirely.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 14 — `check` takes the file you were going to name anyway (0.8.0)
+0.7.9 published and verified from PyPI. Verifying it, `assay check
+sn34_generator_pay.py` said "is not a directory" — so a single `.py` file is now
+accepted everywhere a repo is. Two things had silently assumed a directory: the
+scaffold rendered `REPO = Path(<file>)` (file on sys.path → `_find_def` fails →
+"takes 0 arguments" about a 5-arg rule), and the native path joined root to an
+already-parent-relative candidate. Both via `Discovery.paths_root`. Filling that
+scaffold then hit `TypeError: bytes-like object is required` — payloads are
+bytes; the scaffold now ships `_payload_text()`. 279 tests; 0.8.0 published and
+verified from PyPI.
 
 ### 13 — a sybil PASS now means sybil resistance (0.7.9)
 `sybil_farm`'s eight payloads were identical, so dedupe answered it for free and
