@@ -166,6 +166,9 @@ def _build_parser() -> argparse.ArgumentParser:
     hist.add_argument("--all", action="store_true", help="show every subnet that has history")
     hist.add_argument("--network", default="finney")
     hist.add_argument("--store", help="override the history directory")
+    hist.add_argument("--report", action="store_true",
+                      help="write a dated markdown report to --out (default: reports/<date>.md)")
+    hist.add_argument("--out", help="where to write the report")
     hist.add_argument("--format", "-f", choices=["table", "json"], default="table")
     hist.add_argument("--no-color", action="store_true")
 
@@ -813,6 +816,17 @@ def cmd_history(args: argparse.Namespace) -> int:
             "  run `assay history --record --top 24` again later.",
             file=sys.stderr,
         )
+        return 0
+
+    if args.report:
+        import datetime as _dt
+
+        today = _dt.date.today().isoformat()
+        out = Path(args.out) if args.out else Path("reports") / f"{today}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        text = hist_mod.render_report([t for t in trends], as_of=today, color=False)
+        out.write_text(text + "\n", encoding="utf-8")
+        print(f"wrote {out}", file=sys.stderr)
         return 0
 
     if args.format == "json" and len(trends) == 1:

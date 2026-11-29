@@ -253,3 +253,64 @@ def test_render_table_lists_every_trend(tmp_path):
     text = H.render_table(trends, color=False)
     assert "64" in text and "8" in text
     assert "snapshot" in text
+
+
+# ---------------------------------------------------------------------------
+# periodic report
+# ---------------------------------------------------------------------------
+
+
+def test_report_says_nothing_moved_when_nothing_moved(tmp_path):
+    """An empty table with a header is worse than a sentence."""
+    H.record(
+        [obs(ts=0.0, earning=10, top1=0.20), obs(ts=86400.0, earning=10, top1=0.20),
+         obs(ts=86400.0 * 2, earning=10, top1=0.20)],
+        store=tmp_path, min_interval=0,
+    )
+    t = H.trend(64, store=tmp_path)
+    text = H.render_report([t], as_of="2026-11-30", color=False)
+    assert "Nothing moved" in text
+    assert "| netuid |" not in text
+
+
+def test_report_lists_a_moving_subnet(tmp_path):
+    H.record(
+        [obs(ts=0.0, earning=20, top1=0.10, uids=tuple(range(1, 21))),
+         obs(ts=86400.0, earning=12, top1=0.30, uids=tuple(range(1, 13))),
+         obs(ts=86400.0 * 3, earning=6, top1=0.60, uids=tuple(range(1, 7)))],
+        store=tmp_path, min_interval=0,
+    )
+    t = H.trend(64, store=tmp_path)
+    text = H.render_report([t], as_of="2026-11-30", color=False)
+    assert "| netuid | subnet |" in text
+    assert "supply base narrowing" in text
+
+
+def test_report_counts_subnets_it_cannot_report_on(tmp_path):
+    """Coverage must be stated, not implied. A report of only the good cases
+    misrepresents how much of the sample it could actually read."""
+    H.record([obs(64, ts=0.0), obs(64, ts=86400.0)], store=tmp_path, min_interval=0)
+    t = H.trend(64, store=tmp_path)
+    text = H.render_report([t], as_of="2026-11-30", color=False)
+    assert "still below three observations" in text
+    assert "**0** subnets with enough history" in text
+    assert "A trend needs three points spaced across days" in text
+
+
+def test_report_carries_the_no_advice_caveat(tmp_path):
+    H.record(
+        [obs(ts=0.0), obs(ts=86400.0), obs(ts=86400.0 * 2)],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-11-30", color=False)
+    assert "not investment advice" in text
+    assert "says nothing about price" in text
+
+
+def test_report_is_valid_markdown_with_a_date(tmp_path):
+    H.record(
+        [obs(ts=0.0), obs(ts=86400.0), obs(ts=86400.0 * 2)],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-11-30", color=False)
+    assert text.startswith("# Subnet structure report — 2026-11-30")

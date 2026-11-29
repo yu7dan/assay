@@ -393,3 +393,144 @@ def render_table(trends: Sequence[Trend], *, color: bool = True) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# periodic report
+# ---------------------------------------------------------------------------
+
+
+def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) -> str:
+    """A dated markdown report: what moved since the first observation.
+
+    This is the artefact the project has never had — a file with a date on it
+    that says something a stranger might want to read. It is deliberately plain
+    markdown: it goes into a repository, gets rendered by GitHub, and can be
+    published as a page without a second copy existing anywhere.
+
+    Two rules the report keeps, because breaking either would make it a worse
+    document than no document:
+
+      - Subnets without enough history are counted, never quietly dropped. A
+        report that shows only the good cases misrepresents its own coverage.
+      - Nothing here is a recommendation. A widening supply base is a structural
+        observation; it says nothing about whether the commodity is worth
+        anything, and the report says so in its own words.
+    """
+    BOLD = "\033[1m"
+    DIM = "\033[2m"
+    RESET = "\033[0m"
+
+    def paint(s: str, c: str) -> str:
+        return f"{c}{s}{RESET}" if color else s
+
+    rated = [t for t in trends if t.enough_points]
+    pending = [t for t in trends if not t.enough_points]
+
+    reading_order = {
+        "supply base narrowing on both measures": 0,
+        "supply base narrowing": 1,
+        "fewer paid miners": 2,
+        "more concentrated": 3,
+        "mixed — more miners, but more concentrated": 4,
+        "supply base widening": 5,
+        "less concentrated": 6,
+        "stable over this window": 7,
+    }
+    rated.sort(key=lambda t: (reading_order.get(t.reading, 9), -abs(t.delta_top1)))
+
+    lines: list[str] = []
+    lines.append(f"# Subnet structure report — {as_of}")
+    lines.append("")
+    lines.append(
+        "What changed in the paid set of the largest Bittensor subnets since the "
+        "first observation. Produced by `assay history`; every number below is a "
+        "recorded measurement, not an estimate."
+    )
+    lines.append("")
+
+    if not rated:
+        lines.append("## Coverage")
+        lines.append("")
+        lines.append(f"- **0** subnets with enough history to report a direction")
+        lines.append(
+            f"- **{len(pending)}** subnets still below three observations"
+        )
+        lines.append("")
+        lines.append(
+            "A trend needs three points spaced across days. Until any subnet has "
+            "them, this report states its coverage and stops, rather than drawing "
+            "a line through two points."
+        )
+        lines.append("")
+        return "\n".join(lines)
+
+    lines.append("## Coverage")
+    lines.append("")
+    lines.append(f"- **{len(rated)}** subnets with enough history to report a direction")
+    lines.append(f"- **{len(pending)}** subnets still below three observations")
+    lines.append(
+        f"- report window: {min(t.span_days for t in rated):.1f}–"
+        f"{max(t.span_days for t in rated):.1f} days"
+    )
+    lines.append("")
+
+    moved = [
+        t for t in rated
+        if not (t.reading == "stable over this window" and t.delta_earning == 0)
+    ]
+
+    if moved:
+        lines.append("## Moving")
+        lines.append("")
+        lines.append("| netuid | subnet | days | paid miners | Δ | top-1 | Δ | reading |")
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for t in moved:
+            name = (t.name or "—").replace("|", "/")
+            lines.append(
+                f"| {t.netuid} | {name} | {t.span_days:.1f} | {t.earning_then} → "
+                f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
+                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.reading} |"
+            )
+        lines.append("")
+    else:
+        lines.append("## Moving")
+        lines.append("")
+        lines.append(
+            "Nothing moved. Over the window covered so far — a little over a day — "
+            "every subnet with enough history held its structure unchanged. That is "
+            "an honest reading of a short window, not a finding about the network; "
+            "the report becomes informative as the window lengthens."
+        )
+        lines.append("")
+
+    stable = [t for t in rated if t.reading == "stable over this window" and t.delta_earning == 0]
+    if stable:
+        lines.append("## Unchanged")
+        lines.append("")
+        lines.append(
+            f"{len(stable)} subnet(s) moved by nothing measurable over this window: "
+            + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in stable[:12])
+            + ("." if len(stable) <= 12 else f", and {len(stable) - 12} more.")
+        )
+        lines.append("")
+
+    lines.append("## How to read this")
+    lines.append("")
+    lines.append(
+        "`paid miners` is the number of UIDs that earned anything in the epoch "
+        "observed. `top-1` is the largest single supplier's share of that paid "
+        "set. A paid set shrinking while top-1 rises is the shape that precedes a "
+        "subnet depending on one operator."
+    )
+    lines.append("")
+    lines.append(
+        "**This is not investment advice and says nothing about price.** A "
+        "narrowing supply base is not proof of a defect — the commodity may simply "
+        "need fewer operators now. A widening one is not a reason to hold anything. "
+        "Both are observations about structure."
+    )
+    lines.append("")
+    lines.append(f"_{paint('generated by assay history', DIM)}_")
+    lines.append("")
+    return "\n".join(lines)
