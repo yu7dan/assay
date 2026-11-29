@@ -7,7 +7,7 @@ to.
 
 Last updated: 2026-11-29 (iteration 7 — `assay check` imports SN22's real module
 and ranks the right function; the generated wrapper now handles batch-shaped
-rules. 0.7.2. It still has not produced a verdict on third-party code.)
+rules. 0.7.3. It still has not produced a verdict on third-party code.)
 
 ---
 
@@ -18,8 +18,10 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.7.2 — 0.7.1 published 11:26 UTC and verified in a
-  clean 3.13 venv; 0.7.2 (the batch wrapper) published on top of it
+- PyPI: `assay-bittensor` v0.7.3 (three releases today: 0.7.1 ranking, 0.7.2
+  batch wrapper, 0.7.3 a crash in the stub footer). 0.7.1's full install path was
+  verified in a clean 3.13 venv; later ones were built and published by the same
+  workflow
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -28,13 +30,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 251 passing |
+| tests | 253 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.2 — 0.7.1's full path (`pip install` → `init` → `run` → `check`) verified in a clean 3.13 venv** |
+| **PyPI** | **0.7.3 — 0.7.1's full path (`pip install` → `init` → `run` → `check`) verified in a clean 3.13 venv** |
 | real users | **zero** |
 | revenue | none |
 

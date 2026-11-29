@@ -602,8 +602,8 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | **v0.7.2, published on PyPI** |
-| tests | 251 passing, Python 3.10–3.13 |
+| version | **v0.7.3, published on PyPI** |
+| tests | 253 passing, Python 3.10–3.13 |
 | commands | 12 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
@@ -623,7 +623,7 @@ Some mirrors still serve 0.4.1 because they cached it before the release. If
 `assay --version` says something older than 0.7.1, pin the version:
 
 ```bash
-pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.2"
+pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.3"
 ```
 
 Or work from a clone:
