@@ -118,6 +118,20 @@ def render_table(report: Report, *, color: bool = True) -> str:
             lines.append("")
             lines.append(f"    {p.paint('✗', RED)} {v.scenario}  {p.paint('— ' + v.detail, DIM)}")
             lines.append(f"      required: {v.criterion}   measured: {v.value:.3f}")
+    elif invalid:
+        # "all scenarios held" and "1 scenario could not be trusted" were both
+        # printed for the same report, because the INVALID branch above and the
+        # no-failure branch below were written independently. They are not the
+        # same claim: nothing broke, but not everything passed either, and the
+        # exit code is 1.
+        lines.append("")
+        lines.append(
+            p.paint(
+                f"  nothing broke it, but {len(invalid)} of {len(report.verdicts)} "
+                "scenario(s) were not answered.",
+                AMBER,
+            )
+        )
     else:
         lines.append("")
         lines.append(p.paint("  all scenarios held.", GREEN))

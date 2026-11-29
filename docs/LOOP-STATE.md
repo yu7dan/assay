@@ -5,8 +5,8 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 3 — release shipped; output now says what it
-measures)
+Last updated: 2026-11-29 (iteration 5 — SN22 reproduced; third real adapter,
+6 of 7 held, and `assay check`'s ranking measured on three real repositories)
 
 ---
 
@@ -26,8 +26,8 @@ observation history.
 
 | | |
 |---|---|
-| tests | 216 passing (was 190 — 26 are CLI tests that did not exist) |
-| commands | 11 |
+| tests | 234 passing |
+| commands | 12 (`assay check` added; see the QA finding below) |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
@@ -54,42 +54,55 @@ nobody has done so.
 3. **The live path needs `bittensor` installed**, which is a heavy dependency
    with proxy requirements that break on flaky networks. Untested end to end
    since the last machine change.
-4. **Real-subnet evidence is two adapters.** `examples/real/` holds the official
-   template pattern and harmonic rank decay, both reproduced by hand, neither
-   named to a specific subnet. Two is a demo; five is a category.
-5. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
+4. **Real-subnet evidence is three adapters, one named.** `examples/real/` holds
+   the official template pattern, harmonic rank decay, and SN22 (DEsearch) —
+   the first reproduced from a named subnet's repository and the first that
+   mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
+5. **`assay check` ranks the wrong function on real repositories.** Measured,
+   see the log entry for iteration 5. It refuses rather than fabricating, so
+   nothing is wrong with the *answer* — but the refusal reason ("could not
+   import the rule") hides that the pick was wrong to begin with.
+6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
-6. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
+7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
    come back.
-7. **The site's deployment is unverified from here.** This machine's DNS is
+8. **The site's deployment is unverified from here.** This machine's DNS is
    intercepted. The site builds locally and is pushed; whether Vercel picked it
    up is unknown. Do not read anything into a failed fetch from this host.
 
 ## Next up (ordered, replace when done)
 
-1. **Add 3 more real subnet adapters — and record what the first attempt
-   found.** Two is a demo; five is a category. Start here because there is now
-   a dead end documented: **SN9 (IOTA) cannot be reproduced as a scoring rule.**
-   `macrocosm-os/prompting@main`, `src/validator/src/validator/validator.py`,
-   `weight_loop()` does not score anything — it fetches a global weight vector
-   from an orchestrator over HTTP, and on any exception or timeout it calls
-   `copy_weights_from_chain()`. So SN9's mechanism lives off-chain in a service
-   the miner cannot see, and its validator's local behaviour is "reuse whatever
-   the chain last said". That is a real finding, not an adapter: a subnet whose
-   incentive is unauditable from the repo. Worth a section in the README's
-   real-subnets part, and worth checking how many of the 17 modelled subnets
-   have since moved the same way. Pick the three adapters from subnets that
-   still compute a reward in published Python.
-2. **Publish the real-subnet results to the site docs** — they exist in the repo
+1. **Fix `assay check`'s ranking — it picks formatters and normalisers over the
+   actual rule.** Measured on two cloned repositories (both in `/tmp/disc-probe`
+   if it still exists, cheap to re-clone):
+   `desearch-ai/subnet-22` → top pick `neurons/validators/scoring.py:380
+   format_score()`, a `-> str` formatter that takes a float; the real rule is
+   `neurons/validators/weights.py:23 weights_from_shares()` at rank 4.
+   `taoshidev/proprietary-trading-network` (SN8) → top pick
+   `vali_objects/scoring/scoring.py:358 normalize_scores()` at 16; the mechanism
+   is the scoring/penalty chain around `score_miner_asset_classes()`.
+   The signals that would fix it: (a) return annotation `str`/`None` should be a
+   strong negative the way `bool` already is — `format_score(value: float) -> str`
+   scored 12; (b) the mechanism returns a *mapping* uid→weight, so a return
+   annotation of `dict[...]` or a body that builds a dict keyed by uid is the
+   strongest positive signal available; (c) a function whose only output is
+   printed/logged is not a rule. Also: `assay check examples/real` finds nothing,
+   because a `Mechanism.score(batch, evaluate)` class method scores 6 and the
+   threshold is 8 — the tool should recognise assay's own interface.
+2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
+   needs pandas and a whole asset-class model); it is a `check`-ranking test
+   case, not an adapter. Good candidates: subnets whose validator computes a
+   reward from a `dict` of responses in <200 lines.
+3. **Publish the real-subnet results to the site docs** — they exist in the repo
    README only, which most judges will not scroll to. 20 doc pages are authored
    in `../site/lib/docs.ts`; there is no page for `examples/real/`.
-3. Look at the site on a phone. Never checked at 390px.
-4. Verify a clean-machine install including the `[chain]` extra. The base extra
+4. Look at the site on a phone. Never checked at 390px.
+5. Verify a clean-machine install including the `[chain]` extra. The base extra
    is verified from PyPI (iteration 3); `[chain]` still needs the network.
-5. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
    root — v0.6.1 qualifies — plus ticking the listing in the UI; check whether
    that needs the user).
-6. Write the first dated artifact since the film. Nothing on this project has a
+7. Write the first dated artifact since the film. Nothing on this project has a
    date that says it is alive.
 
 ## Needs the user
@@ -106,6 +119,18 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 5 — SN22 reproduced, and it mostly holds
+`examples/real/sn22_paid_volume.py` models `desearch-ai/subnet-22`: weight is
+`perc * share_i / sum(shares)` over *verified rows* per pool, behind a binary
+pass/fail verdict, with 30% to an emission-control hotkey. 6 of 7 held; the
+seventh is INVALID, not PASS, because SN22 rejects copies via per-task URL
+assignment and assay's opaque payloads cannot express that. Two modelling
+mistakes were made and fixed in-file: assigning the burn bucket to
+`max(registered_uids)` made a lazy miner "earn" 0.300, and treating contested
+payloads as payable gave a copier 2.07× its target. Also fixed a report that
+printed "1 scenario(s) could not be trusted" and "all scenarios held." in the
+same breath (`tests/test_report_summary.py`). 234 tests pass.
 
 ### 3 — release out; output stopped contradicting itself
 Verified 0.6.0 from PyPI in a clean 3.13 venv: `pip install` → `assay init` →

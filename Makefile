@@ -34,7 +34,7 @@ check:
 # scoring rules reproduced from real subnets
 real:
 	@. .venv/bin/activate && \
-	for m in subnet_template ranked_reward; do \
+	for m in subnet_template ranked_reward sn22_paid_volume; do \
 	  echo ""; echo "=============== $$m ==============="; \
 	  assay run examples/real/$$m.py --no-color || true; \
 	done

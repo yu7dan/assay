@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### SN22 reproduced from published code; the summary line stopped contradicting itself
+
+A third real-subnet adapter, `examples/real/sn22_paid_volume.py`, modelled on
+`desearch-ai/subnet-22`: pay proportional to verified *volume* per pool, a
+binary pass/fail verdict, and 30% of emission to an emission-control hotkey.
+Six of seven scenarios hold — replay, laziness, noise and sybils are all
+unfunded by construction — and one is reported INVALID rather than PASS,
+because SN22 rejects copies through per-task URL assignment and assay's opaque
+payloads cannot express that. First case where the limit is assay's model of a
+subnet rather than the mechanism.
+
+Also fixed: a report with zero failures but one INVALID printed both
+"1 scenario(s) could not be trusted" and "all scenarios held.", and exited 1.
+It now says "nothing broke it, but 1 of 7 scenario(s) were not answered."
+(`tests/test_report_summary.py`.)
+
 ## 0.7.0 — 2026-11-29
 
 ### `assay check` — point it at a repository instead of writing an adapter

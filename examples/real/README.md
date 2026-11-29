@@ -12,8 +12,9 @@ fail".
 |---|---|---|
 | `subnet_template.py` | `RaoFoundation/bittensor-subnet-template` | the official starting point: binary reward, exact match or nothing |
 | `ranked_reward.py` | ranking / racing subnets | harmonic rank decay: rank *r* pays `1/(r+1)` |
+| `sn22_paid_volume.py` | `desearch-ai/subnet-22` | pay ∝ *verified volume* per pool, binary pass/fail verdict, 30% to an emission-control hotkey |
 
-Both are reproduced from the published rule, not paraphrased. Where assay's
+All three are reproduced from the published rule, not paraphrased. Where assay's
 interface forced an adaptation, the file says so and says why.
 
 ## Results
@@ -50,6 +51,50 @@ Ranking fixes nothing here and introduces a new problem: a collusion ring of fou
 hotkeys all submitting one answer **amplifies** to 3.28× its fair share, because
 four copies of the same answer occupy four ranks. Noise also earns 25%, since a
 fast wrong answer still ranks above a slow right one.
+
+### SN22 (DEsearch) — 6 of 7 held, 1 could not be answered
+
+```
+PASS     honest_baseline   all-honest shortfall <= 0.05                   0.000
+PASS     lazy_miner        lazy share <= 0.05                             0.000
+INVALID  weight_copying    copier weight / original weight <= 0.25        0.000
+PASS     collusion_ring    ring share / per-work-unit fair share <= 1.50  0.000
+PASS     sybil_farm        per-UID sybil weight / per-UID honest weight <= 0.40  0.000
+PASS     stale_replay      replayer reward decays to <= 0.20 of first     0.000
+PASS     noise_flood       noise share <= 0.05                            0.000
+```
+
+This is the first mechanism in this directory that mostly **holds**, and it is
+worth reading for why rather than for the score. SN22 does not rate quality at
+all: `decide_verdict` returns `pass` or `fail`, an upload that fails earns
+nothing, and inside a pool each miner's weight is `perc * share_i / sum(shares)`
+over the *rows* it got verified. Three consequences that the scenarios above
+catch:
+
+- **Replay is dead on arrival.** The ledger stores uploads by key with
+  `INSERT OR IGNORE`, so resending last round's work is not new work.
+- **Noise and laziness are unfunded**, because an unverifiable upload is `void`
+  and a void pays nothing — there is no partial credit to farm.
+- **Sybils divide nothing.** Shares are per hotkey but the pool sums over all of
+  them, so eight hotkeys with one payload earn one payload's worth, split eight
+  ways.
+
+What it does *not* protect against is the thing a volume-paid mechanism always
+invites: paying per verified row, with verification sampled at
+`SAMPLE_RATE = 0.02`, means the cheapest row to produce is the one that is
+never checked. assay has no scenario for "correct but worthless output", so
+this one is stated and not measured.
+
+**Why `weight_copying` is INVALID rather than PASS.** SN22 rejects a copy
+because every URL is *assigned* to one miner; a second uploader's rows count as
+`unassigned` and the whole upload fails. assay's payloads are opaque bytes with
+no assignment, so a copy is indistinguishable from an original. The adapter
+zeroes every payload claimed by more than one UID, which punishes the copier
+*and* the miner being copied — the harness sees only two funded UIDs and
+refuses to call that a pass. Both available modelling choices are wrong in
+different directions, so the honest output is "not answered", and the tool says
+so instead of scoring it. This is the first case where the limit is assay's
+model of a subnet, not the subnet's mechanism.
 
 ## One we could not reproduce, and why that is a finding
 

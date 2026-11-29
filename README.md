@@ -324,8 +324,17 @@ it unchanged inherits all three, and two of them cost money.
 and introduces one of its own: four colluding hotkeys submitting a single answer
 **amplify** to 3.28× their fair share, because four copies occupy four ranks.
 
+**[SN22, DEsearch](examples/real/README.md)** — a mechanism that mostly *holds*:
+**6 of 7**, and the seventh reported INVALID rather than PASS. It pays in
+proportion to verified **volume** per pool (`perc * share_i / sum(shares)`) behind
+a binary pass/fail verdict, so replay is void via the ledger's `INSERT OR IGNORE`,
+noise and laziness earn nothing because a void upload pays nothing, and eight
+sybil hotkeys split one payload's worth instead of multiplying it. What it does
+not answer is "correct but worthless output": verification is sampled at 2%, so
+the cheapest row to produce is the one nobody checks.
+
 ```bash
-make real    # both, side by side
+make real    # all three, side by side
 ```
 
 ## A snapshot answers "what". Only history answers "which way".
