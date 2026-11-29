@@ -5,10 +5,16 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 8 — installed 0.7.2 from PyPI into a clean
-venv, found it crashed on the exact case stubbing exists for, and shipped the fix
-as 0.7.4 with the refusal text corrected. Still no verdict on a real subnet's
-mechanism: SN22's rule takes `(hotkeys, shares)` where `shares` is pool-keyed.)
+Last updated: 2026-11-29 (iteration 9 — `check` knew two call shapes and refused
+a third that real subnets actually use: `compute_weights(hotkeys, scores)`.
+The pair shape is now detected and called without inventing subnet data, shipped
+as 0.7.5. Still no verdict on a *named* real subnet: every repo probed with the
+shape turns out to take 3–5 arguments — `(label, responses, uids, axons,
+trackers)` on SN60x, `(qualifiers, t_burn, top_hotkey)` on ORO — so the wrapper
+needs the next shape, not this one. That is the finding, and it changes what
+"one real verdict" costs: the generic wrapper will never cover most subnets
+without inventing their data model, so the honest next move is a *rendered
+adapter scaffold* rather than a fourth guess.)
 
 **Note for the next iteration: two loop instances ran concurrently on
 2026-11-29 19:31–19:50 and interleaved commits in the same files.** Check
@@ -35,13 +41,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 254 passing |
+| tests | 258 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.4 — verified from PyPI in a clean 3.12 venv: `assay check` on a repo importing `bittensor` now prints a verdict that names the stub instead of raising AttributeError** |
+| **PyPI** | **0.7.5 — the pair call shape; 0.7.4 was verified from PyPI in a clean 3.12 venv (`check` on a repo importing `bittensor` printed a verdict naming the stub, not an AttributeError)** |
 | real users | **zero** |
 | revenue | none |
 
@@ -67,14 +73,14 @@ nobody has done so.
    the official template pattern, harmonic rank decay, and SN22 (DEsearch) —
    the first reproduced from a named subnet's repository and the first that
    mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
-5. **`assay check` has still never produced a verdict on real subnet code.**
-   Aim is right on both repositories measured, and SN22's real module now
-   imports, but the rule it tops out at — `weights_from_shares(hotkeys, shares)` —
-   wants two subnet-specific structures (a hotkey list and per-pool nested
-   shares) that no generic wrapper can invent. Refusals are now accurate and
-   specific, which is the honest outcome, but the feature's value claim rests on
-   a run that has not happened. Next: a subnet whose top-ranked rule takes ONE
-   mapping and returns weights.
+5. **`assay check` has still never produced a verdict on a *named* real subnet.**
+   Two wrappers exist and both work on fixtures, and the pair shape now covers
+   `compute_weights(hotkeys, scores)` — but every real function read today takes
+   3–5 arguments (`(label, responses, uids, axons, trackers)`, `(qualifiers,
+   t_burn, top_hotkey)`), whose parameters are the subnet's data model. A generic
+   wrapper cannot fill those without inventing them, and inventing them is the
+   one thing this tool must not do. That is not a bug to patch with a third
+   shape; it decides the next feature (a rendered adapter scaffold, next-up #1).
 6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
 7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
@@ -85,29 +91,30 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Get one real verdict.** Find a subnet whose top-ranked rule takes a single
-   `dict` and returns weights — the shape the new batch wrapper handles — with no
-   module-level side effects in its file. Then `assay check` produces its first
-   third-party verdict, which is the feature's whole claim. Fetch the tarball via
-   `codeload.github.com/<org>/<repo>/tar.gz/refs/heads/main` (clone is dead here).
-   SN22 is ruled out for this: `weights_from_shares(hotkeys, shares)` takes a
-   *pool-keyed* dict (`{"crawl": {uid: share}, "embed": {...}}`) that no generic
-   wrapper can invent, so it is a correct refusal, not a bug. Its `score()` in
-   `scoring.py` returns a verdict dict, not weights. Need a subnet whose whole
-   mechanism is `def compute(scores: dict[str, float]) -> dict[...]`.
-   **Try the two test fixtures that now prove the shape works**
-   (`stubshape`/`mapshape`, 30 scored, 2 PASS 5 FAIL) as the template for what a
-   good candidate looks like, then search subnets for that signature.
-2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
-   needs pandas and a whole asset-class model); it is a `check`-ranking test
-   case, not an adapter. Good candidates: subnets whose validator computes a
-   reward from a `dict` of responses in <200 lines.
-3. **Look at the site on a phone.** Never checked at 390px. (The real-subnet
-   page now carries SN22 and the `check` measurements — iteration 6.)
+1. **Stop hunting for the one magic signature — render a scaffold instead.**
+   Iteration 9 measured the wall: of eight real weight functions read today, the
+   arities were 5 (`get_rewards(label, responses, uids, axons, trackers)` on
+   Natix SN60x), 3 (`compute_hotkey_weights(qualifiers, t_burn, top_hotkey)` on
+   ORO), 2 (`convert_weights_and_uids_for_emit(uids, weights)` on Natix) and 2
+   (`weights_from_shares(hotkeys, shares)` on SN22, pool-keyed). Only the last
+   two are shapes a generic wrapper can honestly fill, and one of them is nested.
+   A fourth guessed shape will not fix that; the arguments *are* the subnet's
+   data model. So: when `check` refuses on shape, write `assay_adapter.py`
+   pre-filled with the rule's real signature and a TODO per argument, so the
+   refusal ends with something to edit (ten lines) rather than nothing.
+   Verifiable: a test that a refusal on a 5-argument rule still writes a
+   scaffold that imports and raises only at the TODOs.
+2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (needs
+   pandas and a whole asset-class model); it is a `check`-ranking test case, not
+   an adapter. Natix SN60x `get_rewards` is a good third: `0.5*MCC_100 +
+   0.5*accuracy_10`, times `compute_penalty(pred)`, raised to
+   `REWARD_CURVE_EXPONENT` — small, published, and it has a real failure mode
+   (the 100-window MCC lags a miner that is only good recently).
+3. **Look at the site on a phone.** Never checked at 390px.
 4. Verify a clean-machine install including the `[chain]` extra. The base extra
    is verified from PyPI (iteration 3); `[chain]` still needs the network.
 5. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
-   root — v0.7.1 qualifies — plus ticking the listing in the UI; check whether
+   root — v0.7.5 qualifies — plus ticking the listing in the UI; check whether
    that needs the user).
 6. Write the first dated artifact since the film. Nothing on this project has a
    date that says it is alive.
@@ -126,6 +133,18 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 9 — `check` refused a call shape real subnets actually use (0.7.5)
+`compute_weights(hotkeys, scores)` — identifiers and values as two parallel
+arguments — matched neither wrapper (one quality, or one mapping), so it went in
+as one argument and came out as a `TypeError`. The pair form is now read off the
+signature (annotation → parameter name → body iterating `.items()`) and called
+with uids as short unique strings mapped back by position, so nothing is
+invented; nested pool-keyed mappings are still refused. Also: the emit tuple
+`(uids, weights)` is read as aligned columns, and a refusal now separates
+*loading* the module from *calling* the rule. Prototyped on a fixture: 7
+verdicts, 5 broken — same profile as the mapping rule. Then read eight real
+weight functions to try to land a named verdict and found the shape wall above.
 
 ### 8 — the published `check` crashed on the case stubbing exists for (0.7.3, 0.7.4)
 Installed 0.7.2 from PyPI into a clean 3.12 venv (not editable) and pointed it at
