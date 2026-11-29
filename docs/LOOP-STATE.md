@@ -47,7 +47,7 @@ observation history.
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.6 — the pair call shape, with the version agreeing with itself; 0.7.5 shipped the same code but its `--version` says 0.7.4, so it needs yanking** |
+| **PyPI** | **0.7.6 — verified from PyPI in a clean venv: `assay --version` says 0.7.6, and `check` on a two-argument `(hotkeys, scores)` rule produces all 7 verdicts (2 PASS, 5 FAIL). 0.7.5 is the same code, needs yanking** |
 | real users | **zero** |
 | revenue | none |
 
