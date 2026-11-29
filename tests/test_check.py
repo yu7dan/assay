@@ -435,6 +435,83 @@ def test_mapping_rule_that_ignores_its_input_is_still_refused(tmp_path):
     assert "constant" in reason
 
 
+def test_two_argument_rule_of_identifiers_and_values_gets_the_pair_wrapper(tmp_path):
+    """`compute_weights(hotkeys, scores)` is the shape most subnets write.
+
+    Nothing here is invented: the identifiers go over as short unique strings and
+    the values are the scenario's measured qualities, so the mapping back to a
+    uid is positional.
+    """
+    write(tmp_path, "subnet/validator/weights.py", """
+        def compute_weights(hotkeys: list[str], scores: dict[str, float]) -> dict[str, float]:
+            total = sum(scores.values()) or 1.0
+            return {hotkey: scores[hotkey] / total for hotkey in hotkeys}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    text = adapter.read_text(encoding="utf-8")
+    assert "SHAPE = 'pair:ids,values'" in text
+    assert "PAIR_ORDER = 'ids,values'" in text
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is None, reason
+
+
+def test_pair_arguments_in_the_other_order_are_read_from_their_names(tmp_path):
+    """`(scores, uids)` is the same rule written the other way round."""
+    write(tmp_path, "validator/rewards.py", """
+        def distribute(scores, uids):
+            total = sum(scores.values()) or 1.0
+            return {uid: scores[uid] / total for uid in uids}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None, found
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    text = adapter.read_text(encoding="utf-8")
+    assert "PAIR_ORDER = 'values,ids'" in text
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is None, reason
+
+
+def test_emit_tuple_is_read_as_uids_and_weights(tmp_path):
+    """bittensor's own emit format is `(uids, weights)`, not a mapping.
+
+    `discover` does not offer a tuple-returning function as a candidate, so this
+    is the adapter's own reader under test — a rule that *is* picked and then
+    hands back the emit pair must not be read as a two-element weight vector.
+    """
+    write(tmp_path, "subnet/validator/weights.py", """
+        def compute_weights(hotkeys: list[str], scores: dict[str, float]) -> dict[str, float]:
+            total = sum(scores.values()) or 1.0
+            return {hotkey: scores[hotkey] / total for hotkey in hotkeys}
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_emit_gen", adapter)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.MECHANISM._to_weights((["0", "1"], [0.25, 0.75]), ["0", "1"]) == {
+        0: 0.25,
+        1: 0.75,
+    }
+
+
+def test_pair_rule_that_ignores_its_values_is_refused(tmp_path):
+    """A pair wrapper must not open a new way to report a constant as a verdict."""
+    write(tmp_path, "validator/weights.py", """
+        def compute_weights(hotkeys: list[str], scores: dict[str, float]) -> dict[str, float]:
+            return {hotkey: 1.0 for hotkey in hotkeys}
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is not None
+    assert "constant" in reason
+
+
 def test_two_argument_rule_refuses_with_its_signature(tmp_path):
     """SN22's real rule: (hotkeys, shares) — no generic wrapper can invent that."""
     write(tmp_path, "neurons/validators/weights.py", """

@@ -5,9 +5,14 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 7 — `assay check` imports SN22's real module
-and ranks the right function; the generated wrapper now handles batch-shaped
-rules. 0.7.3. It still has not produced a verdict on third-party code.)
+Last updated: 2026-11-29 (iteration 8 — installed 0.7.2 from PyPI into a clean
+venv, found it crashed on the exact case stubbing exists for, and shipped the fix
+as 0.7.4 with the refusal text corrected. Still no verdict on a real subnet's
+mechanism: SN22's rule takes `(hotkeys, shares)` where `shares` is pool-keyed.)
+
+**Note for the next iteration: two loop instances ran concurrently on
+2026-11-29 19:31–19:50 and interleaved commits in the same files.** Check
+`git log` timestamps against this file before assuming a clean hand-off.
 
 ---
 
@@ -30,13 +35,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 253 passing |
+| tests | 254 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.3 — 0.7.1's full path (`pip install` → `init` → `run` → `check`) verified in a clean 3.13 venv** |
+| **PyPI** | **0.7.4 — verified from PyPI in a clean 3.12 venv: `assay check` on a repo importing `bittensor` now prints a verdict that names the stub instead of raising AttributeError** |
 | real users | **zero** |
 | revenue | none |
 
@@ -85,6 +90,14 @@ nobody has done so.
    module-level side effects in its file. Then `assay check` produces its first
    third-party verdict, which is the feature's whole claim. Fetch the tarball via
    `codeload.github.com/<org>/<repo>/tar.gz/refs/heads/main` (clone is dead here).
+   SN22 is ruled out for this: `weights_from_shares(hotkeys, shares)` takes a
+   *pool-keyed* dict (`{"crawl": {uid: share}, "embed": {...}}`) that no generic
+   wrapper can invent, so it is a correct refusal, not a bug. Its `score()` in
+   `scoring.py` returns a verdict dict, not weights. Need a subnet whose whole
+   mechanism is `def compute(scores: dict[str, float]) -> dict[...]`.
+   **Try the two test fixtures that now prove the shape works**
+   (`stubshape`/`mapshape`, 30 scored, 2 PASS 5 FAIL) as the template for what a
+   good candidate looks like, then search subnets for that signature.
 2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
    needs pandas and a whole asset-class model); it is a `check`-ranking test
    case, not an adapter. Good candidates: subnets whose validator computes a
@@ -113,6 +126,18 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 8 — the published `check` crashed on the case stubbing exists for (0.7.3, 0.7.4)
+Installed 0.7.2 from PyPI into a clean 3.12 venv (not editable) and pointed it at
+a repo whose `weights.py` imports `bittensor`: `AttributeError: module
+'assay.check' has no attribute 'paint'` — the stub footer called a helper defined
+inside one render function. Every test on this machine runs where bittensor is
+installed, so nothing was ever stubbed and the branch had never executed; two CLI
+subprocess tests now walk it. Then the refusal *text* was wrong: 0.7.3 told SN22
+"this is the module, not the rule" when the module imported fine and the wrapper
+passed one argument to a two-argument rule — decided by `"_Any" in guard`, which
+matches any stubbed type used as a *return annotation*. Guard now states its own
+failure mode. 254 tests, 0.7.3 + 0.7.4 both published and verified from PyPI.
 
 ### 7 — the wrapper only knew one way to call a rule (0.7.2)
 Pulled the whole SN22 checkout (8 MB tarball via codeload — GitHub cloning is

@@ -650,9 +650,14 @@ def _load():
 
 
 #: How the scanned function wants to be called. `scalar` is a per-response
-#: reward; `mapping` is the batch form every real mechanism I have read uses —
-#: it takes `{{uid: quality}}` and returns one weight per uid.
+#: reward; `mapping` is the batch form that takes `{{uid: quality}}` and returns
+#: one weight per uid; `pair:*` is the two-argument form — parallel identifiers
+#: and parallel values — which is how most real subnets write it.
 SHAPE = {shape!r}
+
+#: Which position the identifiers sit in when SHAPE is a pair. Baked in at
+#: generation time from the rule's own parameter names and annotations.
+PAIR_ORDER = {pair_order!r}
 
 
 class Generated(Mechanism):
@@ -678,14 +683,9 @@ class Generated(Mechanism):
                 out[resp.uid] = 0.0
         return out
 
-    def _mapping(self, batch: Batch, evaluate):
-        rule = _load()
-        qualities = {{}}
-        for resp in batch.responses:
-            qualities[str(resp.uid)] = 0.0 if resp.is_empty else float(evaluate(resp))
-        produced = rule(qualities)
-
-        out = {{int(k): 0.0 for k in qualities}}
+    def _to_weights(self, produced, keys):
+        \"\"\"Turn whatever the rule returned into {{uid: weight}}.\"\"\"
+        out = {{int(k): 0.0 for k in keys}}
         if isinstance(produced, dict):
             for key, value in produced.items():
                 try:
@@ -695,11 +695,28 @@ class Generated(Mechanism):
             return out
         if hasattr(produced, "tolist"):
             produced = produced.tolist()
+        # `(uids, weights)` — bittensor's own emit format, which is what
+        # `convert_weights_and_uids_for_emit` returns. A two-element tuple is
+        # only read this way when both halves are sequences; a two-element
+        # weight vector is a vector.
+        if isinstance(produced, (list, tuple)) and len(produced) == 2:
+            halves = [
+                x.tolist() if hasattr(x, "tolist") else (list(x) if isinstance(x, (list, tuple)) else None)
+                for x in produced
+            ]
+            if all(h is not None for h in halves) and len(halves[0]) == len(halves[1]):
+                out = {{}}
+                for key, value in zip(*halves):
+                    try:
+                        out[int(key)] = float(value)
+                    except (TypeError, ValueError):
+                        return {{}}
+                return out
         if isinstance(produced, (list, tuple)):
-            # a weight vector in the order the mapping was handed over — the shape
-            # of `weights[i]` for `hotkeys[i]`, which is how numpy-returning
+            # a weight vector in the order the identifiers were handed over — the
+            # shape of `weights[i]` for `hotkeys[i]`, which is how numpy-returning
             # subnet rules emit their answer
-            for key, value in zip(list(qualities), produced):
+            for key, value in zip(list(keys), produced):
                 try:
                     out[int(key)] = float(value)
                 except (TypeError, ValueError):
@@ -711,9 +728,41 @@ class Generated(Mechanism):
             "nor a weight vector"
         )
 
+    def _mapping(self, batch: Batch, evaluate):
+        rule = _load()
+        qualities = {{}}
+        for resp in batch.responses:
+            qualities[str(resp.uid)] = 0.0 if resp.is_empty else float(evaluate(resp))
+        return self._to_weights(rule(qualities), list(qualities))
+
+    def _pair(self, batch: Batch, evaluate):
+        \"\"\"The two-argument form: parallel identifiers and parallel values.
+
+        UIDs go over as strings because a rule keyed by hotkey does
+        `{{hotkey: weight}}`, and a short unique string is a valid stand-in for a
+        hotkey — the mapping back to a uid is positional, so nothing about the
+        subnet is being invented. What is *not* invented matters more: this is
+        only chosen when the rule's own signature says ids-then-values (or the
+        reverse), never when an argument wants a nested, subnet-specific shape.
+        \"\"\"
+        rule = _load()
+        ids = [str(resp.uid) for resp in batch.responses]
+        values = {{
+            str(resp.uid): 0.0 if resp.is_empty else float(evaluate(resp))
+            for resp in batch.responses
+        }}
+        pairs = dict(zip(ids, (values[i] for i in ids)))
+        if PAIR_ORDER == "ids,values":
+            produced = rule(ids, pairs)
+        else:
+            produced = rule(pairs, ids)
+        return self._to_weights(produced, ids)
+
     def score(self, batch: Batch, evaluate):
         if SHAPE == "mapping":
             return self._mapping(batch, evaluate)
+        if SHAPE.startswith("pair:"):
+            return self._pair(batch, evaluate)
         return self._scalar(batch, evaluate)
 
 
@@ -755,17 +804,33 @@ def _self_check():
             return " "
 
     try:
+        _load()
+    except Exception as exc:
+        # Loading is separated from calling so the two failures cannot be
+        # reported with one sentence. A placeholder constructed at import time
+        # is the module running, not the rule being mis-called.
+        if isinstance(exc, ImportError):
+            return f"could not import the rule — {type(exc).__name__}: {exc}"
+        if isinstance(exc, TypeError) and "_Any" in str(exc):
+            return (
+                f"importing the rule ran module code that needs a stubbed "
+                f"dependency: {exc} (stubbed: {', '.join(STUBBED)})"
+            )
+        return f"importing the rule raised {type(exc).__name__}: {exc}"
+
+    try:
         flat = probe(0.5)
     except Exception as exc:
         if isinstance(exc, ImportError):
             return f"could not import the rule — {type(exc).__name__}: {exc}"
         if isinstance(exc, TypeError) and "_Any" in str(exc):
-            # A placeholder was constructed at import time. That is the module
-            # running, not the rule being mis-called, and saying otherwise sends
-            # the reader looking for an argument mismatch that does not exist.
+            # The module imported; the *rule's body* reached a placeholder only
+            # when called. That is a dependency the scoring path needs, not an
+            # argument mismatch, and it cannot be measured here.
             return (
-                f"importing the rule ran module code that needs a stubbed "
-                f"dependency: {exc} (stubbed: {', '.join(STUBBED)})"
+                f"loading the rule worked, but scoring reached a stubbed "
+                f"dependency: {exc} (stubbed: {', '.join(STUBBED)}) — the rule "
+                f"needs it at call time"
             )
         if isinstance(exc, TypeError):
             hint = ""
@@ -781,8 +846,9 @@ def _self_check():
             return (
                 f"calling the rule raised {type(exc).__name__}: {exc}."
                 + signature()
-                + "can only supply one quality per response, or one uid-to-quality "
-                "mapping, not whatever shape the rule expects." + hint
+                + "can supply one quality per response, one uid-to-quality "
+                "mapping, or a pair of parallel (identifiers, values) — not "
+                "whatever shape the rule expects." + hint
             )
         return f"calling the rule raised {type(exc).__name__}: {exc}"
     if not flat:
@@ -808,6 +874,85 @@ def _self_check():
             )
     return None
 """
+
+
+#: Vocabulary for deciding which of two parallel arguments is the identifier and
+#: which is the measured value. `weights_from_shares(hotkeys, shares)` and
+#: `get_weights(uids, scores)` are the same shape spelled two ways, and the only
+#: thing that distinguishes the two positions is what the subnet called them.
+_ID_ROLES = frozenset(
+    {"uid", "id", "idx", "index", "hotkey", "key", "axon", "miner", "name", "node", "neuron"}
+)
+_VALUE_ROLES = frozenset(
+    {
+        "score", "reward", "quality", "share", "weight", "value", "response",
+        "metric", "pred", "prediction", "vote", "expiry", "rating",
+    }
+)
+
+
+def _role_from_name(name: str) -> str | None:
+    token = name.lower().strip("_")
+    if token.endswith("s"):
+        token = token[:-1]
+    if token in _ID_ROLES:
+        return "ids"
+    if token in _VALUE_ROLES:
+        return "values"
+    return None
+
+
+def _argument_role(arg: ast.arg, node: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
+    """What this argument holds: the batch's identifiers, or one value each?
+
+    Returns None when the argument is neither — a nested mapping, a scalar, a
+    tracker object — because a pair wrapper that guessed wrong would hand a real
+    rule invented data and then report a verdict about its own invention.
+    """
+    if arg.annotation is not None:
+        rendered = ast.unparse(arg.annotation) if hasattr(ast, "unparse") else ""
+        mapping_depth = sum(
+            rendered.count(word) for word in ("dict", "Dict", "Mapping")
+        )
+        if mapping_depth >= 2:  # {pool: {uid: share}} — subnet-specific, not ours
+            return None
+        if mapping_depth == 1 or _is_mapping_type(rendered):
+            return "values"
+        if "str" in rendered:
+            return "ids"
+        if any(word in rendered for word in ("float", "int", "ndarray", "Tensor")):
+            # list[float] is one value per submission; list[int] is ambiguous
+            # between uids and counts, so the name gets the final say.
+            named = _role_from_name(arg.arg)
+            if named is not None:
+                return named
+            return "values" if "float" in rendered else None
+
+    named = _role_from_name(arg.arg)
+    if named is not None:
+        return named
+
+    # No annotation, no telling name: does the body read this argument as a
+    # mapping? `for uid, value in scores.items()` says values; nothing says ids.
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Attribute) and sub.attr in ("items", "values", "keys"):
+            if isinstance(sub.value, ast.Name) and sub.value.id == arg.arg:
+                return "values"
+    return None
+
+
+def _pair_order(
+    positional: list[ast.arg], node: ast.FunctionDef | ast.AsyncFunctionDef
+) -> str | None:
+    """`"ids,values"` / `"values,ids"` for a two-argument rule, else None."""
+    if len(positional) != 2:
+        return None
+    first, second = (_argument_role(a, node) for a in positional)
+    if first == "ids" and second == "values":
+        return "ids,values"
+    if first == "values" and second == "ids":
+        return "values,ids"
+    return None
 
 
 def _call_shape(candidate: Candidate, root: Path) -> str:
@@ -838,6 +983,10 @@ def _call_shape(candidate: Candidate, root: Path) -> str:
     if positional and positional[0].arg in ("self", "cls"):
         positional = positional[1:]
 
+    order = _pair_order(positional, target)
+    if order is not None:
+        return f"pair:{order}"
+
     for arg in positional:
         if arg.annotation is not None:
             rendered = ast.unparse(arg.annotation) if hasattr(ast, "unparse") else ""
@@ -859,6 +1008,7 @@ def write_adapter(
 ) -> Path:
     """Write a runnable adapter that calls the selected function."""
     reasons = "; ".join(candidate.reasons) or "highest heuristic score"
+    shape = _call_shape(candidate, found.root)
     source = ADAPTER_TEMPLATE.format(
         repo=str(found.root.resolve()),
         label=candidate.label,
@@ -869,7 +1019,8 @@ def write_adapter(
         owner=candidate.owner,
         name=candidate.function,
         stub_imports=bool(stub_imports),
-        shape=_call_shape(candidate, found.root),
+        shape=shape,
+        pair_order=shape.split(":", 1)[1] if shape.startswith("pair:") else None,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(source + SELF_CHECK, encoding="utf-8")

@@ -123,27 +123,42 @@ Two lessons are in the code:
 Twelve lines of the two are reproduced as fixtures in `tests/test_check.py`, so
 the ranking cannot silently regress.
 
-## Two ways to call a rule
+## Three ways to call a rule
 
-A subnet rule comes in two shapes and they need different wrappers:
+A subnet rule comes in three shapes and they need different wrappers:
 
 | shape | example | wrapper |
 |---|---|---|
 | one submission → one reward | `reward(quality: float) -> float` | called once per miner |
 | the batch → weights | `weights_from_shares(scores: dict[str, float]) -> dict` | called once with `{uid: quality}` |
+| identifiers + values → weights | `compute_weights(hotkeys, scores) -> dict` | called with a parallel pair |
 
-`check` picks by the signature: a first parameter annotated `dict`/`Mapping`, or
-one whose body iterates `.items()`, gets the batch form. The rule may return a
-uid→weight mapping or a weight vector — numpy-returning rules produce the latter,
-and positions are matched to the order the mapping was handed over.
+`check` picks by the signature. A single parameter annotated `dict`/`Mapping`, or
+one whose body iterates `.items()`, gets the batch form. Two parameters get the
+pair form when one reads as identifiers (`uids`, `hotkeys`, `uids`…) and the other
+as measured values (`scores`, `rewards`, `shares`…) — from the annotation first,
+then the parameter's name, then whether the body iterates it as a mapping. The
+pair is passed positionally in the order the signature asks for.
 
-The distinction is not academic. `weights_from_shares()` on SN22 imports cleanly,
-and the scalar wrapper failed on it with `TypeError: object of type 'float' has
-no len()` — a refusal that blamed the subnet's code for the wrapper's mistake.
+The rule may return a uid→weight mapping, a weight vector, or bittensor's own
+emit pair `(uids, weights)`. A weight vector's positions are matched to the order
+the identifiers were handed over; the emit pair is read as aligned columns.
 
-What no wrapper can fix: a rule that takes *two* subnet-specific structures, like
-`weights_from_shares(hotkeys, shares)` where `shares` is nested per pool. `check`
-prints the signature and refuses rather than inventing one.
+The pair form invents nothing. The identifiers go over as short unique strings
+and map back to uids by position, so a rule keyed by hotkey works without assay
+knowing a single real hotkey. The measured values are the scenario's own
+qualities.
+
+The distinctions are not academic. `weights_from_shares()` on SN22 imports
+cleanly, and the scalar wrapper failed on it with `TypeError: object of type
+'float' has no len()` — a refusal that blamed the subnet's code for the wrapper's
+mistake. A two-argument rule of identifiers and values used to be refused for the
+same reason, one whole shape of real subnet code going untested.
+
+What no wrapper can fix: a rule that wants a *subnet-specific* structure, like
+SN22's `weights_from_shares(hotkeys, shares)` where `shares` is nested per pool
+(`{"crawl": {uid: share}, "embed": {...}}`). No generic wrapper can invent the
+pool names, so `check` prints the signature and refuses rather than guessing.
 
 ## Why the ranking is heuristic, and says so
 
@@ -155,3 +170,41 @@ arguments, its return annotation, whether it lives in `reward.py` or beside a
 When the top two candidates score closely and neither wraps the other, it says
 **ambiguous** rather than picking one. A coin flip presented as a finding is
 worse than an honest "I do not know".
+
+## Missing dependencies are substituted, and named
+
+A subnet's rule always imports `bittensor`, usually the subnet's own package
+tree, and sometimes `torch`. On a machine that is not running a validator, the
+first `ModuleNotFoundError` used to end the check with nothing to report — which
+made the command useless on nearly every real repository.
+
+A missing module is now replaced with a placeholder: it answers any attribute and
+any call, so the file imports and the rule can be located. It cannot compute.
+`stub * 0.5` raises, and a rule that does that fails the self-check instead of
+being scored as if it had returned a number. The placeholder is a way to reach
+the rule, never a stand-in for it.
+
+Whatever was substituted is printed above the verdict and written into the JSON
+warnings:
+
+```
+  stubbed bittensor
+  This machine does not have those modules, so they were replaced with
+  placeholders that answer any call but cannot compute. A rule that needs
+  them fails above rather than scoring a placeholder. --strict-imports
+  refuses instead.
+```
+
+A verdict obtained this way describes the rule as it behaves *without* that
+dependency. If you need the honest answer, install the dependency, or pass
+`--strict-imports` to be refused at the missing import instead of getting a
+verdict you have to qualify.
+
+This distinction matters because it is the same failure the tool exists to catch:
+an output that is *almost* right is worse than a refusal. `assay check` on a
+repository whose `weights.py` imports `bittensor` used to raise
+`AttributeError` while trying to explain itself, from a footer that called a
+helper defined inside one render function — on 0.7.1 and 0.7.2, on every machine
+without bittensor. Two CLI subprocess tests now cover that path, because the test
+suite ran on a machine that had bittensor installed and therefore never executed
+it.

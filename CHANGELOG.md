@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.5 — 2026-11-29
+
+### A whole shape of real subnet rules was being refused
+
+`check` knew two ways to call a rule: one quality in, or one `{uid: quality}`
+mapping in. But `compute_weights(hotkeys, scores)` — identifiers and values as
+two parallel arguments — is how a large share of subnets actually write their
+weight function, and it matched neither. One argument went in, the rule raised a
+`TypeError`, and the check refused.
+
+The pair shape is now detected from the signature: which argument is identifiers
+and which is values comes from the annotation, then the parameter's name, then
+whether the body iterates it as a mapping. The identifiers are passed as short
+unique strings and mapped back to uids **by position**, so nothing about the
+subnet is invented — a rule keyed by hotkey works without assay knowing a real
+hotkey. A rule wanting a nested, pool-keyed mapping is still refused, because the
+pool names exist nowhere but in that subnet.
+
+Two related fixes on the return side: bittensor's emit format `(uids, weights)`
+is read as aligned columns rather than as a two-element weight vector, and a
+refusal now distinguishes *loading* the module from *calling* the rule — a
+placeholder reached inside the rule's body means the scoring path needs a
+dependency, not that the call shape was wrong.
+
+Verified on a fixture of the form `compute_weights(hotkeys: list[str], scores:
+dict[str, float])`: seven verdicts, 5 of 7 broken, which is the same verdict
+profile as the equivalent single-mapping rule. Four tests, 258 total.
+
 ## 0.7.4 — 2026-11-29
 
 ### `check` blamed the module for the wrapper's own mistake

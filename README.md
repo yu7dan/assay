@@ -602,8 +602,8 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | **v0.7.3, published on PyPI** |
-| tests | 253 passing, Python 3.10–3.13 |
+| version | **v0.7.5, published on PyPI** |
+| tests | 258 passing, Python 3.10–3.13 |
 | commands | 12 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
@@ -616,14 +616,14 @@ real defect before an attacker does. That thesis is untested.
 **The second-honest row is the install advice.** 0.4.1 crashed on `assay init`
 with `KeyError: 'uid'` and never wrote a file, which is the bug that made a test
 suite for the CLI necessary in the first place. Anything from 0.6.0 up works;
-0.7.1 is current and adds `assay check`, which finds the scoring rule in a
+0.7.5 is current and adds `assay check`, which finds the scoring rule in a
 repository so you do not have to write an adapter to try the tool.
 
 Some mirrors still serve 0.4.1 because they cached it before the release. If
 `assay --version` says something older than 0.7.1, pin the version:
 
 ```bash
-pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.3"
+pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.5"
 ```
 
 Or work from a clone:
