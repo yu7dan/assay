@@ -5,7 +5,13 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-30 (iteration 15 — `docs/STATUS.md` is generated
+Last updated: 2026-11-30 (iteration 16 — the first table a user sees was cutting
+its own contract in half, and the value column was never a column. Walked the
+on-ramp as a stranger — `assay init` in an empty dir, then `assay run` — instead
+of reading code, and the output was wrong twice in the first ten lines. Fixed,
+tested (284), shipped as 0.8.2. Detail in the iteration log.)
+
+Iteration 15 (2026-11-30): `docs/STATUS.md` is generated
 now). The shipped status page was advertising **v0.4 / 129 tests / 89 tests /
 "publish to PyPI: blocked on a human"** while PyPI served 0.8.0 with 279 tests.
 Every number in it was typed by hand, so `tools/gen_status.py` derives them
@@ -49,8 +55,9 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.8.0** (latest: `check` takes a single file; scaffold ships
-  `_payload_text()`. 0.7.9 before it made a sybil PASS mean sybil resistance)
+- PyPI: `assay-bittensor` **0.8.2** (latest: criteria wrap instead of being cut,
+  and the value column stays a column for every status. 0.8.0 before it let
+  `check` take a single file)
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -59,13 +66,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 279 passing |
+| tests | 284 passing |
 | commands | 12 |
 | docs pages | 20 (7 in `assay/docs/`) |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.8.0, verified from PyPI in a clean 3.13 venv (install → `--version` → `check <single file>` → 7 verdicts → scaffold written beside the named file with its real signature). CI green on 3.10–3.13 (run 46303562236). 0.7.5 still needs yanking — it prints 0.7.4** |
+| **PyPI** | **0.8.2 published from tag `v0.8.2` (test count 284). 0.8.1 was published before it and 0.8.0 before that. 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -117,6 +124,17 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
+0. **`assay history` has never produced a trend, and that is a product defect,
+   not a patience problem.** It refuses to report below three observations; the
+   store has one per subnet (two for one), so the flagship claim — *is this
+   subnet's supply base widening or narrowing* — has never rendered. The loop
+   cannot wait days per point. Decide what to do instead, and pick one: (a) lower
+   the gate to two points and label the output a direction, not a trend; (b) make
+   the first `--record` say when the next one unlocks and why; (c) drop the
+   claim from the site until it is true. Cheapest honest fix first: read
+   `history.py`, then make `assay history` print, for a one-point subnet, what it
+   is holding and when it becomes reportable — a tool that silently shows nothing
+   looks broken, which is what "0 real users" partly means.
 1. **Fill one real scaffold.** Still the missing last mile, and now the only
    one left: the scaffold is reachable from a single file, carries the real
    signature, and ships a payload decoder. Nobody has yet filled one for a
@@ -163,6 +181,25 @@ before concluding a file does not exist. `git clone` still times out entirely.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 16 — the first table a user sees was cutting its own contract (0.8.2)
+Walked the on-ramp as a stranger in an empty dir (`assay init` → `assay run`) and
+the output was wrong twice in ten lines. (a) The criterion column has a ceiling
+enforced with an ellipsis; 0.7.9's sybil contract is 92 chars, so it printed
+`...for identical *and* distinct pa...` — the table cut off the clause saying a
+PASS needs *both*, i.e. every user graded that row against half its contract.
+Long criteria now wrap, balanced over as few lines as fit. (b) `INVALID` is 3
+chars wider than `PASS` and the badge was padded *after* painting, so INVALID
+rows pushed their number 3 columns right and the header lined up with those rows
+only — the status meaning "measured, do not trust" was the one that would not
+line up with its threshold. Pad before paint. 5 new tests (every shipped
+criterion appears in full; value column identical across four statuses and with
+colour on/off). 284 tests, shipped as 0.8.2. Third defect this project has found
+by *using* the tool rather than reading it.
+**Also noticed:** `docs/PLAN.md` appeared in the tree at 05:50 written by another
+run (it says "before the loop resumes") and got swept into this commit. Its main
+claim — `assay history` has never once produced a trend, because it refuses below
+three observations and there is one — is worth acting on. See next up #3.
 
 ### 15 — the status page stops being able to lie
 `docs/STATUS.md` was a shipped page claiming v0.4, 129 tests, a nine-command CLI
