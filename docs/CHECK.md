@@ -76,6 +76,13 @@ but it will not make you retype the signature either. Fill the three `_need`
 lines and the suite runs. `--no-scaffold` skips the file, and an existing
 `assay_adapter.py` is never overwritten.
 
+The scaffold imports the rule's module through `assay.stubs`, so it opens on a
+machine that does not have bittensor or torch: a missing package becomes a
+placeholder, `bt.logging` is silenced, and `STUBBED` names what was replaced.
+A rule that computes with a placeholder raises rather than scoring against it,
+and `assay run` prints `N import(s) stubbed (...)` under the table so a laptop
+verdict is never mistaken for a validator's.
+
 Or write it yourself — the interface is one method:
 
 ```python

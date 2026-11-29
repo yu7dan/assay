@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.7.8 — 2026-11-29
+
+### The scaffold now opens on a laptop
+
+0.7.7 wrote `assay_adapter.py` on exit 3 — a file you are told to fill in — but
+its `_load()` imported the rule's module directly. On any machine without the
+subnet's dependencies (bittensor, torch, the subnet's own tree) the first thing
+you saw was `ModuleNotFoundError`, before you could reach a TODO. A scaffold that
+only opens on the validator is not a scaffold.
+
+It now imports through `assay.stubs`, the same placeholder machinery the
+generated wrapper uses: a missing module becomes an object that answers any
+attribute and any *call*, and refuses arithmetic, so a rule that genuinely
+computes with bittensor raises instead of scoring against an invention. The
+import is lazy, inside `_load()`, and `bt.logging` is silenced first (bittensor
+v11 removed it and raises `AttributeError` on access, which is not an
+`ImportError` and used to escape every retry).
+
+Stub logic moved out of the generated wrapper into `assay.stubs`, so one
+implementation serves both files instead of ninety duplicated lines.
+
+`assay run` now says when the verdict came through placeholders:
+`1 import(s) stubbed (bittensor) — the rule ran without them`. Before this, a
+laptop verdict was indistinguishable from a validator verdict.
+
+Verified in a clean 3.13 venv with **no bittensor installed**: build wheel →
+`pip install` → `assay check` on a 5-argument rule that imports bittensor →
+scaffold written → three TODOs filled → `assay run` prints all seven verdicts
+(6 broken) and the stub warning. 267 tests.
+
 ## 0.7.7 — 2026-11-29
 
 ### The refusal now ends with a file you can edit

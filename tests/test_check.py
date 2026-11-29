@@ -611,6 +611,87 @@ def test_the_scaffold_imports_and_raises_only_at_its_todos(tmp_path):
     assert "3 of them (label, axons, trackers)" in reason
 
 
+def test_scaffold_imports_when_the_subnet_dependency_is_missing(tmp_path):
+    """The scaffold is meant to be filled on a laptop, not on a validator.
+
+    Iteration 10's scaffold imported the rule's module at load time, so on any
+    machine without bittensor/torch the first thing a user saw was
+    `ModuleNotFoundError` — before they could reach a TODO. A file you are told
+    to edit has to open.
+    """
+    import importlib.util
+
+    write(tmp_path, "subnet/weights.py", """
+        import bittensor as bt
+        import not_a_real_module_xyz
+        from not_a_real_module_xyz.protocol import Thing
+
+        LOGGER = bt.logging
+        Thing()
+
+
+        def get_rewards(label, responses, uids, axons, trackers):
+            return {uid: 1.0 for uid in uids}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    adapter = check.write_adapter(found, found.best, tmp_path / "assay_adapter.py")
+
+    spec = importlib.util.spec_from_file_location("_scaffold_nodeps", adapter)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # must not raise
+
+    # and loading the rule stubs exactly what is missing, naming it
+    module._load()
+    assert "not_a_real_module_xyz" in module.STUBBED
+
+    from assay.types import Batch, Response
+
+    batch = Batch(
+        round_index=0,
+        responses=(Response(uid=1, payload=b"a", latency_ms=1.0, submitted_at_ns=0),),
+        history=(),
+        registered_uids=frozenset({1}),
+    )
+    with pytest.raises(NotImplementedError) as caught:
+        module.MECHANISM.score(batch, lambda r: 0.5)
+    assert "label" in str(caught.value)
+    # the self-check says the verdict would be obtained through placeholders
+    assert "not_a_real_module_xyz" in module._self_check()
+
+
+def test_stubs_refuse_arithmetic(tmp_path):
+    """What makes stubbing safe rather than a lie: a placeholder is not a number."""
+    from assay import stubs
+
+    write(tmp_path, "rule.py", """
+        import numpy_not_installed_here as np
+
+        def scorer(x):
+            return np.sqrt(x) * 2
+    """)
+    module = stubs.load_module(tmp_path / "rule.py")
+    with pytest.raises(TypeError):
+        module.scorer(4.0)
+    assert "numpy_not_installed_here" in stubs.STUBBED
+
+
+def test_strict_mode_names_the_missing_dependency(tmp_path):
+    from assay import stubs
+
+    # a name no other test stubs: the stub registry is process-global on purpose
+    # (a generated adapter installs it once and imports for the rest of the run)
+    write(tmp_path, "rule.py", """
+        import not_a_real_module_strict_xyz
+
+        def scorer(x):
+            return x
+    """)
+    with pytest.raises(ModuleNotFoundError) as caught:
+        stubs.load_module(tmp_path / "rule.py", allow_stubs=False)
+    assert "not_a_real_module_strict_xyz" in str(caught.value)
+
+
 def test_filling_the_todos_makes_the_scaffold_run(tmp_path):
     """The claim this feature makes: three edits and the suite runs.
 

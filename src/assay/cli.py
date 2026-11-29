@@ -196,6 +196,18 @@ def _build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _stubbed_dependencies(path) -> list[str]:
+    """Packages the mechanism's own module replaced with placeholders.
+
+    The list is process-global (`assay.stubs.STUBBED`) because one run loads one
+    mechanism, and it is only filled when the rule's module is imported — which
+    happens on the first score, so this must be read after the run.
+    """
+    from . import stubs
+
+    return [str(name) for name in getattr(stubs, "STUBBED", [])]
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     try:
         load_mechanism(args.mechanism)
@@ -266,6 +278,17 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
     rep.source = header
     warnings = runner.sanity_check(rep)
+    # A filled-in scaffold imports the rule's module for real, so on a laptop the
+    # subnet's dependencies (bittensor, torch) are placeholders. Those verdicts
+    # describe the rule as it runs without them — say so, or the number looks
+    # like a finding about the subnet.
+    stubbed = _stubbed_dependencies(args.mechanism)
+    if stubbed:
+        warnings.append(
+            f"{len(stubbed)} import(s) stubbed ({', '.join(stubbed)}) — the rule ran "
+            "without them, so these verdicts describe the rule as it runs without "
+            "those packages"
+        )
 
     if args.format == "json":
         text = report_mod.render_json(rep, warnings)

@@ -74,17 +74,34 @@ def _why_missing(arg: ast.arg) -> str:
     return "no annotation — read the rule's body for what it wants"
 
 
-def _import_line(candidate: Candidate) -> str:
-    dotted = ".".join(candidate.path.with_suffix("").parts)
-    if candidate.owner:
-        return f"from {dotted} import {candidate.owner}"
-    return f"from {dotted} import {candidate.function}"
+def _load_body(candidate: Candidate) -> str:
+    """The body of `_load()`, indented one level.
 
-
-def _load_return(candidate: Candidate) -> str:
+    The import is lazy on purpose: done at module level it would run the subnet's
+    dependency graph before the stub machinery is in play, which is the bug this
+    fixed — the scaffold was only importable on the machine that already had
+    bittensor.
+    """
+    rel = repr(str(candidate.path))
+    lines = [
+        "    silence_logging()  # bittensor v11 removed bt.logging; subnets still call it",
+        f"    module = load_module(REPO / {rel})",
+    ]
     if candidate.owner:
-        return f"{candidate.owner}().{candidate.function}"
-    return candidate.function
+        lines += [
+            f"    cls = getattr(module, {candidate.owner!r}, None)",
+            "    if cls is None:",
+            f"        raise ImportError(f\"{{REPO / {rel}}} has no class {candidate.owner!r}\")",
+            f"    return getattr(cls(), {candidate.function!r})",
+        ]
+    else:
+        lines += [
+            f"    fn = getattr(module, {candidate.function!r}, None)",
+            "    if fn is None:",
+            f"        raise ImportError(f\"{{REPO / {rel}}} has no function {candidate.function!r}\")",
+            "    return fn",
+        ]
+    return "\n".join(lines)
 
 
 TEMPLATE = '''"""Starting point written by `assay check`.
@@ -123,6 +140,14 @@ sys.path.insert(0, str(REPO))
 
 from assay import Batch, Mechanism  # noqa: E402
 
+# The rule's own module imports its subnet's dependencies (bittensor, torch, the
+# subnet's package tree), which this machine may not have. assay.stubs swaps a
+# missing module for a placeholder and reports which ones it had to — a rule
+# that actually computes with a placeholder fails loudly instead of scoring
+# against an invention. Delete this import if you would rather run the scaffold
+# on the machine that has the subnet installed.
+from assay.stubs import STUBBED, load_module, silence_logging  # noqa: E402,F401
+
 
 def _need(name: str):
     raise NotImplementedError(
@@ -152,8 +177,7 @@ def _as_weights(produced, keys):
 
 
 def _load():
-    @@IMPORT@@
-    return @@RETURN@@
+@@LOAD@@
 
 
 class Adapter(Mechanism):
@@ -168,10 +192,12 @@ MECHANISM = Adapter()
 
 
 def _self_check():
+    stubbed = ", ".join(STUBBED)
     return (
         "this rule takes @@ARITY@@ arguments and @@NMISSING@@ of them (@@TODOS@@) "
         "describe the subnet's own data model, which assay does not invent. This "
         "file is a scaffold: it imports cleanly, and raises at the first _need()."
+        + (f" Missing dependencies replaced by placeholders: {stubbed}." if stubbed else "")
     )
 '''
 
@@ -241,8 +267,7 @@ def scaffold_source(found: Discovery, candidate: Candidate) -> str:
         "@@REASONS@@": "; ".join(candidate.reasons) or "highest heuristic score",
         "@@ARITY@@": str(len(positional)),
         "@@DETAIL@@": detail,
-        "@@IMPORT@@": _import_line(candidate),
-        "@@RETURN@@": _load_return(candidate),
+        "@@LOAD@@": _load_body(candidate),
         "@@NAME@@": repr(candidate.function),
         "@@BODY@@": "\n".join("        " + line for line in body),
         "@@NMISSING@@": str(len(missing)),

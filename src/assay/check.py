@@ -491,147 +491,31 @@ adapter by hand — the interface is ten lines.
 from __future__ import annotations
 
 import sys
-import types
 from pathlib import Path
 
 REPO = Path({repo!r})
 sys.path.insert(0, str(REPO))
 
 from assay import Batch, Mechanism  # noqa: E402
+from assay.stubs import STUBBED, load_module, silence_logging  # noqa: E402
 
 _rule = None
 
 
-class _SilentLogging:
-    \"\"\"Swallow bittensor's logger.
-
-    Real reward functions log every call, and bittensor v11 removed
-    `bt.logging` entirely. A subnet's rule being un-runnable because its logging
-    call is out of date is a compatibility problem, not a mechanism problem.
-    \"\"\"
-
-    def __getattr__(self, _name):
-        return lambda *a, **k: None
-
-
-def _patch_bittensor():
-    try:
-        import bittensor as bt
-        bt.logging = _SilentLogging()
-    except Exception:
-        pass
-
-
-# Every real reward function imports bittensor, and often the subnet's own
-# package tree, which drags in torch and a dozen things this machine does not
-# have. Dying at the first ImportError means the tool has nothing to say about
-# almost every repository in the category — so a *missing* module is replaced
-# with a placeholder that answers any attribute and any call.
-#
-# The placeholder cannot do arithmetic: `stub * 0.5` raises TypeError. That is
-# deliberate. A rule that actually computes with the missing dependency fails
-# the self-check below ("constant regardless of input") instead of producing a
-# confident verdict about a stub. STUBBED lists what was replaced so the report
-# can say so.
-STUBBED = []
-
+# Importing the rule's module needs the subnet's dependencies, which this
+# machine does not have (bittensor, torch, the subnet's own package tree).
+# `assay.stubs` replaces a missing module with a placeholder that answers any
+# attribute — and refuses arithmetic, so a rule that computes with it fails the
+# self-check instead of producing a verdict about a stub.
 STUB_IMPORTS = {stub_imports!r}
-
-
-class _Any:
-    # Placeholder for a name inside a missing module.
-    __slots__ = ("_label",)
-
-    def __init__(self, label):
-        object.__setattr__(self, "_label", label)
-
-    def __getattr__(self, attr):
-        if attr.startswith("__") and attr.endswith("__"):
-            raise AttributeError(attr)
-        return _Any(object.__getattribute__(self, "_label") + "." + attr)
-
-    def __call__(self, *a, **k):
-        return _Any(object.__getattribute__(self, "_label") + "()")
-
-    def __getitem__(self, key):
-        return _Any(object.__getattribute__(self, "_label") + "[]")
-
-    def __iter__(self):
-        return iter(())
-
-    def __bool__(self):
-        return False
-
-
-class _StubModule(types.ModuleType):
-    def __getattr__(self, attr):
-        if attr.startswith("__") and attr.endswith("__"):
-            raise AttributeError(attr)
-        return _Any(self.__name__ + "." + attr)
-
-
-class _StubLoader:
-    def create_module(self, spec):
-        return _StubModule(spec.name)
-
-    def exec_module(self, module):
-        module.__path__ = []
-        module.__all__ = ()
-
-
-class _StubFinder:
-    def __init__(self):
-        self.roots = set()
-
-    def find_spec(self, fullname, path=None, target=None):
-        import importlib.machinery
-
-        if fullname.split(".")[0] not in self.roots:
-            return None
-        return importlib.machinery.ModuleSpec(fullname, _StubLoader())
-
-
-_FINDER = _StubFinder()
-sys.meta_path.append(_FINDER)
-
-
-def _install_stub(root):
-    if root in _FINDER.roots:
-        return
-    _FINDER.roots.add(root)
-    module = _StubModule(root)
-    module.__path__ = []
-    module.__all__ = ()
-    sys.modules[root] = module
-    STUBBED.append(root)
 
 
 def _load():
     global _rule
     if _rule is not None:
         return _rule
-    _patch_bittensor()
-    import importlib.util
-
-    path = REPO / {relpath!r}
-    module = None
-    for _attempt in range(12):
-        spec = importlib.util.spec_from_file_location("_assay_target", path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"cannot load {{path}}")
-        candidate = importlib.util.module_from_spec(spec)
-        try:
-            spec.loader.exec_module(candidate)
-        except ModuleNotFoundError as exc:
-            root = (getattr(exc, "name", "") or "").split(".")[0]
-            if not STUB_IMPORTS or not root or root == "assay":
-                raise
-            _install_stub(root)
-            continue
-        module = candidate
-        break
-    if module is None:
-        raise ImportError("gave up after 12 missing dependencies: " + ", ".join(STUBBED))
+    silence_logging()
+    module = load_module(REPO / {relpath!r}, allow_stubs=STUB_IMPORTS)
 
     owner = {owner!r}
     if owner:
