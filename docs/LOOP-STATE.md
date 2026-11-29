@@ -44,8 +44,9 @@ project is measured against a package whose first command crashes.
 
 1. **What PyPI serves is broken and the repo is not.** 0.4.1 is the newest
    upload; `assay init` there dies with `KeyError: 'uid'`. The fix is committed
-   at 6b33d2e and built into `dist/`, waiting on credentials. This is the single
-   highest-value thing left and it needs the user.
+   and pushed (aa1fc0f, green on 3.10–3.13) and built into `dist/`. The only
+   thing between it and users is a missing trusted-publisher entry on PyPI —
+   cause confirmed from the failed CI logs, not inferred. Needs the user.
 2. **No evidence anyone needs this.** The product thesis — that a subnet owner
    who runs it finds a defect before an attacker does — is untested. Nobody has
    been asked.
@@ -63,11 +64,23 @@ project is measured against a package whose first command crashes.
 
 ## Next up (ordered, replace when done)
 
-1. **BLOCKED ON THE USER: upload 0.6.0 to PyPI.** Trusted Publishing needs a
-   pending publisher registered on PyPI (owner `yu7dan`, repo `assay`, workflow
-   `publish.yml`, environment `pypi`). Either that, or push a `v0.6.0` tag and
-   let `.github/workflows/publish.yml` do it. Until then users install 0.4.1
-   where `assay init` raises `KeyError: 'uid'`.
+1. **BLOCKED ON THE USER: upload 0.6.0 to PyPI.** The cause is now known
+   exactly, from CI, not guessed. `.github/workflows/publish.yml` ran twice
+   (run 46141403363, tag `v0.4.0`) and both failed at the upload step with:
+
+   ```
+   invalid-publisher: valid token, but no corresponding publisher
+   (Publisher with matching claims was not found)
+   ```
+
+   So the PyPI **project exists but has no trusted publisher configured**. The
+   OIDC token GitHub mints is fine — PyPI just has no claim set to match it
+   against. Fix: https://pypi.org/manage/account/publishing/ → add
+   owner `yu7dan`, repository `assay`, workflow `publish.yml`, environment
+   `pypi`. Then push a `v0.6.0` tag; the workflow does the rest. (0.4.0/0.4.1
+   themselves were uploaded by token, before OIDC was wired up.)
+
+   Meanwhile users install 0.4.1 where `assay init` raises `KeyError: 'uid'`.
 2. **Verify the site from a network that is not intercepted.** From this
    machine `assay-bittensor.vercel.app` resolves to 108.160.167.156 (a
    known-poisoned address here) and returns no HTTP response; DoH is blocked
@@ -84,11 +97,21 @@ project is measured against a package whose first command crashes.
 
 ## Needs the user
 
-1. **A PyPI upload path for 0.6.0.** Preferred: add the pending trusted
-   publisher at https://pypi.org/manage/account/publishing/ (owner `yu7dan`,
-   repository `assay`, workflow `publish.yml`, environment `pypi`). Then push a
-   `v0.6.0` tag. Alternative: `./publish.sh <token>`. Artifacts are built and
-   verified in `dist/`.
+1. **One click on PyPI.** Add a trusted publisher at
+   https://pypi.org/manage/account/publishing/ with exactly these values —
+   CI already proved they are the claims being sent:
+
+   | field | value |
+   |---|---|
+   | PyPI project name | `assay-bittensor` |
+   | Owner | `yu7dan` |
+   | Repository | `assay` |
+   | Workflow name | `publish.yml` |
+   | Environment | `pypi` |
+
+   Then I can tag `v0.6.0` and the release goes out by itself. If you would
+   rather not, `./publish.sh <token>` works too — `dist/` is built and
+   verified.
 2. **A yes/no on whether the demo film should ship at all.** It is 8.9 MB, now
    excluded from the sdist, still in the repo. Fine either way — recording it
    here so the decision is not made twice.

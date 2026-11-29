@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — unreleased, waiting on PyPI
+
+> 0.6.0 is tagged in nothing and uploaded nowhere yet: PyPI still serves 0.4.1,
+> where `assay init` crashes. Everything below lands together when the trusted
+> publisher is configured. The `assay init` fix is the reason this release is
+> urgent rather than merely nice.
 
 ### `assay init` crashed, and it was the first command anyone runs
 
@@ -46,8 +51,6 @@ the contract the number was judged against.
 `pyproject.toml` and `assay/__init__.py` each carry the version and nothing
 compared them. `test_version_matches_pyproject` and
 `test_changelog_documents_the_current_version` do now.
-
-## 0.6.0 — 2026-11-29
 
 ### A mechanism that pays one miner passed all seven scenarios
 
