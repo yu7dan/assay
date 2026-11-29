@@ -16,10 +16,10 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.8.0 |
-| Tests | 279 passing |
+| Version | v0.8.2 |
+| Tests | 284 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
-| Docs pages | 7 |
+| Docs pages | 9 |
 <!-- /gen:stats -->
 
 | Runtime deps | none (bittensor is an optional extra) |

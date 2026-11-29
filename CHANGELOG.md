@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.8.2 — 2026-11-30
+
+### The first table anyone sees was cutting the contract in half
+
+`assay run` on the scaffolded mechanism, on SN34, on anything with a sybil row:
+
+```
+  FAIL  sybil_farm       per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct pa...   0.577
+```
+
+The criterion column has a ceiling so the number stays on screen. The ceiling was
+enforced with an ellipsis, and 0.7.9's sybil contract had grown to 92 characters
+— so the table cut off exactly the clause that says a PASS requires **both**
+identical *and* distinct payloads. A reader grading the run from the table alone
+was grading it against half its contract. Long criteria now wrap onto
+continuation lines under the criterion column, balanced across as few lines as
+fit, and are never truncated. Two tests pin it: every shipped criterion appears
+in full, and a criterion over the ceiling keeps its number in its own column.
+
+### And the value column was never quite a column
+
+`INVALID` is three characters wider than `PASS`, and the status badge was padded
+*after* being painted — so an INVALID row pushed its number three columns right
+of every other row, while the header sat above the INVALID rows only. The one
+status that means "measured, and you must not trust it" was the one that would
+not line up with its threshold. The badge is now padded before painting, so
+colour codes and status width both stop moving the number; a test renders all
+four statuses and a coloured/plain pair.
+
+Found by walking the on-ramp as a stranger (`assay init` → `assay run`) rather
+than by reading the code, which is the third defect this project has found that
+way.
+
+284 tests.
+
 ## 0.8.1 — 2026-11-30
 
 ### The PyPI page has been showing four broken images

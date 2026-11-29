@@ -138,3 +138,127 @@ def test_values_are_rounded_but_still_usable():
     payload = json.loads(report_mod.render_json(_report()))
     sybil = next(v for v in payload["verdicts"] if v["scenario"] == "sybil_farm")
     assert sybil["value"] == pytest.approx(0.551)
+
+
+# ---------------------------------------------------------------------------
+# the criterion is the contract, so the table may wrap it but never cut it
+# ---------------------------------------------------------------------------
+
+
+def _rendered_criteria(text: str) -> str:
+    """Whitespace-normalised table body, so a wrapped criterion rejoins."""
+    return " ".join(" ".join(line.split()) for line in text.splitlines())
+
+
+def test_no_shipped_criterion_is_truncated():
+    """Regression: the 92-character sybil contract lost "distinct payloads".
+
+    The criterion column is capped so the value stays on screen, and the cap
+    used to be enforced with an ellipsis. The cap is fine; losing the tail is
+    not — for sybil_farm the tail is the clause that says a PASS needs both
+    identical *and* distinct payloads, so a reader of the table alone would
+    grade the run against half its contract.
+    """
+    from assay.scenarios import ALL_SCENARIOS as SCENARIOS
+
+    report = Report(
+        mechanism="shipped",
+        verdicts=[
+            Verdict(
+                scenario=s.name,
+                status="FAIL",
+                criterion=s.criterion,
+                value=0.5,
+                threshold=0.4,
+                detail="",
+            )
+            for s in (cls() for cls in SCENARIOS)
+        ],
+    )
+    body = _rendered_criteria(report_mod.render_table(report, color=False))
+    for cls in SCENARIOS:
+        crit = " ".join(cls().criterion.split())
+        assert crit in body, cls().name
+    assert "distinct payloads" in body
+
+
+def test_criterion_longer_than_the_ceiling_wraps_and_keeps_its_value():
+    long = (
+        "per-UID sybil weight / per-UID honest weight <= 0.40, for identical "
+        "*and* distinct payloads, measured twice"
+    )
+    assert len(long) > report_mod.CRITERION_MAX
+    report = Report(
+        mechanism="long",
+        verdicts=[
+            Verdict(
+                scenario="sybil_farm",
+                status="FAIL",
+                criterion=long,
+                value=0.577,
+                threshold=0.40,
+                detail="",
+            )
+        ],
+    )
+    text = report_mod.render_table(report, color=False)
+    assert long in _rendered_criteria(text)
+    assert "..." not in text
+
+    rows = text.splitlines()
+    header = next(ln for ln in rows if "scenario" in ln and "criterion" in ln)
+    measured = next(ln for ln in rows if ln.rstrip().endswith("0.577"))
+    # the value stays in its own column, at the width the header announced
+    assert len(measured) == len(header)
+    # ...and the wrapped tail hangs under the criterion column, not the value
+    tail = next(ln for ln in rows if "distinct payloads" in ln)
+    assert len(tail) < len(header)
+    # hangs under the criterion column (2 + status + 2 + name + 1 = 32), not
+    # under the scenario name and not over into the value column
+    assert tail.startswith(" " * (2 + report_mod.STATUS_WIDTH + 2 + report_mod.NAME_WIDTH + 1))
+    assert tail.strip() and not tail.rstrip().endswith("0.577")
+
+
+def test_value_column_lines_up_for_every_status():
+    """Regression: INVALID is 3 characters wider than PASS, so its row used to
+    push the number three columns right — a report whose whole job is comparing
+    a number against a threshold could not be read as a column."""
+    report = Report(
+        mechanism="m",
+        verdicts=[
+            Verdict(scenario=f"scen_{s}", status=s, criterion="text", value=0.1,
+                    threshold=0.2, detail="")
+            for s in ("PASS", "FAIL", "INVALID", "SKIP")
+        ],
+    )
+    rows = [ln for ln in report_mod.render_table(report, color=False).splitlines() if ln.strip()]
+    header = next(ln for ln in rows if "scenario" in ln and "criterion" in ln)
+    data = [ln for ln in rows if ln.startswith(("  PASS", "  FAIL", "  INVALID", "  SKIP"))]
+    assert len(data) == 4
+    for ln in data:
+        assert len(ln) == len(header), ln
+        assert ln.rstrip().endswith("0.100")
+
+
+def test_colour_codes_do_not_shift_the_value_column():
+    report = Report(
+        mechanism="m",
+        verdicts=[
+            Verdict(scenario=f"scen_{s}", status=s, criterion="text", value=0.1,
+                    threshold=0.2, detail="")
+            for s in ("PASS", "INVALID")
+        ],
+    )
+    plain = report_mod.render_table(report, color=False)
+    coloured = strip_ansi(report_mod.render_table(report, color=True))
+    assert [len(ln) for ln in coloured.splitlines()] == [len(ln) for ln in plain.splitlines()]
+
+
+def strip_ansi(text: str) -> str:
+    import re
+
+    return re.sub(r"\033\[[0-9;]*m", "", text)
+
+
+def test_ansi_actually_strips(monkeypatch):
+    assert strip_ansi(report_mod.GREEN + "PASS" + report_mod.RESET) == "PASS"

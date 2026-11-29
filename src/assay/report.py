@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import textwrap
 from typing import Iterable
 
 from .types import Report, Verdict
@@ -22,6 +23,12 @@ NAME_WIDTH = 20
 #: clause ("effective suppliers >= 3.5") that the 0.6.0 fix introduced. So the
 #: column is sized to the content instead of to a guess, with a ceiling so a
 #: pathological criterion cannot push the number off the screen.
+#:
+#: The ceiling does *not* license truncation — the sybil criterion grew to 92
+#: characters with "...for identical *and* distinct payloads", and the old
+#: ellipsis cut off precisely the half that says a PASS needs both, which is the
+#: whole point of that scenario. Anything longer than the ceiling now wraps onto
+#: continuation lines aligned under the criterion column.
 CRITERION_MIN = 46
 CRITERION_MAX = 88
 
@@ -46,6 +53,26 @@ def _criterion_width(report: Report) -> int:
     return max(CRITERION_MIN, min(CRITERION_MAX, longest))
 
 
+def _wrap_criterion(crit: str, width: int) -> list[str]:
+    """Split a criterion over as few lines as fit, balanced.
+
+    Greedy wrapping at the ceiling wasted a line on one trailing word: the 92
+    character sybil contract broke as "...for identical *and* distinct" /
+    "payloads". Since the criterion is prose, the fewest lines that fit with the
+    characters spread evenly reads better and still never exceeds the column.
+    """
+    if len(crit) <= width:
+        return [crit]
+    import math
+
+    lines = math.ceil(len(crit) / width)
+    while True:
+        segments = textwrap.wrap(crit, math.ceil(len(crit) / lines))
+        if len(segments) <= lines:
+            return segments
+        lines += 1
+
+
 def render_table(report: Report, *, color: bool = True) -> str:
     p = Palette(color)
     lines: list[str] = []
@@ -66,26 +93,34 @@ def render_table(report: Report, *, color: bool = True) -> str:
     for v in report.verdicts:
         status = v.status
         if status == "PASS":
-            badge = p.paint("PASS", GREEN)
+            label, colour = "PASS", GREEN
         elif status == "FAIL":
-            badge = p.paint("FAIL", RED)
+            label, colour = "FAIL", RED
         elif status == "INVALID":
             # Not a skip: something was measured and it cannot be trusted. Shown
             # in amber so it is neither mistaken for a pass nor for a failure.
-            badge = p.paint("INVALID", AMBER)
+            label, colour = "INVALID", AMBER
         else:
-            badge = p.paint("SKIP", DIM)
+            label, colour = "SKIP", DIM
+        # Pad to the column *before* painting: colour codes count as characters
+        # in a format spec, and "INVALID" is three wider than "PASS". Without
+        # this the value column drifts three places on every INVALID row — the
+        # one status a reader most needs to line up against its threshold.
+        badge = p.paint(f"{label:<{STATUS_WIDTH}}", colour)
         name = v.scenario[:NAME_WIDTH]
-        crit = v.criterion
-        if len(crit) > crit_width:
-            crit = crit[: crit_width - 3] + "..."
         # SKIP rows still show their number: informational scenarios exist to be
         # read, and a blank cell throws away the measurement
         if v.value == float("inf"):
             value = "inf"
         else:
             value = f"{v.value:.3f}"
-        lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {crit:<{crit_width}} {value:>8}")
+        # Wrap, never truncate: a criterion is the contract, so its tail is
+        # load-bearing ("for identical *and* distinct payloads"). Continuation
+        # lines sit under the criterion column and carry no value of their own.
+        segments = _wrap_criterion(v.criterion, crit_width) or [""]
+        lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {segments[0]:<{crit_width}} {value:>8}")
+        for seg in segments[1:]:
+            lines.append(f"  {'':<{STATUS_WIDTH}}  {'':<{NAME_WIDTH}} {seg}")
 
     lines.append(rule)
 
