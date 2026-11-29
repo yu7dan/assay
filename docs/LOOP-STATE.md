@@ -5,21 +5,19 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-30 (iteration 14 — 0.7.9 published, then 0.8.0: `assay
-check` takes a file). 0.7.9 went out through the trusted publisher (run
-46303064785, 200 OK) and was verified from PyPI in a clean 3.13 venv. While
-verifying it I typed the command anyone would type — `assay check
-sn34_generator_pay.py` — and got `is not a directory`. `check` now accepts one
-`.py` file anywhere it takes a repository, scanned exactly like a directory
-holding only that file. Two places silently assumed a directory: the scaffold
-rendered `REPO = Path(<file>)` (a file on sys.path, so `_find_def` could not
-re-read the rule and the refusal said "takes 0 arguments" about a rule with
-five) and the native check joined the root to a path already relative to the
-file's parent; both go through `Discovery.paths_root` now. Filling that scaffold
-also surfaced `TypeError: a bytes-like object is required, not 'str'` — payloads
-are bytes — so the scaffold ships `_payload_text()`. 279 tests, committed
-199e996, **0.8.0 published and verified from PyPI** (install → `--version` →
-`check <file>` → 7 verdicts → scaffold beside the named file).
+Last updated: 2026-11-30 (iteration 15 — `docs/STATUS.md` is generated
+now). The shipped status page was advertising **v0.4 / 129 tests / 89 tests /
+"publish to PyPI: blocked on a human"** while PyPI served 0.8.0 with 279 tests.
+Every number in it was typed by hand, so `tools/gen_status.py` derives them
+instead: version from `__init__.py`, test count from `pytest --collect-only`
+(269 `def test_*` vs 279 collected — parametrisation), commands from
+`cli.py`'s `add_parser` calls, docs page count from the directory, and the
+three-tier table by *running* the three reference mechanisms and reading
+`--format json` back. `make status` rewrites, `make status-check` exits 1 on
+drift; PUBLISHING.md now requires it before a release. Verified: `--check` is
+clean after a rewrite, the table came back hardening 0 of 7 / quality_only 5 of
+7, and its old hand-typed sybil 0.067 was in fact 0.113. 279 tests, committed
+4aa1e44. **Not published** (docs + tools only, no package change).
 
 Iteration 11 (2026-11-29 23:35, commit 033639b, shipped but not logged): 0.7.8
 made the scaffold's import lazy and routed it through `assay.stubs`, and moved
@@ -63,7 +61,7 @@ observation history.
 |---|---|
 | tests | 279 passing |
 | commands | 12 |
-| docs pages | 20 |
+| docs pages | 20 (7 in `assay/docs/`) |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
@@ -133,9 +131,9 @@ nobody has done so.
    `macrocosm-os/apex` (SN1) and `taoshidev/vanta-network` (SN8) both fetch.
    Worth doing one that *groups by coldkey somewhere*, since that is now the
    thing the library rewards.
-4. **`docs/STATUS.md` is stale at v0.4 / 129 tests** (actual: 0.8.0 / 279). It is
-   a shipped page, so it currently advertises an abandoned project. Regenerate
-   its numbers from the tree or fold it into the README.
+4. ~~`docs/STATUS.md` is stale~~ — done in 15, and now generated. Watch for the
+   same failure in `README.md` and the site: any hand-typed number is a future
+   lie. `make status-check` covers STATUS.md only.
 5. **Look at the site on a phone.** Never checked at 390px; the sybil page grew a
    paragraph today.
 6. Verify a clean-machine install including the `[chain]` extra.
@@ -165,6 +163,15 @@ before concluding a file does not exist. `git clone` still times out entirely.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 15 — the status page stops being able to lie
+`docs/STATUS.md` was a shipped page claiming v0.4, 129 tests, a nine-command CLI
+and "PyPI blocked on a human" — two releases and 150 tests behind. Hand-typed
+numbers rot silently, so `tools/gen_status.py` derives them (version, pytest
+collection count, parser command list, docs pages) and rebuilds the three-tier
+table by running the mechanisms. It immediately disagreed with the page: hardened
+sybil was 0.113, not the 0.067 written there. `make status` / `status-check`;
+PUBLISHING.md gates releases on it. 279 tests, 4aa1e44.
 
 ### 14 — `check` takes the file you were going to name anyway (0.8.0)
 0.7.9 published and verified from PyPI. Verifying it, `assay check
