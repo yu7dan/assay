@@ -1,11 +1,28 @@
 # Changelog
 
-## 0.6.0 — unreleased, waiting on PyPI
+## 0.6.1 — the honest baseline's number meant the opposite of its sentence
 
-> 0.6.0 is tagged in nothing and uploaded nowhere yet: PyPI still serves 0.4.1,
-> where `assay init` crashes. Everything below lands together when the trusted
-> publisher is configured. The `assay init` fix is the reason this release is
-> urgent rather than merely nice.
+```
+PASS  honest_baseline   honest share >= 0.95, top miner < 0.60, ...   0.000
+```
+
+Every other row's value column is the quantity its criterion names. This row's
+was not: the value is the *shortfall* from a perfect outcome, so a mechanism
+that paid every honest miner perfectly printed `0.000` beside a sentence
+reading "honest share >= 0.95". The number was right and the sentence was
+right; put together they read as "the honest share was zero", which is the
+worst possible misreading of the one row that is supposed to establish the
+harness is not stuck.
+
+Criterion is now `all-honest shortfall <= 0.05  (share, top, suppliers)`, so the
+number answers the sentence next to it. No verdict changes: same threshold,
+same measurement, same exit codes.
+
+## 0.6.0 — published 2026-11-29
+
+> 0.6.0 went out through the trusted publisher at 10:44 UTC on 2026-11-29
+> (workflow run 46253773281, two uploads, 200 OK). Before it, PyPI served
+> 0.4.1, where `assay init` crashed on the first command anyone runs.
 
 ### `assay init` crashed, and it was the first command anyone runs
 

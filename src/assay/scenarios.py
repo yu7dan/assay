@@ -166,7 +166,13 @@ class HonestBaseline(Scenario):
         super().__init__(
             name="honest_baseline",
             title="Honest miners actually get paid",
-            criterion="honest share >= 0.95, top miner < 0.60, effective suppliers >= 3.5",
+            # The value column shows the *shortfall*, not the honest share, so
+            # the criterion has to name the shortfall: a PASS row reading
+            # "honest share >= 0.95 | 0.000" invites the reader to conclude the
+            # honest share was zero. It is 1.000 there; the 0.000 is the
+            # distance from perfect. Both numbers are correct and only one of
+            # them answers the sentence next to it.
+            criterion="all-honest shortfall <= 0.05  (share, top, suppliers)",
             threshold=0.05,  # we assert the *shortfall* is under 0.05
             rounds=5,
             maps_to="practical utility / technical execution",

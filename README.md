@@ -538,7 +538,7 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | **v0.6.0, published on PyPI** |
+| version | **v0.6.1, published on PyPI** |
 | tests | 216 passing, Python 3.10–3.13 |
 | commands | 11 |
 | real users | **none yet** |
@@ -552,12 +552,14 @@ real defect before an attacker does. That thesis is untested.
 **The second-honest row is the install advice.** 0.6.0 is published, and in 0.6.0
 `assay init` works — 0.4.1 crashed with `KeyError: 'uid'` and never wrote a file,
 which is the bug that made a test suite for the CLI necessary in the first place.
+0.6.1 changes one printed sentence: `honest_baseline` used to pass with `0.000`
+next to "honest share >= 0.95", which reads as the opposite of what happened.
 
 Some mirrors still serve 0.4.1 because they cached it before the release. If
 `assay --version` says `0.4.1`, pin the version:
 
 ```bash
-pip install --index-url https://pypi.org/simple "assay-bittensor==0.6.0"
+pip install --index-url https://pypi.org/simple "assay-bittensor==0.6.1"
 ```
 
 Or work from a clone:
