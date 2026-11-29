@@ -73,8 +73,8 @@ nobody has done so.
 ## Next up (ordered, replace when done)
 
 1. **Fix `assay check`'s ranking — it picks formatters and normalisers over the
-   actual rule.** Measured on two cloned repositories (both in `/tmp/disc-probe`
-   if it still exists, cheap to re-clone):
+   actual rule.** Measured on two shallow clones (deleted afterwards; re-clone
+   with `git clone --depth 1 https://github.com/<org>/<repo>`):
    `desearch-ai/subnet-22` → top pick `neurons/validators/scoring.py:380
    format_score()`, a `-> str` formatter that takes a float; the real rule is
    `neurons/validators/weights.py:23 weights_from_shares()` at rank 4.
