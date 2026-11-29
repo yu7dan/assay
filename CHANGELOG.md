@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.1 — 2026-11-30
+
+### The PyPI page has been showing four broken images
+
+Every image in the README — the logo and all three terminal captures — was
+referenced as a relative path (`assets/logo/assay-mark-256.png`). GitHub
+rewrites those against the repository, so they render there. **PyPI serves the
+description verbatim and does not rewrite anything**, so on
+pypi.org/project/assay-bittensor/ every one of them has been a broken image
+since the first release.
+
+All four now use absolute `raw.githubusercontent.com` URLs, which render on both
+surfaces. Verified: four 200s with correct content types.
+
+The bug was found while chasing a different report — a logo that appeared stale
+in the GitHub repository, which turned out to be the raw CDN's edge cache. The
+reported symptom was not this bug, but this bug was real and had been shipping
+for seven releases.
+
 ## 0.8.0 — 2026-11-30
 
 ### `assay check` accepts the file you were going to name anyway
