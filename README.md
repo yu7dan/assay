@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/assay-mark-dark-256.png">
-  <img src="assets/logo/assay-mark-256.png" alt="assay" width="180">
-</picture>
+<img src="assets/logo/assay-mark-256.png" alt="assay" width="150">
 
 # assay
 
