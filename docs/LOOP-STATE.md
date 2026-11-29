@@ -5,7 +5,7 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 0 — bootstrap)
+Last updated: 2026-11-29 (iteration 1 — real subnet adapters)
 
 ---
 
@@ -49,12 +49,14 @@ observation history.
 
 ## Next up (ordered, replace when done)
 
-1. Get history to 3+ points and produce the first real trend report.
-2. Verify the whole install path from a clean machine, including the chain extra,
-   and write down what actually breaks.
-3. Look at the site on a phone. It has never been checked at 390px.
-4. Decide whether `action.yml` can be published to the GitHub Marketplace.
-5. Find and fix one real usability defect by using the tool as a stranger would.
+1. **Add 3 more real subnet adapters.** Two is a demo; five is a category. Good
+   candidates: macrocosm-os/data-universe (data desirability), taoshidev/time-series
+   (prediction scoring), and a subnet with a custom quality model.
+2. Publish the real-subnet results to the docs site — currently they only exist in
+   the repo README, which most judges will not scroll to.
+3. Get history to 3+ points and produce the first real trend report.
+4. Look at the site on a phone. Never checked at 390px.
+5. Verify a clean-machine install including the chain extra.
 
 ## Needs the user
 
@@ -63,6 +65,10 @@ Nothing blocking right now. Will be added here when something is.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 1 — real subnet adapters
+Added `examples/real/` with two scoring rules reproduced from published subnet
+code. Official template fails 3/7, ranked harmonic 4/7. Committed b00ecd0.
 
 ### 0 — bootstrap
 Created this file and the cron loop. Recorded history for 30 subnets (now 2
