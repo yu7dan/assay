@@ -5,15 +5,14 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-30 (iteration 12 — a fourth real subnet adapter, SN34
-BitMind, and a false positive caught before it shipped. Modelling
-`pass_rate × (min(v,10)+log2(v-9)) × sqrt(model_price/0.03)` without the
-`media_ids_to_mark` line produced weight_copying 1.000 and stale_replay 1.00 —
-two FAILs that belonged to the adapter, not the subnet. With paid-digest dedupe
-all 7 held, which is where the real finding is: `sybil_farm` sends eight
-*identical* payloads, so content dedupe answers it for free and 0.020 says
-nothing about sybil resistance. 269 tests; `examples/real` now reports "Already
-4 assay mechanisms".
+Last updated: 2026-11-30 (iteration 13 — 0.7.9, the sybil verdict stops being
+free). `sybil_farm` sent eight identical payloads, so content dedupe passed it and
+that pass was reported as sybil resistance: SN34 0.020, SN22 0.000. Half the farm
+now sends its own cheap work, so the only remaining signal is identity, and
+`Batch.coldkeys` (hotkey -> coldkey, public on chain) is now part of the
+mechanism ABI. SN34 0.545 FAIL, SN22 0.422 FAIL, ranked harmonic 0.209 PASS,
+hardened 0.113 PASS after gaining an operator cap. 274 tests, committed 8f7e294
+(site 3e06c72). Not published yet — 0.7.9 is in the tree only.
 
 Iteration 11 (2026-11-29 23:35, commit 033639b, shipped but not logged): 0.7.8
 made the scaffold's import lazy and routed it through `assay.stubs`, and moved
@@ -45,7 +44,7 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.7.8** (latest: scaffold import made lazy and
+- PyPI: `assay-bittensor` **0.7.8** (0.7.9 committed) (latest: scaffold import made lazy and
   routed through `assay.stubs`; 0.7.1–0.7.7 shipped earlier today)
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
@@ -55,13 +54,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 269 passing |
+| tests | 274 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.8, verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
+| **PyPI** | **0.7.8 (0.7.9 is in the tree, not published), verified from PyPI in a clean 3.13 venv (install → `--version` → `check` on a 5-arg rule → scaffold → fill → `assay run`, 7 verdicts). CI green on 3.10–3.13 (run 46277904719). 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -87,11 +86,12 @@ nobody has done so.
    holds the official template pattern, harmonic rank decay, SN22 (DEsearch,
    6 of 7) and SN34 (BitMind, 7 of 7). Three named is a habit; five is a
    category.
-   **New from iteration 12: the harness has a blind spot these adapters found.**
-   `sybil_farm` sends eight *identical* payloads, so any mechanism that dedupes
-   content passes it for free — SN34's 0.020 is dedupe, not sybil resistance. A
-   farm submitting eight *different* cheap generations is the case that matters
-   and nothing tests it.
+   **Iteration 13 closed this.** `sybil_farm` now runs four clones *and* four
+   independently-working hotkeys under one coldkey; the verdict is the worse of
+   the two. What it revealed: three of four real adapters were passing this
+   check on dedupe alone. SN34 0.020 -> 0.545, SN22 0.000 -> 0.422, both now
+   failing for the right reason. The lesson generalises — a PASS is only worth
+   what the scenario can distinguish.
 5. **`assay check` has still never produced a verdict on a *named* real subnet.**
    The shape wall is now *handled* rather than hit: SN60x's
    `get_rewards(label, responses, uids, axons, trackers)` and ORO's
@@ -112,26 +112,23 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Add `sybil_distinct`: a farm whose hotkeys submit *different* payloads.**
-   Iteration 12 found the current `sybil_farm` cannot distinguish "the mechanism
-   resists sybils" from "the mechanism dedupes identical bytes" — SN34 passed at
-   0.020 with no sybil resistance at all. `population.sybil()` needs a
-   `distinct=True` option (fresh payload per hotkey, same mediocre quality) and a
-   scenario that measures it; keep `sybil_farm` as-is and report both, since
-   "clone caught" and "farm resisted" are different facts. This is the highest
-   value item because it makes a *pass* mean something again.
+1. **Publish 0.7.9.** Committed, tree-verified, not on PyPI. Tag + trusted
+   publisher path is known good (0.7.7, 0.7.8 both went out that way). Do this
+   before anything else: the sybil fix is the whole point of the release and it
+   is currently invisible to anyone who pip-installs.
 2. **Fill one real scaffold.** Still the missing last mile: nobody has filled a
    scaffold for a named subnet on a machine that has that subnet's data and
    reported the verdict. 10 minutes of data entry, not a feature gap.
-3. **Add 2 more real subnet adapters** (`examples/real/`) — five is a category.
-   Natix SN60x `get_rewards` is the natural fifth: `0.5*MCC_100 + 0.5*accuracy_10`
-   × `compute_penalty`, raised to `REWARD_CURVE_EXPONENT`. Its public repo has
-   not been found on GitHub (searched `subnet-60`, `natix`), so pick a subnet
-   whose code is actually fetchable — `macrocosm-os/apex` (SN1) and
-   `taoshidev/vanta-network` (SN8) both resolve and were fetched successfully.
-4. **Look at the site on a phone.** Never checked at 390px.
-5. Verify a clean-machine install including the `[chain]` extra.
-6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+3. **Add a fifth real adapter** (`examples/real/`) — five is a category.
+   `macrocosm-os/apex` (SN1) and `taoshidev/vanta-network` (SN8) both fetch.
+   Worth doing one that *groups by coldkey somewhere*, since that is now the
+   thing the library rewards.
+4. **`docs/STATUS.md` is stale at v0.4 / 129 tests.** It is a shipped page. Either
+   regenerate its numbers from the current tree or fold it into the README.
+5. **Look at the site on a phone.** Never checked at 390px; the sybil page grew a
+   paragraph today.
+6. Verify a clean-machine install including the `[chain]` extra.
+7. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
    root plus ticking the listing; check whether that needs the user).
 
 **Network notes for the next iteration** (learned the hard way): `api.github.com`
@@ -157,6 +154,16 @@ before concluding a file does not exist. `git clone` still times out entirely.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 13 — a sybil PASS now means sybil resistance (0.7.9)
+`sybil_farm`'s eight payloads were identical, so dedupe answered it for free and
+SN34 0.020 / SN22 0.000 were reported as resistance. Half the farm now submits
+its own cheap work; verdict = worse of the two elasticities, both printed.
+`Batch.coldkeys` + `by_coldkey()` expose the metagraph map, `hardened.py` gained
+an operator cap (pay a coldkey the *mean* of its hotkeys, not the sum: 0.113
+PASS), `examples/per_coldkey.py` is the minimal pattern (0.072). Re-measured
+SN34 0.545, SN22 0.422, template 0.590, ranked 0.209. 274 tests; committed, not
+published.
 
 ### 12 — SN34, and a false positive caught before it shipped
 Added `examples/real/sn34_generator_pay.py` from `BitMind-AI/bitmind-subnet`
