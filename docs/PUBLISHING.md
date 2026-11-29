@@ -1,11 +1,20 @@
 # Publishing to PyPI
 
-**Status: live at https://pypi.org/project/assay-bittensor/ (v0.4.1).**
+**Status: live at https://pypi.org/project/assay-bittensor/ (0.8.0, trusted
+publisher). Each release is re-installed from PyPI into a clean venv before it
+counts as shipped.**
 
 
 Two paths. Either works; the first needs no secret anywhere, the second was the
 one actually used for the first release and is simpler if you already have a
 token.
+
+## Before every release
+
+`make status` rewrites `docs/STATUS.md` from the tree — version, test count,
+command list, and the three-tier table re-run from the reference mechanisms.
+`make status-check` exits non-zero if the page no longer matches, and is what
+catches a page claiming a version that shipped two releases ago.
 
 ## Token hygiene after the first upload
 

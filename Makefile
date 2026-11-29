@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -72,6 +72,14 @@ video-captures:
 	. .venv/bin/activate && assay rate --top 8 --no-color > /tmp/vid/rate.txt 2>&1
 	. .venv/bin/activate && assay consensus examples/winner_take_all.py --no-color > /tmp/vid/consensus.txt 2>&1 || true
 	@echo "captured 5 files into /tmp/vid"
+
+# docs/STATUS.md is generated: version, test count, commands and the three-tier
+# table all come from the tree and from real runs. Run this before any release.
+status:
+	. .venv/bin/activate && python tools/gen_status.py
+
+status-check:
+	. .venv/bin/activate && python tools/gen_status.py --check
 
 # regenerate the README images from real output
 assets:
