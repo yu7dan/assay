@@ -538,8 +538,8 @@ A harness that overstates its coverage is worse than none, so:
 
 | | |
 |---|---|
-| version | v0.6.0, published on PyPI |
-| tests | 190 passing, Python 3.10–3.13 |
+| version | v0.6.0 in this repo; **PyPI still serves v0.4.1** — see below |
+| tests | 216 passing, Python 3.10–3.13 |
 | commands | 11 |
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
@@ -548,6 +548,16 @@ A harness that overstates its coverage is worse than none, so:
 That last row is the honest one. Everything here is a simulation around a
 verified core; the product thesis is that a subnet owner who runs it will find a
 real defect before an attacker does. That thesis is untested.
+
+**The version table is the second-honest row.** `pip install assay-bittensor`
+today installs 0.4.1, and in 0.4.1 `assay init` crashes with
+`KeyError: 'uid'` — the scaffold never writes a file. It is fixed here, but the
+fix is unpublished while the PyPI trusted publisher is unconfigured. Until then
+start from a clone:
+
+```bash
+git clone https://github.com/yu7dan/assay && cd assay && uv venv && uv pip install -e .
+```
 
 ## Roadmap
 
