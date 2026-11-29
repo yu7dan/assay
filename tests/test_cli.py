@@ -295,3 +295,52 @@ def test_sdist_excludes_bulk_assets() -> None:
     joined = "\n".join(exclude)
     assert "docs/video" in joined, "the demo film must not ship in the sdist"
     assert "__pycache__" in joined
+
+
+# ---------------------------------------------------------------------------
+# check — the one command whose output is a refusal, and refusals crash too
+# ---------------------------------------------------------------------------
+
+
+def test_check_survives_a_stubbed_import(tmp_path: Path) -> None:
+    """`check` crashed on a 0.7.2 install the moment a repo imported bittensor.
+
+    The stub footer called a helper that only exists inside one render function,
+    so on a machine without bittensor — every machine that is not running a
+    validator — `assay check <repo>` raised AttributeError after it had already
+    found the rule. Nothing caught it because every test ran here, where
+    bittensor is installed and therefore nothing was ever stubbed.
+    """
+    repo = tmp_path / "repo" / "validator"
+    repo.mkdir(parents=True)
+    (repo / "weights.py").write_text(
+        "import not_a_real_module_xyz as nope\n"
+        "\n"
+        "def compute_weights(scores: dict[str, float]) -> dict[str, float]:\n"
+        "    nope.log.info('scoring')\n"
+        "    total = sum(scores.values()) or 1.0\n"
+        "    return {uid: value / total for uid, value in scores.items()}\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(tmp_path / "repo"), "--no-color")
+    assert "Traceback" not in proc.stderr
+    assert "stubbed" in proc.stderr
+    assert "not_a_real_module_xyz" in proc.stderr
+    # a verdict table, not a crash: 0 = all held, 1 = something broke
+    assert proc.returncode in (0, 1)
+
+
+def test_check_strict_imports_refuses(tmp_path: Path) -> None:
+    repo = tmp_path / "repo" / "validator"
+    repo.mkdir(parents=True)
+    (repo / "weights.py").write_text(
+        "import not_a_real_module_xyz as nope\n"
+        "\n"
+        "def compute_weights(scores: dict[str, float]) -> dict[str, float]:\n"
+        "    return scores\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(tmp_path / "repo"), "--strict-imports", "--no-color")
+    assert "Traceback" not in proc.stderr
+    assert "could not import" in proc.stderr
+    assert proc.returncode == 3

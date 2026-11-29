@@ -587,14 +587,23 @@ def cmd_check(args: argparse.Namespace) -> int:
         if args.format == "json":
             warnings.append(note)
         else:
+
+            def _c(text: str, code: str) -> str:
+                return text if args.no_color else f"{code}{text}{report_mod.RESET}"
+
             print(
-                f"\n  {check_mod.paint('stubbed', check_mod.YELLOW)} "
-                f"{', '.join(stubbed)}\n"
-                f"  {check_mod.DIM}This machine does not have those modules, so "
-                f"they were replaced with\n  placeholders that answer any call but "
-                f"cannot compute. A rule that\n  needs them fails above rather than "
-                f"scoring a placeholder. "
-                f"--strict-imports refuses instead.{check_mod.RESET}",
+                "\n  "
+                + _c("stubbed", report_mod.AMBER)
+                + " "
+                + ", ".join(stubbed)
+                + "\n  "
+                + _c(
+                    "This machine does not have those modules, so they were "
+                    "replaced with\n  placeholders that answer any call but cannot "
+                    "compute. A rule that needs\n  them fails above rather than "
+                    "scoring a placeholder. --strict-imports\n  refuses instead.",
+                    report_mod.DIM,
+                ),
                 file=sys.stderr,
             )
 

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7.3 — 2026-11-29
+
+### `check` crashed exactly where the new stubbing was supposed to help
+
+Installed 0.7.2 from PyPI into a clean 3.12 venv, pointed it at a repository
+whose scoring module imports `bittensor`, and got:
+
+    AttributeError: module 'assay.check' has no attribute 'paint'
+
+0.7.1 and 0.7.2 walk past a missing dependency by substituting a placeholder
+module, and then print a footer naming what was substituted. That footer called
+`check_mod.paint`, a helper that only exists *inside* one render function. On any
+machine without `bittensor` — i.e. anyone who is not running a validator — the
+scan found the rule, imported it, and then crashed while apologising.
+
+Nothing caught it because every test on this machine runs where `bittensor` is
+installed, so nothing was ever stubbed and the branch was never executed. The
+footer now uses the report module's palette, and two CLI subprocess tests take
+the stranger's path: `assay check` on a repo importing a module that does not
+exist must print a verdict (and name the stub), and `--strict-imports` must
+refuse with exit 3 rather than substitute.
+
 ## 0.7.2 — 2026-11-29
 
 ### The generated adapter only knew one way to call a rule
