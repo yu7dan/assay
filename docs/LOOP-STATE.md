@@ -5,7 +5,7 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 1 — real subnet adapters)
+Last updated: 2026-11-29 (iteration 2 — `assay init` was broken in every release)
 
 ---
 
@@ -25,46 +25,93 @@ observation history.
 
 | | |
 |---|---|
-| tests | 190 passing |
+| tests | 216 passing (was 190 — 26 are CLI tests that did not exist) |
 | commands | 11 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
-| history observations | 30 subnets × 2 points (as of iteration 0) |
+| history observations | 30 subnets × 1 point, 1 subnet × 2 |
+| sdist | 120 KB (was 8.9 MB) |
+| **PyPI** | **0.4.1 — two releases behind the repo's 0.6.0** |
 | real users | **zero** |
 | revenue | none |
 
+**The release is the gap that matters now.** `assay init` is broken in the
+only two versions anyone can `pip install` (0.4.0, 0.4.1). The repo has 0.6.0
+with the fix, built and verified, but not uploaded. Everything else in this
+project is measured against a package whose first command crashes.
+
 ## Known weaknesses, stated plainly
 
-1. **No evidence anyone needs this.** The product thesis — that a subnet owner
+1. **What PyPI serves is broken and the repo is not.** 0.4.1 is the newest
+   upload; `assay init` there dies with `KeyError: 'uid'`. The fix is committed
+   at 6b33d2e and built into `dist/`, waiting on credentials. This is the single
+   highest-value thing left and it needs the user.
+2. **No evidence anyone needs this.** The product thesis — that a subnet owner
    who runs it finds a defect before an attacker does — is untested. Nobody has
    been asked.
-2. **History is 2 points deep.** `assay history` needs 3 to report a trend. It
-   has never produced a real trend.
-3. **The live path needs `bittensor` installed**, which is a heavy dependency
+3. **History is 1-2 points deep.** `assay history --record` skips observations
+   inside 30 minutes, so a real trend needs days of wall-clock time, not effort.
+   Not fixable in an iteration; needs the loop to keep running.
+4. **The live path needs `bittensor` installed**, which is a heavy dependency
    with proxy requirements that break on flaky networks.
-4. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
+5. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
-5. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
+6. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
    come back.
+7. **The site's status is unknown from here.** This machine's DNS is
+   intercepted; see next-up #2. Unverified, not broken.
 
 ## Next up (ordered, replace when done)
 
-1. **Add 3 more real subnet adapters.** Two is a demo; five is a category. Good
+1. **BLOCKED ON THE USER: upload 0.6.0 to PyPI.** Trusted Publishing needs a
+   pending publisher registered on PyPI (owner `yu7dan`, repo `assay`, workflow
+   `publish.yml`, environment `pypi`). Either that, or push a `v0.6.0` tag and
+   let `.github/workflows/publish.yml` do it. Until then users install 0.4.1
+   where `assay init` raises `KeyError: 'uid'`.
+2. **Verify the site from a network that is not intercepted.** From this
+   machine `assay-bittensor.vercel.app` resolves to 108.160.167.156 (a
+   known-poisoned address here) and returns no HTTP response; DoH is blocked
+   too, so this says nothing about the site. Do not act on it. Check from a
+   normal connection before touching the README badge. Site source: `../site`.
+3. **Add 3 more real subnet adapters.** Two is a demo; five is a category. Good
    candidates: macrocosm-os/data-universe (data desirability), taoshidev/time-series
    (prediction scoring), and a subnet with a custom quality model.
-2. Publish the real-subnet results to the docs site — currently they only exist in
+4. Publish the real-subnet results to the docs site — currently they only exist in
    the repo README, which most judges will not scroll to.
-3. Get history to 3+ points and produce the first real trend report.
-4. Look at the site on a phone. Never checked at 390px.
-5. Verify a clean-machine install including the chain extra.
+5. Look at the site on a phone. Never checked at 390px.
+6. Verify a clean-machine install including the chain extra. The offline install
+   is verified (see iteration 2); the `[chain]` extra needs the network.
 
 ## Needs the user
 
-Nothing blocking right now. Will be added here when something is.
+1. **A PyPI upload path for 0.6.0.** Preferred: add the pending trusted
+   publisher at https://pypi.org/manage/account/publishing/ (owner `yu7dan`,
+   repository `assay`, workflow `publish.yml`, environment `pypi`). Then push a
+   `v0.6.0` tag. Alternative: `./publish.sh <token>`. Artifacts are built and
+   verified in `dist/`.
+2. **A yes/no on whether the demo film should ship at all.** It is 8.9 MB, now
+   excluded from the sdist, still in the repo. Fine either way — recording it
+   here so the decision is not made twice.
 
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 2 — `assay init` was broken in every published release
+Walked the on-ramp as a stranger on a clean venv: `assay init my_subnet.py`
+raised `KeyError: 'uid'` before writing anything. The template docstring holds
+`{uid: ...}` and `cmd_init` passes it through `str.format`. Shipped in 0.4.0 and
+0.4.1. Same crash confirmed inside the published 0.4.1 wheel.
+
+Fixed the braces, then fixed the reason it shipped: there was no CLI test at
+all. `tests/test_cli.py` now walks scaffold → load → run → JSON → re-render →
+exit code, plus every error path and `--help` on all 11 commands (26 tests,
+216 total). Also sized the verdict table's criterion column to its content — it
+was truncating at 46 chars and cutting the thresholds themselves — added
+`[project.urls]` (the PyPI page had zero links to the repo), and cut the sdist
+from 8.9 MB to 120 KB by excluding the demo film and caches. Built 0.6.0
+offline, installed it into a clean venv, re-walked the whole path. Commit
+6b33d2e. **PyPI still serves 0.4.1 — upload is blocked on the user.**
 
 ### 1 — real subnet adapters
 Added `examples/real/` with two scoring rules reproduced from published subnet
