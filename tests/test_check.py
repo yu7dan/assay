@@ -207,6 +207,129 @@ def test_self_check_reports_import_failure(tmp_path):
     assert "could not import" in reason
 
 
+# ---------------------------------------------------------------------------
+# ranking on the shapes real repositories actually have
+#
+# Each test below encodes a measurement made on a shallow clone, not a guess:
+# the version of this heuristic that shipped in 0.6.1 picked the function named
+# in the docstring of every one of them.
+# ---------------------------------------------------------------------------
+
+
+def test_formatter_is_not_mistaken_for_the_rule(tmp_path):
+    """SN22 (desearch-ai/subnet-22): `format_score` beat `weights_from_shares`.
+
+    `format_score(value: float) -> str` scored 12 of 8 on name, directory and
+    argument type alone, and outranked the mechanism at rank 4.
+    """
+    write(tmp_path, "neurons/validators/scoring.py", """
+        def format_score(value: float) -> str:
+            return f"{value:.4f}"
+    """)
+    write(tmp_path, "neurons/validators/weights.py", """
+        def weights_from_shares(shares: dict[int, float]) -> dict[int, float]:
+            total = sum(shares.values())
+            return {uid: share / total for uid, share in shares.items()}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "weights_from_shares"
+
+
+def test_mapping_built_by_hand_outranks_a_normaliser(tmp_path):
+    """The loop form: `weights[uid] = ...` is how most subnets emit the answer."""
+    write(tmp_path, "vali_objects/scoring/scoring.py", """
+        def normalize_scores(scores: dict) -> dict:
+            top = max(scores.values()) or 1.0
+            return {k: v / top for k, v in scores.items()}
+    """)
+    write(tmp_path, "vali_objects/scoring/incentive.py", """
+        def compute_incentive(asset_scores, miner_scores) -> dict:
+            weights = {}
+            for uid, value in miner_scores.items():
+                weights[uid] = value * asset_scores.get(uid, 0.0)
+            return weights
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "compute_incentive"
+
+
+def test_rescaling_step_does_not_lead_the_ranking(tmp_path):
+    """SN8 (taoshidev/proprietary-trading-network): `normalize_scores()` led.
+
+    It rescales a mapping it was handed; the mechanism is the aggregation that
+    builds that mapping from per-miner percentile ranks.
+    """
+    write(tmp_path, "vali_objects/scoring/scoring.py", """
+        def normalize_scores(scores: dict[str, float]) -> dict[str, float]:
+            total = sum(scores.values())
+            return {miner: score / total for miner, score in scores.items()}
+
+        def combine_scores(scoring_dict: dict) -> dict:
+            combined = {}
+            for asset_class, asset_scores in scoring_dict.items():
+                per_miner = {}
+                for config in asset_scores["metrics"].values():
+                    for miner, rank in config["scores"]:
+                        if miner not in per_miner:
+                            per_miner[miner] = 0
+                        per_miner[miner] += config["weight"] * rank
+                for miner, penalty in asset_scores["penalties"].items():
+                    if miner in per_miner:
+                        per_miner[miner] *= penalty
+                combined[asset_class] = per_miner
+            return combined
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "combine_scores"
+
+
+def test_print_only_helper_is_not_the_rule(tmp_path):
+    write(tmp_path, "rewards/report.py", """
+        def report_scores(scores) -> None:
+            for uid, value in scores.items():
+                print(uid, value)
+    """)
+    write(tmp_path, "rewards/reward.py", """
+        def reward(quality) -> float:
+            return quality
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "reward"
+
+
+def test_assay_mechanism_is_recognised_not_wrapped(tmp_path):
+    """`assay check examples/real` used to find nothing at all."""
+    write(tmp_path, "my_rule.py", """
+        from assay import Batch, Mechanism
+
+        class MyRule(Mechanism):
+            name = "mine"
+
+            def score(self, batch, evaluate):
+                return {r.uid: evaluate(r) for r in batch.responses}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "score"
+    assert found.best.assay_native
+    assert found.best.owner == "MyRule"
+    text = check.render_discovery(found, color=False)
+    assert "Already 1 assay mechanism" in text
+    assert "Ambiguous" not in text
+
+
+def test_own_reference_mechanisms_are_found():
+    """The three real-subnet adapters in this repo are mechanisms, not subnets."""
+    root = Path(__file__).resolve().parents[1] / "examples" / "real"
+    found = check.discover(root)
+    assert len(found.native) == 3
+    assert not found.ambiguous
+
+
 def test_bittensor_logging_is_shimmed(tmp_path, monkeypatch):
     """bittensor v11 removed bt.logging; a subnet's rule must still be callable."""
     fake = tmp_path / "fakebt"

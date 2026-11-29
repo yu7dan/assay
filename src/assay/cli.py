@@ -462,6 +462,35 @@ def cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_native(path, chosen, args: argparse.Namespace) -> int:
+    """Run an assay mechanism found inside a repository. No adapter generated.
+
+    `assay check examples/real` used to reply "no scoring function found" about
+    the tool's own reference mechanisms. There is nothing to infer here: the file
+    already implements `score(batch, evaluate)`.
+    """
+    scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
+    rep = runner.run_all(scenarios, lambda: load_mechanism(path), seed=args.seed)
+    rep.source = str(chosen.label)
+    warnings = runner.sanity_check(rep)
+
+    if args.format != "json":
+        print(
+            f"\n  already an assay mechanism · {chosen.label}"
+            f"\n  running it directly, no adapter generated\n",
+            file=sys.stderr,
+        )
+
+    if args.format == "json":
+        print(report_mod.render_json(rep, warnings))
+    else:
+        text = report_mod.render_table(rep, color=not args.no_color)
+        if warnings:
+            text += "\n" + "\n".join(f"  \u26a0\ufe0f  {w}" for w in warnings) + "\n"
+        print(text)
+    return rep.exit_code()
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     """Discover a scoring rule in a repository, wrap it, and run the suite."""
     import tempfile
@@ -477,7 +506,14 @@ def cmd_check(args: argparse.Namespace) -> int:
     found = check_mod.discover(root)
 
     if args.function:
-        match = next((c for c in found.candidates if c.function == args.function), None)
+        # A function name alone is not enough in a repository of adapters, where
+        # every mechanism's method is called `score`. Accept `Owner.method` too.
+        def _matches(c) -> bool:
+            return args.function in (c.function, f"{c.owner}.{c.function}") or (
+                bool(c.owner) and args.function == c.owner
+            )
+
+        match = next((c for c in found.candidates if _matches(c)), None)
         if match is None:
             print(f"assay: no function named {args.function!r} scored high enough", file=sys.stderr)
             print(check_mod.render_discovery(found, color=not args.no_color), file=sys.stderr)
@@ -489,6 +525,12 @@ def cmd_check(args: argparse.Namespace) -> int:
         if found.best is None:
             return 2
         chosen = found.best
+
+    if chosen.assay_native:
+        # The file is already an adapter. Wrapping `Mechanism.score` in another
+        # wrapper would call it with a float and report nonsense about a
+        # repository that needs no inference at all.
+        return _check_native(root / chosen.path, chosen, args)
 
     tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
     adapter = check_mod.write_adapter(found, chosen, tmpdir / "generated.py")

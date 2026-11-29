@@ -5,8 +5,9 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 5 — SN22 reproduced; third real adapter,
-6 of 7 held, and `assay check`'s ranking measured on three real repositories)
+Last updated: 2026-11-29 (iteration 6 — `assay check`'s ranking was measured
+against two real subnets and fixed; both now return the mechanism at rank 1.
+0.7.0 is live on PyPI; the ranking fix sits unreleased on top of it.)
 
 ---
 
@@ -17,7 +18,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.6.1
+- PyPI: `assay-bittensor` v0.7.0 (verified from the JSON API; this iteration's
+  ranking fix is *not* in it)
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -26,13 +28,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 234 passing |
-| commands | 12 (`assay check` added; see the QA finding below) |
+| tests | 240 passing |
+| commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.6.1 — `pip install` + `assay init` + `assay run` verified from PyPI in a clean 3.13 venv** |
+| **PyPI** | **0.7.0 — `pip install` + `assay init` + `assay run` verified from PyPI in a clean 3.13 venv (at 0.6.1; 0.7.0 untested that way)** |
 | real users | **zero** |
 | revenue | none |
 
@@ -58,10 +60,12 @@ nobody has done so.
    the official template pattern, harmonic rank decay, and SN22 (DEsearch) —
    the first reproduced from a named subnet's repository and the first that
    mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
-5. **`assay check` ranks the wrong function on real repositories.** Measured,
-   see the log entry for iteration 5. It refuses rather than fabricating, so
-   nothing is wrong with the *answer* — but the refusal reason ("could not
-   import the rule") hides that the pick was wrong to begin with.
+5. **`assay check` has never produced a verdict on real subnet code.** The
+   ranking is now right on both repositories measured (iteration 6), but every
+   attempt to actually *run* a found rule died at "could not import the rule" —
+   SN22 needs `desearch`, SN8 needs the whole `vali_objects` package tree. So the
+   scanner has correct aim and zero completed end-to-end runs on third-party
+   code. The next real test is a subnet whose rule imports cleanly.
 6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
 7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
@@ -72,37 +76,29 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Fix `assay check`'s ranking — it picks formatters and normalisers over the
-   actual rule.** Measured on two shallow clones (deleted afterwards; re-clone
-   with `git clone --depth 1 https://github.com/<org>/<repo>`):
-   `desearch-ai/subnet-22` → top pick `neurons/validators/scoring.py:380
-   format_score()`, a `-> str` formatter that takes a float; the real rule is
-   `neurons/validators/weights.py:23 weights_from_shares()` at rank 4.
-   `taoshidev/proprietary-trading-network` (SN8) → top pick
-   `vali_objects/scoring/scoring.py:358 normalize_scores()` at 16; the mechanism
-   is the scoring/penalty chain around `score_miner_asset_classes()`.
-   The signals that would fix it: (a) return annotation `str`/`None` should be a
-   strong negative the way `bool` already is — `format_score(value: float) -> str`
-   scored 12; (b) the mechanism returns a *mapping* uid→weight, so a return
-   annotation of `dict[...]` or a body that builds a dict keyed by uid is the
-   strongest positive signal available; (c) a function whose only output is
-   printed/logged is not a rule. Also: `assay check examples/real` finds nothing,
-   because a `Mechanism.score(batch, evaluate)` class method scores 6 and the
-   threshold is 8 — the tool should recognise assay's own interface.
-2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
+1. **Release the ranking fix as 0.7.1 and re-run the PyPI path.** `0.7.0` is on
+   PyPI; the fix in this iteration is not. Bump `pyproject.toml`, tag, let the
+   trusted publisher run, then `pip install` into a clean venv and check that
+   `assay check` on a tiny repo still scaffolds. Nothing here needs the user.
+2. **Get one real subnet rule to import.** Every `assay check` on third-party
+   code has died at import (SN22: `desearch`; SN8: `vali_objects`). Find a subnet
+   whose scoring file imports with only stdlib+numpy, clone it, and get a real
+   verdict out of `check` — that is the feature's unproven half. Try SN1/SN13/
+   SN19-style repositories with a small `validator/` tree.
+3. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
    needs pandas and a whole asset-class model); it is a `check`-ranking test
    case, not an adapter. Good candidates: subnets whose validator computes a
    reward from a `dict` of responses in <200 lines.
-3. **Publish the real-subnet results to the site docs** — they exist in the repo
+4. **Publish the real-subnet results to the site docs** — they exist in the repo
    README only, which most judges will not scroll to. 20 doc pages are authored
    in `../site/lib/docs.ts`; there is no page for `examples/real/`.
-4. Look at the site on a phone. Never checked at 390px.
-5. Verify a clean-machine install including the `[chain]` extra. The base extra
+5. Look at the site on a phone. Never checked at 390px.
+6. Verify a clean-machine install including the `[chain]` extra. The base extra
    is verified from PyPI (iteration 3); `[chain]` still needs the network.
-6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
-   root — v0.6.1 qualifies — plus ticking the listing in the UI; check whether
+7. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+   root — v0.7.0 qualifies — plus ticking the listing in the UI; check whether
    that needs the user).
-7. Write the first dated artifact since the film. Nothing on this project has a
+8. Write the first dated artifact since the film. Nothing on this project has a
    date that says it is alive.
 
 ## Needs the user
@@ -119,6 +115,19 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 6 — `check` now aims at the mechanism, measured on two real subnets
+Fixed the ranking: `-> str`/`-> None` penalised like `-> bool`, a `dict[...]`
+return or a body building `{uid: weight}` is the strongest positive, payout
+vocabulary (`reward`/`weight`/`incentive`) outranks `score`, transformation
+names (`normalize*`, `format*`) lose points, print-only functions are not rules.
+Re-measured on raw files pulled with `curl` (GitHub is 100+ s slow here; clone
+timed out, `raw.githubusercontent.com` is instant): SN22 `format_score()` (rank
+4 before) → `weights_from_shares()` rank 1; SN8 `normalize_scores()` → 
+`combine_scores()`. Also `examples/real` now reports "Already 3 assay mechanisms"
+and runs the leader directly instead of wrapping `Mechanism.score` in a wrapper
+that would call it with a float; `--function Owner.method` disambiguates.
+240 tests. Not released: 0.7.0 is on PyPI, this is 0.7.1 work.
 
 ### 5 — SN22 reproduced, and it mostly holds
 `examples/real/sn22_paid_volume.py` models `desearch-ai/subnet-22`: weight is

@@ -49,6 +49,25 @@ PRIORITY_NAMES = (
 #: A function name is a stronger signal than a filename, so it outranks it.
 FUNC_HINTS = ("reward", "score", "grade", "evaluate", "rank", "weight")
 
+#: The payout vocabulary. "reward" and "weight" name the thing that decides who
+#: gets paid; "score" also describes intermediates (a normaliser, a formatter, a
+#: per-axis sub-score). On real repositories the payout word was the difference
+#: between picking the mechanism and picking a helper two calls upstream.
+PAYOUT_HINTS = ("reward", "weight", "incentive", "emission")
+
+#: Verb prefixes that mark a step *inside* a scoring pipeline rather than the
+#: thing that decides who gets paid. `normalize_scores()` divided by the sum and
+#: outranked the whole chain it belongs to on SN8 — it is a rescaling, and any
+#: verdict from wrapping it would describe the rescaling.
+NORMALISER_PREFIXES = (
+    "normalize", "normalise", "format", "rescale", "scale_", "sort",
+    "filter", "dedupe", "serialize", "deserialize", "parse", "render",
+    "to_", "convert",
+)
+
+#: Names a mapping key is likely to use when the mapping is uid -> weight.
+UID_NAMES = {"uid", "uids", "uid_i", "miner", "miners", "hotkey", "hotkeys", "neuron"}
+
 #: Directories that never contain the mechanism.
 SKIP_DIRS = {
     ".git", "node_modules", "__pycache__", ".venv", "venv", "env",
@@ -74,6 +93,9 @@ class Candidate:
     calls: tuple[str, ...] = ()
     #: enclosing class, when the rule is a method (the common real-world shape)
     owner: str = ""
+    #: True when the enclosing class subclasses assay's own Mechanism — the file
+    #: is already an adapter and needs running, not wrapping
+    assay_native: bool = False
 
     @property
     def detail_names(self) -> tuple[str, ...]:
@@ -99,6 +121,16 @@ class Discovery:
         return self.candidates[0] if self.candidates else None
 
     @property
+    def native(self) -> list[Candidate]:
+        """Candidates that are already assay mechanisms, not subnet code.
+
+        A directory of adapters is not a repository with one hidden rule in it,
+        and it must not be reported as an ambiguous guess: there is nothing to
+        infer.
+        """
+        return [c for c in self.candidates if c.assay_native]
+
+    @property
     def ambiguous(self) -> bool:
         """True when the top two candidates are genuinely competing answers.
 
@@ -110,6 +142,10 @@ class Discovery:
         confirmation of the leader, not a rival to it.
         """
         if len(self.candidates) < 2:
+            return False
+        if self.native:
+            # Several complete mechanisms in different files are not rival
+            # answers to one question; they are separate adapters.
             return False
         top, second = self.candidates[0], self.candidates[1]
         if second.function in top.detail_names or top.function in second.detail_names:
@@ -143,8 +179,18 @@ def _score_function(node: ast.FunctionDef | ast.AsyncFunctionDef, path: Path) ->
     reasons: list[str] = []
     name = node.name.lower()
 
-    if any(h in name for h in FUNC_HINTS):
-        score += 6
+    if name.startswith(NORMALISER_PREFIXES):
+        score -= 8
+        reasons.append(
+            f"`{node.name}` names a transformation step, not the rule that "
+            "decides weights"
+        )
+
+    if any(h in name for h in PAYOUT_HINTS):
+        score += 7
+        reasons.append(f"name names the payout ({node.name})")
+    elif any(h in name for h in FUNC_HINTS):
+        score += 5
         reasons.append(f"name contains a reward-ish word ({node.name})")
 
     arg_names = {a.arg.lower() for a in node.args.args}
@@ -155,6 +201,12 @@ def _score_function(node: ast.FunctionDef | ast.AsyncFunctionDef, path: Path) ->
     if {"quality", "score", "scores", "value"} & arg_names:
         score += 2
         reasons.append("takes a quality argument")
+    if {"batch", "evaluate"} <= arg_names or {"batch", "evaluation"} <= arg_names:
+        # assay's own interface. `assay check examples/real` used to find
+        # nothing, because the shape the tool itself defines scored below the
+        # cut-off.
+        score += 6
+        reasons.append("takes (batch, evaluate) — assay's own mechanism interface")
 
     if path.name in PRIORITY_NAMES:
         score += 4
@@ -189,14 +241,77 @@ def _score_function(node: ast.FunctionDef | ast.AsyncFunctionDef, path: Path) ->
             # something numeric-looking.
             score -= 6
             reasons.append("returns bool — a predicate, not a reward")
+        elif ret in ("str", "None", "bytes", "NoneType"):
+            # `format_score(value: float) -> str` in SN22 outranked the real
+            # mechanism: it is named "score", lives in scoring.py, takes a
+            # float. Only the return type says what it actually is.
+            score -= 6
+            reasons.append(f"annotated to return {ret} — a formatter, not a reward")
+        elif _is_mapping_type(ret):
+            score += 5
+            reasons.append(f"annotated to return a uid→weight mapping ({ret})")
+
+    # The mechanism decides who gets paid, so it emits the mapping. A body that
+    # builds `{uid: weight}` is the strongest structural signal available.
+    if _builds_uid_mapping(node):
+        score += 6
+        reasons.append("body builds a mapping keyed by uid")
 
     # a function that only logs and calls something else is not the rule
-    body_calls = sum(1 for s in ast.walk(node) if isinstance(s, ast.Call))
-    if body_calls > 12:
+    calls = [s for s in ast.walk(node) if isinstance(s, ast.Call)]
+    if len(calls) > 12:
         score -= 2
         reasons.append("large body, likely plumbing rather than the rule")
 
+    returns_value = any(
+        isinstance(s, ast.Return) and s.value is not None for s in ast.walk(node)
+    )
+    if not returns_value:
+        emitted = {_call_name(c) for c in calls}
+        if emitted & {"print", "info", "debug", "trace", "warning", "success"}:
+            score -= 5
+            reasons.append("only prints or logs — a rule returns a value")
+
     return score, reasons
+
+
+def _call_name(call: ast.Call) -> str:
+    fn = call.func
+    if isinstance(fn, ast.Name):
+        return fn.id
+    if isinstance(fn, ast.Attribute):
+        return fn.attr
+    return ""
+
+
+def _is_mapping_type(annotation: str) -> bool:
+    """True for `dict[...]`, `Mapping[int, float]`, bare `dict`, and friends."""
+    head = annotation.split("[", 1)[0].strip()
+    return head in ("dict", "Dict", "Mapping", "MutableMapping",
+                    "defaultdict", "OrderedDict", "DefaultDict")
+
+
+def _builds_uid_mapping(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """True when the body assembles a mapping keyed by a uid-ish name.
+
+    Covers both the comprehension form (`{r.uid: w for ...}`) and the loop form
+    (`weights[uid] = w`), which are how every real mechanism I have read emits
+    its answer.
+    """
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.DictComp):
+            key = sub.key
+            if isinstance(key, ast.Name) and key.id.lower() in UID_NAMES:
+                return True
+            if isinstance(key, ast.Attribute) and key.attr.lower() in UID_NAMES:
+                return True
+        elif isinstance(sub, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            targets = sub.targets if isinstance(sub, ast.Assign) else [sub.target]
+            for t in targets:
+                if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Name):
+                    if t.slice.id.lower() in UID_NAMES:
+                        return True
+    return False
 
 
 def discover(root: Path) -> Discovery:
@@ -214,13 +329,21 @@ def discover(root: Path) -> Discovery:
         except OSError:
             continue
 
-        # map every class to its methods so an owner can be recorded
+        # map every class to its methods so an owner can be recorded, and note
+        # which classes are assay mechanisms so the report can say "this is
+        # already an adapter" instead of wrapping `Mechanism.score` in another
+        # wrapper that would call it with a float.
         owner_of: dict[int, str] = {}
+        assay_classes: set[str] = set()
         for cls in ast.walk(tree):
-            if isinstance(cls, ast.ClassDef):
-                for sub in cls.body:
-                    if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                        owner_of[id(sub)] = cls.name
+            if not isinstance(cls, ast.ClassDef):
+                continue
+            bases = {ast.unparse(b).split("[", 1)[0].split(".")[-1] for b in cls.bases}
+            if "Mechanism" in bases:
+                assay_classes.add(cls.name)
+            for sub in cls.body:
+                if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    owner_of[id(sub)] = cls.name
 
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -228,9 +351,13 @@ def discover(root: Path) -> Discovery:
             if node.name.startswith("_"):
                 continue
             score, reasons = _score_function(node, path)
+            owner = owner_of.get(id(node), "")
+            native = owner in assay_classes
+            if native:
+                score += 3
+                reasons = reasons + [f"{owner} subclasses assay's Mechanism"]
             if score < 8:
                 continue
-            owner = owner_of.get(id(node), "")
             if owner:
                 reasons = reasons + [f"method of {owner}"]
             calls = tuple(
@@ -249,6 +376,7 @@ def discover(root: Path) -> Discovery:
                     reasons=tuple(reasons),
                     calls=calls,
                     owner=owner,
+                    assay_native=native,
                 )
             )
 
@@ -267,7 +395,29 @@ def render_discovery(found: Discovery, *, color: bool = True) -> str:
 
     lines = ["", f"  {paint('assay check', BOLD)}  ·  {found.root}", "  " + "─" * 76]
 
-    if not found.candidates:
+    native = found.native
+    others = [c for c in found.candidates if not c.assay_native]
+    if native:
+        n = len(native)
+        lines += [
+            "",
+            f"  {paint(f'Already {n} assay mechanism' + ('' if n == 1 else 's') + '.', BOLD)}",
+            "",
+            "  No inference needed — these files implement assay's own interface",
+            "  and run as they are. Nothing to wrap, nothing to guess.",
+            "",
+        ]
+        for c in native:
+            lines.append(f"    {c.path}  ({c.owner or 'module-level'})")
+        lines += ["", f"  {DIM}assay run <path>   runs one directly{RESET}", ""]
+        if not others:
+            return "\n".join(lines)
+        lines += [
+            f"  {DIM}The rest of the repository was scanned for a rule:{RESET}",
+            "",
+        ]
+
+    if not others:
         lines += [
             "",
             f"  {paint('No scoring function found.', YELLOW)}",
@@ -284,7 +434,7 @@ def render_discovery(found: Discovery, *, color: bool = True) -> str:
         ]
         return "\n".join(lines)
 
-    for i, c in enumerate(found.candidates[:5]):
+    for i, c in enumerate(others[:5]):
         mark = "→" if i == 0 else " "
         score_colour = BOLD if i == 0 else DIM
         lines.append(

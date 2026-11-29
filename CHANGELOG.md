@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 — unreleased
+
+### `assay check` ranked a formatter over the mechanism, on real repositories
+
+Measured against shallow clones, then fixed. On `desearch-ai/subnet-22` the
+scanner's top pick was `scoring.py:380 format_score()` — a `-> str` formatter
+that happens to be named "score", live in `scoring.py` and take a float — while
+the actual mechanism, `weights.py:23 weights_from_shares()`, sat at rank 4. On
+`taoshidev/proprietary-trading-network` it picked `normalize_scores()`, a
+rescaling of a mapping it was handed.
+
+The signals that fixed it: a return annotation of `str`, `None` or `bytes` is
+now as negative as `bool`; a return annotation of `dict[...]` or a body that
+builds `{uid: weight}` is the strongest positive available; payout vocabulary
+(`reward`, `weight`, `incentive`, `emission`) outranks scoring vocabulary; names
+that begin with a transformation verb lose points; a function that only prints
+is not a rule. Both repositories now rank the mechanism first, and both are
+reproduced as fixtures in `tests/test_check.py`.
+
+Also: `assay check examples/real` — the tool's own reference mechanisms — used
+to answer "no scoring function found", because `Mechanism.score(batch,
+evaluate)` scored below the cut-off. A repository that already contains assay
+mechanisms is now reported as such and run directly, without generating a
+wrapper that would call it with a float. `--function Owner.method` selects
+between them, since they are all called `score`.
 
 ### SN22 reproduced from published code; the summary line stopped contradicting itself
 

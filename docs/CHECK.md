@@ -80,6 +80,49 @@ is written to a temp directory — pass `--keep-adapter` to inspect it.
 --format json       machine-readable report
 ```
 
+## A repository that is already an adapter
+
+Point `check` at a directory of assay mechanisms and it says so instead of
+wrapping `Mechanism.score()` in another wrapper that would call it with a float:
+
+```
+  Already 3 assay mechanisms.
+
+  No inference needed — these files implement assay's own interface
+  and run as they are. Nothing to wrap, nothing to guess.
+
+    ranked_reward.py  (RankedReward)
+    sn22_paid_volume.py  (Sn22PaidVolume)
+    subnet_template.py  (SubnetTemplateReward)
+```
+
+It then runs the first one directly — no generated file, no self-check — or the
+one you name with `--function Owner.method` (every mechanism's method is called
+`score`, so the function name alone is not enough).
+
+## Measured on two real subnets
+
+The ranking is not fitted to examples. It was run against shallow clones, and
+the first version got both of these wrong:
+
+| repository | 0.7.0 picked | what it picks now |
+|---|---|---|
+| `desearch-ai/subnet-22` | `scoring.py:380 format_score()` (rank 4: the real rule) | `weights.py:23 weights_from_shares()` |
+| `taoshidev/proprietary-trading-network` | `scoring.py:358 normalize_scores()` | `scoring.py:281 combine_scores()` |
+
+Two lessons are in the code:
+
+- `format_score(value: float) -> str` looks like a rule on name, directory and
+  argument type alone. The return annotation is the only thing that says it is a
+  formatter, so `-> str`, `-> None` and `-> bytes` now score as negatively as
+  `-> bool`.
+- `normalize_scores()` divides by the sum of a mapping it was handed. It is a
+  rescaling inside a pipeline, and wrapping it would produce a verdict about the
+  rescaling. Names that begin with a transformation verb lose points.
+
+Twelve lines of the two are reproduced as fixtures in `tests/test_check.py`, so
+the ranking cannot silently regress.
+
 ## Why the ranking is heuristic, and says so
 
 Finding "the reward function" in an arbitrary repository cannot be exact. The
