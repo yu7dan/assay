@@ -20,7 +20,7 @@ TEMPLATE = '''"""An assay adapter for a Bittensor subnet.
 
 Wrap your subnet's actual reward logic in `score()`. The only contract is:
 
-    score(batch, evaluate) -> {uid: weight in [0, 1]}
+    score(batch, evaluate) -> {{uid: weight in [0, 1]}}
 
 `evaluate(response)` returns a noisy quality estimate — it stands in for
 whatever expensive judgement your validator really does.

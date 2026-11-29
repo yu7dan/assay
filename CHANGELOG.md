@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased
+
+### `assay init` crashed, and it was the first command anyone runs
+
+```
+$ assay init my_subnet.py
+KeyError: 'uid'
+```
+
+The scaffold template's docstring contained `score(...) -> {uid: weight in [0, 1]}`.
+`cmd_init` renders the template with `str.format(filename=...)`, and `format`
+read `{uid: weight in [0, 1]}` as a replacement field with key `uid`. So the
+command died before writing the file — no adapter, no next step, no message
+that explains itself.
+
+Every unit test passed. There was no test for the CLI at all, which is how a
+crash in the on-ramp shipped in 0.4.0 and 0.4.1. Fixed by escaping the braces
+to `{{...}}`.
+
+`tests/test_cli.py` now covers the stranger's path end to end: scaffold, load
+the scaffold as a mechanism, run it, read the JSON, re-render it, gate on the
+exit code — plus the error paths (missing file, broken JSON, unknown scenario)
+and `--help` for all eleven commands. 26 new tests.
+
+### The criterion column cut off the threshold
+
+The verdict table fixed the criterion at 46 characters and truncated the rest,
+including `honest_baseline`'s tail — `effective suppliers >= 3.5`, the clause
+the 0.6.0 fix added. The column now sizes to the longest criterion in the
+report (floor 46, ceiling 88) and the rules follow it, so every report shows
+the contract the number was judged against.
+
+### The PyPI page was a dead end, and the sdist was 8.9 MB
+
+- No `[project.urls]`, so the package page had no link to the repo, the docs,
+  the changelog or the issues. Added.
+- Hatchling swept the whole tree into the sdist: an 8.9 MB demo film, the
+  favicon set, rendered SVG screenshots, the `.venv`, and every `__pycache__`.
+  For a package with zero dependencies and ~5k lines of code. The sdist now
+  excludes them and is **120 KB**. The wheel was always correct.
+
+### Release integrity is now a test
+
+`pyproject.toml` and `assay/__init__.py` each carry the version and nothing
+compared them. `test_version_matches_pyproject` and
+`test_changelog_documents_the_current_version` do now.
+
 ## 0.6.0 — 2026-11-29
 
 ### A mechanism that pays one miner passed all seven scenarios

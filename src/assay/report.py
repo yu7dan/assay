@@ -16,6 +16,14 @@ RESET = "\033[0m"
 
 STATUS_WIDTH = 7
 NAME_WIDTH = 20
+#: The criterion is the contract: it names the threshold the number is judged
+#: against. Truncating it makes the table unreadable exactly where it matters —
+#: honest_baseline's criterion alone is 66 characters, and its tail is the
+#: clause ("effective suppliers >= 3.5") that the 0.6.0 fix introduced. So the
+#: column is sized to the content instead of to a guess, with a ceiling so a
+#: pathological criterion cannot push the number off the screen.
+CRITERION_MIN = 46
+CRITERION_MAX = 88
 
 
 class Palette:
@@ -26,6 +34,18 @@ class Palette:
         return f"{code}{text}{RESET}" if self.enabled else text
 
 
+def _criterion_width(report: Report) -> int:
+    """Wide enough for the longest criterion in this report, within bounds.
+
+    Derived per report rather than fixed, because the library grows: a new
+    adversary with a longer contract must not silently lose the half of its
+    sentence that says what "pass" means. The floor keeps short reports from
+    looking ragged; the ceiling keeps the value column on screen.
+    """
+    longest = max((len(v.criterion) for v in report.verdicts), default=0)
+    return max(CRITERION_MIN, min(CRITERION_MAX, longest))
+
+
 def render_table(report: Report, *, color: bool = True) -> str:
     p = Palette(color)
     lines: list[str] = []
@@ -33,10 +53,15 @@ def render_table(report: Report, *, color: bool = True) -> str:
     lines.append(f"  {p.paint('assay', BOLD)}  ·  mechanism: {report.mechanism}")
     if getattr(report, "source", ""):
         lines.append(f"  {p.paint(report.source, DIM)}")
-    lines.append("  " + "─" * 92)
-    header = f"  {'':<{STATUS_WIDTH}}  {'scenario':<{NAME_WIDTH}} {'criterion':<46} {'value':>8}"
+    crit_width = _criterion_width(report)
+    rule = "  " + "─" * (STATUS_WIDTH + NAME_WIDTH + crit_width + 16)
+    lines.append(rule)
+    header = (
+        f"  {'':<{STATUS_WIDTH}}  {'scenario':<{NAME_WIDTH}} "
+        f"{'criterion':<{crit_width}} {'value':>8}"
+    )
     lines.append(p.paint(header, DIM))
-    lines.append("  " + "─" * 92)
+    lines.append(rule)
 
     for v in report.verdicts:
         status = v.status
@@ -52,17 +77,17 @@ def render_table(report: Report, *, color: bool = True) -> str:
             badge = p.paint("SKIP", DIM)
         name = v.scenario[:NAME_WIDTH]
         crit = v.criterion
-        if len(crit) > 46:
-            crit = crit[:43] + "..."
+        if len(crit) > crit_width:
+            crit = crit[: crit_width - 3] + "..."
         # SKIP rows still show their number: informational scenarios exist to be
         # read, and a blank cell throws away the measurement
         if v.value == float("inf"):
             value = "inf"
         else:
             value = f"{v.value:.3f}"
-        lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {crit:<46} {value:>8}")
+        lines.append(f"  {badge}  {name:<{NAME_WIDTH}} {crit:<{crit_width}} {value:>8}")
 
-    lines.append("  " + "─" * 92)
+    lines.append(rule)
 
     invalid = [v for v in report.verdicts if v.status == "INVALID"]
     if invalid:

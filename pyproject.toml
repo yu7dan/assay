@@ -18,6 +18,17 @@ classifiers = [
 ]
 dependencies = []
 
+# PyPI renders these as the sidebar links. Without them the project page is a
+# dead end: someone who finds the package cannot reach the repo, the docs, or
+# the changelog from it. (Keys above this table must stay above it — once a
+# [table] header opens, bare keys belong to that table, not to [project].)
+[project.urls]
+Homepage = "https://github.com/yu7dan/assay"
+Repository = "https://github.com/yu7dan/assay"
+Documentation = "https://github.com/yu7dan/assay#readme"
+Changelog = "https://github.com/yu7dan/assay/blob/main/CHANGELOG.md"
+Issues = "https://github.com/yu7dan/assay/issues"
+
 [project.optional-dependencies]
 # Needed for `assay conformance` (signature checks) and `assay live --netuid N`.
 # python-socks is not optional in practice: any machine with a SOCKS proxy
@@ -33,6 +44,23 @@ assay = "assay.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/assay"]
+
+# The sdist is a source archive, not a website bundle. Left alone, hatchling
+# swept the whole tree in: a 8.9 MB demo film, the favicons, the rendered
+# terminal SVGs, the .venv and every __pycache__. The published sdist was 8.9 MB
+# for a package with no dependencies and ~5k lines of Python. Someone on a slow
+# link paid for a video they will never open.
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "docs/video/**",
+  "assets/**",
+  ".venv/**",
+  "**/__pycache__/**",
+  "**/*.pyc",
+  "dist/**",
+  ".pytest_cache/**",
+  "site/**",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
