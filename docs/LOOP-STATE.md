@@ -5,7 +5,8 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 2 — `assay init` was broken in every release)
+Last updated: 2026-11-29 (iteration 3 — release shipped; output now says what it
+measures)
 
 ---
 
@@ -16,7 +17,7 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.6.0
+- PyPI: `assay-bittensor` v0.6.1
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -30,88 +31,74 @@ observation history.
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
-| sdist | 120 KB (was 8.9 MB) |
-| **PyPI** | **0.4.1 — two releases behind the repo's 0.6.0** |
+| sdist | 126 KB |
+| **PyPI** | **0.6.1 — `pip install` + `assay init` + `assay run` verified from PyPI in a clean 3.13 venv** |
 | real users | **zero** |
 | revenue | none |
 
-**The release is the gap that matters now.** `assay init` is broken in the
-only two versions anyone can `pip install` (0.4.0, 0.4.1). The repo has 0.6.0
-with the fix, built and verified, but not uploaded. Everything else in this
-project is measured against a package whose first command crashes.
+**The release gap is closed.** 0.6.0 went out at 10:44 UTC through the trusted
+publisher (run 46253773281, two uploads, 200 OK), after the user configured the
+publisher entry. 0.6.1 followed, same path. Anyone who `pip install
+assay-bittensor` now gets a working `assay init`. What is *not* closed is that
+nobody has done so.
 
 ## Known weaknesses, stated plainly
 
-1. **What PyPI serves is broken and the repo is not.** 0.4.1 is the newest
-   upload; `assay init` there dies with `KeyError: 'uid'`. The fix is committed
-   and pushed (aa1fc0f, green on 3.10–3.13) and built into `dist/`. The only
-   thing between it and users is a missing trusted-publisher entry on PyPI —
-   cause confirmed from the failed CI logs, not inferred. Needs the user.
-2. **No evidence anyone needs this.** The product thesis — that a subnet owner
+1. **No evidence anyone needs this.** The product thesis — that a subnet owner
    who runs it finds a defect before an attacker does — is untested. Nobody has
-   been asked.
-3. **History is 1-2 points deep.** `assay history --record` skips observations
+   been asked. This is now the top problem, because the installable artifact
+   finally works and is still uninstalled.
+2. **History is 1-2 points deep.** `assay history --record` skips observations
    inside 30 minutes, so a real trend needs days of wall-clock time, not effort.
    Not fixable in an iteration; needs the loop to keep running.
-4. **The live path needs `bittensor` installed**, which is a heavy dependency
-   with proxy requirements that break on flaky networks.
+3. **The live path needs `bittensor` installed**, which is a heavy dependency
+   with proxy requirements that break on flaky networks. Untested end to end
+   since the last machine change.
+4. **Real-subnet evidence is two adapters.** `examples/real/` holds the official
+   template pattern and harmonic rank decay, both reproduced by hand, neither
+   named to a specific subnet. Two is a demo; five is a category.
 5. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
 6. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
    come back.
-7. **The site's status is unknown from here.** This machine's DNS is
-   intercepted; see next-up #2. Unverified, not broken.
+7. **The site's deployment is unverified from here.** This machine's DNS is
+   intercepted. The site builds locally and is pushed; whether Vercel picked it
+   up is unknown. Do not read anything into a failed fetch from this host.
 
 ## Next up (ordered, replace when done)
 
-1. **BLOCKED ON THE USER: upload 0.6.0 to PyPI.** The cause is now known
-   exactly, from CI, not guessed. `.github/workflows/publish.yml` ran twice
-   (run 46141403363, tag `v0.4.0`) and both failed at the upload step with:
-
-   ```
-   invalid-publisher: valid token, but no corresponding publisher
-   (Publisher with matching claims was not found)
-   ```
-
-   So the PyPI **project exists but has no trusted publisher configured**. The
-   OIDC token GitHub mints is fine — PyPI just has no claim set to match it
-   against. Fix: https://pypi.org/manage/account/publishing/ → add
-   owner `yu7dan`, repository `assay`, workflow `publish.yml`, environment
-   `pypi`. Then push a `v0.6.0` tag; the workflow does the rest. (0.4.0/0.4.1
-   themselves were uploaded by token, before OIDC was wired up.)
-
-   Meanwhile users install 0.4.1 where `assay init` raises `KeyError: 'uid'`.
-2. **Verify the site from a network that is not intercepted.** From this
-   machine `assay-bittensor.vercel.app` resolves to 108.160.167.156 (a
-   known-poisoned address here) and returns no HTTP response; DoH is blocked
-   too, so this says nothing about the site. Do not act on it. Check from a
-   normal connection before touching the README badge. Site source: `../site`.
-3. **Add 3 more real subnet adapters.** Two is a demo; five is a category. Good
-   candidates: macrocosm-os/data-universe (data desirability), taoshidev/time-series
-   (prediction scoring), and a subnet with a custom quality model.
-4. Publish the real-subnet results to the docs site — currently they only exist in
-   the repo README, which most judges will not scroll to.
-5. Look at the site on a phone. Never checked at 390px.
-6. Verify a clean-machine install including the chain extra. The offline install
-   is verified (see iteration 2); the `[chain]` extra needs the network.
+1. **Add 3 more real subnet adapters — and record what the first attempt
+   found.** Two is a demo; five is a category. Start here because there is now
+   a dead end documented: **SN9 (IOTA) cannot be reproduced as a scoring rule.**
+   `macrocosm-os/prompting@main`, `src/validator/src/validator/validator.py`,
+   `weight_loop()` does not score anything — it fetches a global weight vector
+   from an orchestrator over HTTP, and on any exception or timeout it calls
+   `copy_weights_from_chain()`. So SN9's mechanism lives off-chain in a service
+   the miner cannot see, and its validator's local behaviour is "reuse whatever
+   the chain last said". That is a real finding, not an adapter: a subnet whose
+   incentive is unauditable from the repo. Worth a section in the README's
+   real-subnets part, and worth checking how many of the 17 modelled subnets
+   have since moved the same way. Pick the three adapters from subnets that
+   still compute a reward in published Python.
+2. **Publish the real-subnet results to the site docs** — they exist in the repo
+   README only, which most judges will not scroll to. 20 doc pages are authored
+   in `../site/lib/docs.ts`; there is no page for `examples/real/`.
+3. Look at the site on a phone. Never checked at 390px.
+4. Verify a clean-machine install including the `[chain]` extra. The base extra
+   is verified from PyPI (iteration 3); `[chain]` still needs the network.
+5. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+   root — v0.6.1 qualifies — plus ticking the listing in the UI; check whether
+   that needs the user).
+6. Write the first dated artifact since the film. Nothing on this project has a
+   date that says it is alive.
 
 ## Needs the user
 
-1. **One click on PyPI.** Add a trusted publisher at
-   https://pypi.org/manage/account/publishing/ with exactly these values —
-   CI already proved they are the claims being sent:
-
-   | field | value |
-   |---|---|
-   | PyPI project name | `assay-bittensor` |
-   | Owner | `yu7dan` |
-   | Repository | `assay` |
-   | Workflow name | `publish.yml` |
-   | Environment | `pypi` |
-
-   Then I can tag `v0.6.0` and the release goes out by itself. If you would
-   rather not, `./publish.sh <token>` works too — `dist/` is built and
-   verified.
+1. **Five people to ask, and a channel to ask them in.** The product's untested
+   claim is that a subnet owner finds a defect before an attacker does. That
+   needs one sentence sent to real subnet owners (Discord `#subnet-owners`, or
+   the Bittensor forum). I will not send anything without approval — say how you
+   want it addressed and where, and I will draft it for you to send.
 2. **A yes/no on whether the demo film should ship at all.** It is 8.9 MB, now
    excluded from the sdist, still in the repo. Fine either way — recording it
    here so the decision is not made twice.
@@ -119,6 +106,16 @@ project is measured against a package whose first command crashes.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 3 — release out; output stopped contradicting itself
+Verified 0.6.0 from PyPI in a clean 3.13 venv: `pip install` → `assay init` →
+`assay run` works, exit 1 on 5/7 failures. Then found the one row the harness
+uses to prove it is not stuck: `PASS honest_baseline … honest share >= 0.95
+… 0.000`. The value is the shortfall, so the number and the sentence read as
+opposites. Criterion renamed to `all-honest shortfall <= 0.05`, shipped as
+0.6.1 (run 46254225937, verified again from PyPI), site + hero terminal updated
+to the real numbers. Also learned: PyPI's simple page caches for 600 s, so
+`pip install --upgrade` served 0.6.0 for a minute after 0.6.1 was live.
 
 ### 2 — `assay init` was broken in every published release
 Walked the on-ramp as a stranger on a clean venv: `assay init my_subnet.py`

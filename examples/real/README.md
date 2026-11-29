@@ -51,6 +51,36 @@ hotkeys all submitting one answer **amplifies** to 3.28× its fair share, becaus
 four copies of the same answer occupy four ranks. Noise also earns 25%, since a
 fast wrong answer still ranks above a slow right one.
 
+## One we could not reproduce, and why that is a finding
+
+`SN9` (IOTA, `macrocosm-os/prompting`) has no scoring rule inside its validator
+to reproduce. In `src/validator/src/validator/validator.py`, `weight_loop()`
+fetches a ready-made weight vector over HTTP:
+
+```python
+scores = await ValidatorAPIClient.get_global_miner_scores(hotkey=self.wallet.hotkey)
+subnet_scores = SubnetScores.model_validate(scores)
+weights = {int(m.uid): m.weight for m in subnet_scores.miner_scores}
+await self.set_weights(weights=weights)
+```
+
+and on any exception or timeout it calls `copy_weights_from_chain()`, which
+takes a **stake-weighted average of the weights other validators already
+submitted** and submits that.
+
+Two consequences, neither of which is a criticism of a team that had reasons:
+
+- **The incentive is off-chain.** Whether a miner is paid depends on a service
+  no miner can inspect, so the thing to attack is that service's input, not the
+  math. assay cannot test it, and neither can a subnet owner reading the repo.
+- **The fallback is consensus copying.** The "degraded" path is not degradation,
+  it is agreement: a validator with no opinion adopts the stake-weighted opinion
+  of the set. That is the same concentration problem `assay consensus` measures
+  on the validator side, arriving by design rather than by collusion.
+
+Worth checking against the other 16 subnets in `assay fidelity`: how many now
+compute nothing locally?
+
 ## Adding your subnet
 
 Copy the closest pattern, replace the scoring body with your own, and run it:
