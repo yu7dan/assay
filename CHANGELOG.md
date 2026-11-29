@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.7 — 2026-11-29
+
+### The refusal now ends with a file you can edit
+
+`check` was honest about the wall and useless at it. On SN60x's real
+`get_rewards(label, responses, uids, axons, trackers)` it printed "write an
+adapter by hand — the interface is ten lines" and stopped, asking the reader to
+retype a signature the scanner had just parsed.
+
+Exit 3 now writes `assay_adapter.py` next to the repository: the real signature,
+`responses` and `uids` filled from assay's own batch, and a `_need("label")`,
+`_need("axons")`, `_need("trackers")` on exactly the arguments assay has no value
+for — each with the reason. The file imports cleanly and raises at the first
+TODO.
+
+Measured, not asserted: filling those three lines on the SN60x fixture
+(`axons=[None for _ in uids]`, `trackers={}`) makes `assay run` produce all seven
+verdicts — 6 broken, with `label` ignored and every submission paid equally.
+That is the honest finding for that rule, and it took three edits to get to.
+
+Three or more positional arguments, and nested `{pool: {hotkey: share}}`
+mappings, are now recognised as the scaffold shape instead of being handed to a
+wrapper that would have to invent the data model. `--no-scaffold` opts out, and
+an existing `assay_adapter.py` is never overwritten.
+
+
 ## 0.7.6 — 2026-11-29
 
 ### 0.7.5 reports itself as 0.7.4

@@ -955,6 +955,25 @@ def _pair_order(
     return None
 
 
+def _find_def(candidate: Candidate, root: Path) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
+    """The AST node for the scanned function, matched by name *and* line."""
+    path = root / candidate.path
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, SyntaxError, ValueError):
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == candidate.function and node.lineno == candidate.lineno:
+                return node
+    return None
+
+
+def _mapping_depth(rendered: str) -> int:
+    """How deeply a mapping annotation nests: 1 for `dict[str, float]`."""
+    return sum(rendered.count(word) for word in ("dict", "Dict", "Mapping"))
+
+
 def _call_shape(candidate: Candidate, root: Path) -> str:
     """Does this function want one quality, or the whole batch?
 
@@ -963,19 +982,15 @@ def _call_shape(candidate: Candidate, root: Path) -> str:
     quality, and the rule iterates a mapping. Nothing was wrong with the rule;
     the call was the wrong shape. Same file, same mechanism, two different
     wrappers needed, so the wrapper is chosen by the signature.
-    """
-    path = root / candidate.path
-    try:
-        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
-    except (OSError, SyntaxError, ValueError):
-        return "scalar"
 
-    target = None
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.name == candidate.function and node.lineno == candidate.lineno:
-                target = node
-                break
+    `scaffold` is the fourth answer, and the honest one for the shape most real
+    subnets use: three or more arguments whose parameters *are* the data model
+    (`get_rewards(label, responses, uids, axons, trackers)` on SN60x,
+    `compute_hotkey_weights(qualifiers, t_burn, top_hotkey)` on ORO). A wrapper
+    would have to invent four of those five, so it refuses up front and writes a
+    file to edit instead.
+    """
+    target = _find_def(candidate, root)
     if target is None:
         return "scalar"
 
@@ -983,13 +998,20 @@ def _call_shape(candidate: Candidate, root: Path) -> str:
     if positional and positional[0].arg in ("self", "cls"):
         positional = positional[1:]
 
+    if len(positional) >= 3:
+        return "scaffold"
+
     order = _pair_order(positional, target)
     if order is not None:
         return f"pair:{order}"
 
+    # `{pool: {hotkey: share}}` is not something a generic wrapper can fill: the
+    # outer key is a task URL or a pool id, and no Batch names one.
     for arg in positional:
         if arg.annotation is not None:
             rendered = ast.unparse(arg.annotation) if hasattr(ast, "unparse") else ""
+            if _mapping_depth(rendered) >= 2:
+                return "scaffold"
             if _is_mapping_type(rendered):
                 return "mapping"
 
@@ -1007,8 +1029,15 @@ def write_adapter(
     found: Discovery, candidate: Candidate, out: Path, stub_imports: bool = True
 ) -> Path:
     """Write a runnable adapter that calls the selected function."""
+    from .scaffold import scaffold_source
+
     reasons = "; ".join(candidate.reasons) or "highest heuristic score"
     shape = _call_shape(candidate, found.root)
+    if shape == "scaffold":
+        # Nothing to wrap: the rule's arguments are the subnet's data model.
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(scaffold_source(found, candidate), encoding="utf-8")
+        return out
     source = ADAPTER_TEMPLATE.format(
         repo=str(found.root.resolve()),
         label=candidate.label,

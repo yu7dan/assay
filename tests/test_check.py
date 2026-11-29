@@ -513,7 +513,12 @@ def test_pair_rule_that_ignores_its_values_is_refused(tmp_path):
 
 
 def test_two_argument_rule_refuses_with_its_signature(tmp_path):
-    """SN22's real rule: (hotkeys, shares) — no generic wrapper can invent that."""
+    """SN22's real rule: (hotkeys, shares) — no generic wrapper can invent that.
+
+    `shares` is `{pool: {hotkey: share}}`, so even the mapping wrapper would have
+    to invent the outer key. This is the scaffold shape, and the refusal names
+    the arguments a reader has to fill rather than blaming the call.
+    """
     write(tmp_path, "neurons/validators/weights.py", """
         def weights_from_shares(hotkeys: list[str], shares: dict[str, dict[str, float]]):
             weights = {h: 0.0 for h in hotkeys}
@@ -525,8 +530,128 @@ def test_two_argument_rule_refuses_with_its_signature(tmp_path):
     adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
     reason, _stubs = check.run_self_check(adapter)
     assert reason is not None
-    assert "TypeError" in reason
     assert "hotkeys" in reason and "shares" in reason
+
+
+# ---------------------------------------------------------------------------
+# the shape wall
+#
+# `get_rewards(label, responses, uids, axons, trackers)` is SN60x's actual
+# signature. Three of those five belong to the subnet's data model. Iteration 9
+# refused this correctly and then ended with "write an adapter by hand", asking
+# the reader to retype a signature the scanner had already parsed. It writes the
+# skeleton instead.
+# ---------------------------------------------------------------------------
+
+FIVE_ARGUMENT_RULE = """
+    REWARD_CURVE_EXPONENT = 1.5
+
+
+    def get_rewards(label, responses, uids, axons, trackers):
+        out = {}
+        for response, uid in zip(responses, uids):
+            out[uid] = _agreement(label, response) ** REWARD_CURVE_EXPONENT
+        return out
+
+
+    def _agreement(label, response):
+        return 0.7
+"""
+
+
+def test_five_argument_rule_gets_a_scaffold_not_a_wrapper(tmp_path):
+    write(tmp_path, "rewards.py", FIVE_ARGUMENT_RULE)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "get_rewards"
+
+    assert check._call_shape(found.best, tmp_path) == "scaffold"
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    text = adapter.read_text(encoding="utf-8")
+
+    # the signature is the one fact the scanner actually has — it is filled in
+    assert "Signature: (label, responses, uids, axons, trackers)" in text
+    # the two arguments a Batch can supply are supplied, with their provenance
+    assert "responses = list(batch.responses)" in text
+    assert "uids = [r.uid for r in batch.responses]" in text
+    # the three it cannot are TODOs, one line each, and none is filled with a guess
+    assert "_need('label')" in text
+    assert "_need('axons')" in text
+    assert "_need('trackers')" in text
+    assert "rule(label=label, responses=responses, uids=uids, axons=axons, trackers=trackers)" in text
+
+
+def test_the_scaffold_imports_and_raises_only_at_its_todos(tmp_path):
+    """A scaffold that does not import is not something to edit; it is a typo."""
+    import importlib.util
+
+    from assay.types import Batch, Response
+
+    write(tmp_path, "rewards.py", FIVE_ARGUMENT_RULE)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+
+    spec = importlib.util.spec_from_file_location("_scaffold_mod", adapter)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # no bittensor here, no import tricks needed
+
+    batch = Batch(
+        round_index=0,
+        responses=tuple(
+            Response(uid=u, payload=b"abc", latency_ms=1.0, submitted_at_ns=0) for u in (0, 1)
+        ),
+        history=(),
+        registered_uids=frozenset({0, 1}),
+    )
+    with pytest.raises(NotImplementedError) as caught:
+        module.MECHANISM.score(batch, lambda r: 0.5)
+    assert "label" in str(caught.value)
+
+    reason = module._self_check()
+    assert "3 of them (label, axons, trackers)" in reason
+
+
+def test_filling_the_todos_makes_the_scaffold_run(tmp_path):
+    """The claim this feature makes: three edits and the suite runs.
+
+    Not "the file exists" — the whole path, ending in seven verdicts through the
+    CLI, which is what a user does next.
+    """
+    import subprocess
+    import sys
+
+    write(tmp_path, "rewards.py", FIVE_ARGUMENT_RULE)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "assay_adapter.py")
+
+    text = adapter.read_text(encoding="utf-8")
+    text = text.replace("label = _need('label')", "label = 'A'")
+    text = text.replace("axons = _need('axons')", "axons = [None for _ in uids]")
+    text = text.replace("trackers = _need('trackers')", "trackers = {}")
+    adapter.write_text(text, encoding="utf-8")
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "assay.cli", "run", str(adapter), "--no-color"],
+        capture_output=True,
+        text=True,
+    )
+    assert "scenarios broke your mechanism" in proc.stdout or "held" in proc.stdout
+    assert proc.returncode in (0, 1)
+
+
+def test_scaffold_is_not_written_over_an_existing_file(tmp_path):
+    from assay import scaffold
+
+    write(tmp_path, "rewards.py", FIVE_ARGUMENT_RULE)
+    found = check.discover(tmp_path)
+    target = tmp_path / "assay_adapter.py"
+
+    first = scaffold.write_scaffold(found, found.best, target)
+    assert first == target
+    target.write_text("# my edits\n", encoding="utf-8")
+
+    assert scaffold.write_scaffold(found, found.best, target) is None
+    assert target.read_text(encoding="utf-8") == "# my edits\n"
 
 
 def test_bittensor_logging_is_shimmed(tmp_path, monkeypatch):

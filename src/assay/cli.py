@@ -137,6 +137,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="refuse when the rule's imports are missing instead of substituting placeholders",
     )
+    check.add_argument(
+        "--no-scaffold",
+        action="store_true",
+        help="do not write assay_adapter.py when the rule cannot be called generically",
+    )
     check.add_argument("--seed", type=int, default=0)
     check.add_argument("--no-color", action="store_true")
 
@@ -576,9 +581,31 @@ def cmd_check(args: argparse.Namespace) -> int:
                 "  Nothing is wrong with the subnet. The scanner wrapped the function it\n"
                 f"  found ({chosen.label}) but could not supply the arguments that function\n"
                 "  expects, so any verdict from here would describe the wrapper rather\n"
-                "  than the mechanism. Write an adapter by hand — the interface is ten lines.\n",
+                "  than the mechanism.\n",
                 file=sys.stderr,
             )
+            # The refusal used to end at "write an adapter by hand", which asks
+            # the reader to retype a signature the scanner already parsed. Write
+            # the skeleton instead: real signature, the arguments assay can fill,
+            # a _need() on each one it cannot.
+            if not getattr(args, "no_scaffold", False):
+                from . import scaffold as scaffold_mod
+
+                target = root / "assay_adapter.py"
+                written = scaffold_mod.write_scaffold(found, chosen, target)
+                if written is not None:
+                    print(
+                        f"  Wrote a starting point: {written}\n"
+                        "  It has the rule's real signature and one TODO per argument assay\n"
+                        "  cannot fill. Fill them, then: "
+                        f"assay run {target}\n",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"  {target} already exists — not overwriting it.\n",
+                        file=sys.stderr,
+                    )
         return 3
 
     scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)

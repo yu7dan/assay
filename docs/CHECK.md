@@ -27,7 +27,7 @@ why.
 |---|---|---|
 | 0 / 1 | the suite ran; 0 means all seven held | read the table |
 | 2 | no scoring function found in this repository | write an adapter by hand |
-| 3 | a function was found but could not be reproduced | write an adapter by hand |
+| 3 | a function was found but could not be reproduced | edit `assay_adapter.py`, which exit 3 writes for you |
 
 **Exit 3 is the important one.** It means the scanner found something plausible
 and then discovered it could not call it correctly. Reporting "your mechanism
@@ -54,7 +54,29 @@ ones that need a query, a model, or a service.
 
 ## When it refuses
 
-Write the adapter by hand. It is ten lines:
+Exit 3 writes a starting point to `assay_adapter.py` in the repository you
+scanned — the rule's real signature, the arguments assay can supply filled in,
+and a `_need()` call on each one it cannot:
+
+```python
+    def score(self, batch: Batch, evaluate):
+        rule = _load()
+        uids = [r.uid for r in batch.responses]  # uids in batch order
+        responses = list(batch.responses)  # assay's own Response objects — convert if yours differ
+        label = _need('label')  # TODO: ground truth for the round — which label the scenario means is your call
+        axons = _need('axons')  # TODO: no annotation — read the rule's body for what it wants
+        trackers = _need('trackers')  # TODO: no annotation — read the rule's body for what it wants
+        produced = rule(label=label, responses=responses, uids=uids, axons=axons, trackers=trackers)
+        return _as_weights(produced, [r.uid for r in batch.responses])
+```
+
+That came from SN60x's `get_rewards(label, responses, uids, axons, trackers)`.
+Three arguments describe the subnet's data model; assay will not invent them,
+but it will not make you retype the signature either. Fill the three `_need`
+lines and the suite runs. `--no-scaffold` skips the file, and an existing
+`assay_adapter.py` is never overwritten.
+
+Or write it yourself — the interface is one method:
 
 ```python
 from assay import Batch, Mechanism
@@ -77,6 +99,7 @@ is written to a temp directory — pass `--keep-adapter` to inspect it.
 --function NAME     name the rule explicitly, skipping the ranking
 --scenario NAME     run only this scenario (repeatable)
 --keep-adapter      keep the generated adapter in the working directory
+--no-scaffold       do not write assay_adapter.py on exit 3
 --format json       machine-readable report
 ```
 

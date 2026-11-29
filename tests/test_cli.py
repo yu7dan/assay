@@ -346,6 +346,49 @@ def test_check_strict_imports_refuses(tmp_path: Path) -> None:
     assert proc.returncode == 3
 
 
+def test_check_refusal_leaves_an_adapter_to_edit(tmp_path: Path) -> None:
+    """The refusal used to end at "write one by hand" and hand back nothing.
+
+    SN60x's real rule takes five arguments. Three of them are the subnet's data
+    model, so no verdict is possible — but the scanner has already parsed the
+    signature, and the user should not have to retype it.
+    """
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    (repo / "rewards.py").write_text(
+        "def get_rewards(label, responses, uids, axons, trackers):\n"
+        "    out = {}\n"
+        "    for response, uid in zip(responses, uids):\n"
+        "        out[uid] = 0.5\n"
+        "    return out\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(repo), "--no-color")
+
+    assert proc.returncode == 3
+    assert "Traceback" not in proc.stderr
+    scaffold = repo / "assay_adapter.py"
+    assert scaffold.exists()
+    assert "Wrote a starting point" in proc.stderr
+
+    text = scaffold.read_text(encoding="utf-8")
+    assert "Signature: (label, responses, uids, axons, trackers)" in text
+    assert "_need('axons')" in text
+
+
+def test_check_no_scaffold_writes_nothing(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True)
+    (repo / "rewards.py").write_text(
+        "def get_rewards(label, responses, uids, axons, trackers):\n"
+        "    return {uid: 0.5 for uid in uids}\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(repo), "--no-scaffold", "--no-color")
+    assert proc.returncode == 3
+    assert not (repo / "assay_adapter.py").exists()
+
+
 def test_check_does_not_blame_the_module_for_a_call_shape_error(tmp_path: Path) -> None:
     """A stubbed type in the *signature* is not the module failing to import.
 
