@@ -5,16 +5,13 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 9 — `check` knew two call shapes and refused
-a third that real subnets actually use: `compute_weights(hotkeys, scores)`.
-The pair shape is now detected and called without inventing subnet data, shipped
-as 0.7.5. Still no verdict on a *named* real subnet: every repo probed with the
-shape turns out to take 3–5 arguments — `(label, responses, uids, axons,
-trackers)` on SN60x, `(qualifiers, t_burn, top_hotkey)` on ORO — so the wrapper
-needs the next shape, not this one. That is the finding, and it changes what
-"one real verdict" costs: the generic wrapper will never cover most subnets
-without inventing their data model, so the honest next move is a *rendered
-adapter scaffold* rather than a fourth guess.)
+Last updated: 2026-11-29 (iteration 10 — exit 3 stopped being a dead end. It now
+writes `assay_adapter.py` with the rule's real signature, `responses`/`uids`
+filled from assay's own batch, and `_need()` on exactly the arguments that belong
+to the subnet's data model. Verified end to end: filling those three TODOs on the
+SN60x fixture makes `assay run` produce all 7 verdicts (6 broken). 0.7.7 built and
+installed from a wheel in a clean 3.13 venv; the same refusal + scaffold works
+from that install. Push is stuck again on this host's network — see below.)
 
 **Note for the next iteration: two loop instances ran concurrently on
 2026-11-29 19:31–19:50 and interleaved commits in the same files.** Check
@@ -41,13 +38,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 258 passing |
+| tests | 264 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.6 — verified from PyPI in a clean venv: `assay --version` says 0.7.6, and `check` on a two-argument `(hotkeys, scores)` rule produces all 7 verdicts (2 PASS, 5 FAIL). 0.7.5 is the same code, needs yanking** |
+| **PyPI** | **0.7.6 live. 0.7.7 is built, installed and verified locally (clean 3.13 venv, `assay --version` = 0.7.7, scaffold written on the 5-arg fixture) but **not yet uploaded** — `git push` timed out 3× from this host at 15:20, so the tag has not been pushed and CI never ran. Next iteration: push `ad9e416`, then `git tag v0.7.7 && git push --tags`, then verify from PyPI** |
 | real users | **zero** |
 | revenue | none |
 
@@ -74,13 +71,15 @@ nobody has done so.
    the first reproduced from a named subnet's repository and the first that
    mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
 5. **`assay check` has still never produced a verdict on a *named* real subnet.**
-   Two wrappers exist and both work on fixtures, and the pair shape now covers
-   `compute_weights(hotkeys, scores)` — but every real function read today takes
-   3–5 arguments (`(label, responses, uids, axons, trackers)`, `(qualifiers,
-   t_burn, top_hotkey)`), whose parameters are the subnet's data model. A generic
-   wrapper cannot fill those without inventing them, and inventing them is the
-   one thing this tool must not do. That is not a bug to patch with a third
-   shape; it decides the next feature (a rendered adapter scaffold, next-up #1).
+   The shape wall is now *handled* rather than hit: SN60x's
+   `get_rewards(label, responses, uids, axons, trackers)` and ORO's
+   `compute_hotkey_weights(qualifiers, t_burn, top_hotkey)` end at exit 3 *with a
+   scaffold to fill*, and filling SN60x's three TODOs runs the full suite
+   (6 of 7 broken — it ignores `label` and pays every submission equally, which is
+   the true finding for that simplification). What is still missing is the last
+   mile: nobody has filled a scaffold for a real subnet on a machine that has that
+   subnet's data and reported the verdict. That is now a 10-minute manual job, not
+   a feature gap.
 6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
 7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
@@ -91,33 +90,21 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Stop hunting for the one magic signature — render a scaffold instead.**
-   Iteration 9 measured the wall: of eight real weight functions read today, the
-   arities were 5 (`get_rewards(label, responses, uids, axons, trackers)` on
-   Natix SN60x), 3 (`compute_hotkey_weights(qualifiers, t_burn, top_hotkey)` on
-   ORO), 2 (`convert_weights_and_uids_for_emit(uids, weights)` on Natix) and 2
-   (`weights_from_shares(hotkeys, shares)` on SN22, pool-keyed). Only the last
-   two are shapes a generic wrapper can honestly fill, and one of them is nested.
-   A fourth guessed shape will not fix that; the arguments *are* the subnet's
-   data model. So: when `check` refuses on shape, write `assay_adapter.py`
-   pre-filled with the rule's real signature and a TODO per argument, so the
-   refusal ends with something to edit (ten lines) rather than nothing.
-   Verifiable: a test that a refusal on a 5-argument rule still writes a
-   scaffold that imports and raises only at the TODOs.
-2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (needs
-   pandas and a whole asset-class model); it is a `check`-ranking test case, not
-   an adapter. Natix SN60x `get_rewards` is a good third: `0.5*MCC_100 +
-   0.5*accuracy_10`, times `compute_penalty(pred)`, raised to
-   `REWARD_CURVE_EXPONENT` — small, published, and it has a real failure mode
-   (the 100-window MCC lags a miner that is only good recently).
-3. **Look at the site on a phone.** Never checked at 390px.
-4. Verify a clean-machine install including the `[chain]` extra. The base extra
-   is verified from PyPI (iteration 3); `[chain]` still needs the network.
-5. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
-   root — v0.7.5 qualifies — plus ticking the listing in the UI; check whether
-   that needs the user).
-6. Write the first dated artifact since the film. Nothing on this project has a
-   date that says it is alive.
+1. **Ship 0.7.7.** `git push` + `git tag v0.7.7` + `git push --tags` (HTTP/1.1,
+   retry — it failed three times at 15:20 and succeeded on retry on previous
+   days). Then verify from PyPI in a clean venv: `assay --version` = 0.7.7 and
+   `check` on a 5-arg fixture writes `assay_adapter.py`.
+2. **Fill one real scaffold.** The scaffold makes this a data-entry job instead of
+   a modelling one: pick SN60x or ORO, fill the `_need()` lines from the subnet's
+   own repo, run, and record the verdict. That is the first *named* real-subnet
+   verdict and the point of the last two iterations.
+3. **Add 2 more real subnet adapters** (`examples/real/`) — five is a category.
+   Natix SN60x `get_rewards` is the natural third: `0.5*MCC_100 + 0.5*accuracy_10`
+   × `compute_penalty`, raised to `REWARD_CURVE_EXPONENT`.
+4. **Look at the site on a phone.** Never checked at 390px.
+5. Verify a clean-machine install including the `[chain]` extra.
+6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+   root plus ticking the listing; check whether that needs the user).
 
 ## Needs the user
 
@@ -137,6 +124,21 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 10 — exit 3 now leaves a file to edit (0.7.7)
+Iteration 9 ended at the honest conclusion "a fourth guessed shape will not fix
+this", and the refusal ended at "write an adapter by hand" — after which the user
+had to retype a signature the scanner had already parsed. Now exit 3 writes
+`assay_adapter.py`: real signature, `responses`/`uids` filled from assay's Batch,
+`_need("label")` / `_need("axons")` / `_need("trackers")` on the rest with the
+reason each is unfillable, plus `_as_weights()` and a `_self_check()` that says
+what the file is. Shape detection has a fourth answer, `scaffold`, for ≥3
+positional args and for nested `{pool: {hotkey: share}}` mappings (which used to
+be handed to the mapping wrapper and repaid with a bogus constant-zero verdict).
+Verified: the scaffold imports in a venv with no bittensor, raises at the first
+TODO, and after three edits `assay run` yields all 7 verdicts (6 broken).
+`--no-scaffold` opts out; an existing `assay_adapter.py` is never overwritten.
+264 tests. Not published — push timed out.
 
 ### 9 — `check` refused a call shape real subnets actually use (0.7.5)
 `compute_weights(hotkeys, scores)` — identifiers and values as two parallel
