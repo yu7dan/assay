@@ -6,8 +6,8 @@ iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
 Last updated: 2026-11-29 (iteration 6 — `assay check`'s ranking was measured
-against two real subnets and fixed; both now return the mechanism at rank 1.
-0.7.0 is live on PyPI; the ranking fix sits unreleased on top of it.)
+against two real subnets, fixed, and shipped as 0.7.1; both now return the
+mechanism at rank 1, and the site's real-subnet page finally shows SN22.)
 
 ---
 
@@ -18,8 +18,9 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.7.0 (verified from the JSON API; this iteration's
-  ranking fix is *not* in it)
+- PyPI: `assay-bittensor` v0.7.1 — published 11:26 UTC by the trusted publisher
+  (run success), then `pip install` + `assay init` + `assay run` + `assay check`
+  verified in a clean 3.13 venv
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -34,7 +35,7 @@ observation history.
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.0 — `pip install` + `assay init` + `assay run` verified from PyPI in a clean 3.13 venv (at 0.6.1; 0.7.0 untested that way)** |
+| **PyPI** | **0.7.1 — `pip install` + `assay init` + `assay run` + `assay check` verified from PyPI in a clean 3.13 venv** |
 | real users | **zero** |
 | revenue | none |
 
@@ -76,27 +77,23 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Release the ranking fix as 0.7.1 and re-run the PyPI path.** `0.7.0` is on
-   PyPI; the fix in this iteration is not. Bump `pyproject.toml`, tag, let the
-   trusted publisher run, then `pip install` into a clean venv and check that
-   `assay check` on a tiny repo still scaffolds. Nothing here needs the user.
-2. **Get one real subnet rule to import.** Every `assay check` on third-party
+1. **Get one real subnet rule to import.** Every `assay check` on third-party
    code has died at import (SN22: `desearch`; SN8: `vali_objects`). Find a subnet
    whose scoring file imports with only stdlib+numpy, clone it, and get a real
    verdict out of `check` — that is the feature's unproven half. Try SN1/SN13/
    SN19-style repositories with a small `validator/` tree.
-3. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
+2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
    needs pandas and a whole asset-class model); it is a `check`-ranking test
    case, not an adapter. Good candidates: subnets whose validator computes a
    reward from a `dict` of responses in <200 lines.
-4. **Look at the site on a phone.** Never checked at 390px. (The real-subnet
+3. **Look at the site on a phone.** Never checked at 390px. (The real-subnet
    page now carries SN22 and the `check` measurements — iteration 6.)
-5. Verify a clean-machine install including the `[chain]` extra. The base extra
+4. Verify a clean-machine install including the `[chain]` extra. The base extra
    is verified from PyPI (iteration 3); `[chain]` still needs the network.
-6. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
+5. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
    root — v0.7.1 qualifies — plus ticking the listing in the UI; check whether
    that needs the user).
-7. Write the first dated artifact since the film. Nothing on this project has a
+6. Write the first dated artifact since the film. Nothing on this project has a
    date that says it is alive.
 
 ## Needs the user
@@ -125,9 +122,11 @@ timed out, `raw.githubusercontent.com` is instant): SN22 `format_score()` (rank
 `combine_scores()`. Also `examples/real` now reports "Already 3 assay mechanisms"
 and runs the leader directly instead of wrapping `Mechanism.score` in a wrapper
 that would call it with a float; `--function Owner.method` disambiguates.
-240 tests, committed 25c2b9c, and 0.7.1 verified end to end from a locally built
-wheel in a clean venv (`assay check` on a synthetic repo produced all seven
-verdicts for the first time from an install). The site's "Real subnet rules" page
+240 tests; shipped as **0.7.1** (tag 11:25 UTC, publish run success) and verified
+from PyPI in a clean 3.13 venv: `pip install` → `assay init` → `assay run` (7
+verdicts) → `assay check` on a small repo (all 7 verdicts, no self-check
+refusal). That last one is the first time `check` has produced a verdict from an
+installed build. The site's "Real subnet rules" page
 was stale at two adapters — it now has SN22, the `check` measurement table, and
 "three shapes, three verdicts"; `next build` green.
 **Network note: `git push` over the default HTTP/2 hangs past 120 s from this
