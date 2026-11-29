@@ -123,6 +123,18 @@ def _build_parser() -> argparse.ArgumentParser:
     fid.add_argument("--format", "-f", choices=["table", "json"], default="table")
     fid.add_argument("--no-color", action="store_true")
 
+    check = sub.add_parser(
+        "check",
+        help="scan a subnet repository, generate an adapter, and run the suite",
+    )
+    check.add_argument("repo", help="path to a cloned subnet repository")
+    check.add_argument("--function", help="name the scoring function explicitly")
+    check.add_argument("--scenario", "-s", action="append", help="run only these scenarios")
+    check.add_argument("--format", "-f", choices=["table", "json"], default="table")
+    check.add_argument("--keep-adapter", action="store_true", help="keep the generated adapter")
+    check.add_argument("--seed", type=int, default=0)
+    check.add_argument("--no-color", action="store_true")
+
     rate = sub.add_parser(
         "rate",
         help="score subnets on observed supply structure",
@@ -450,6 +462,72 @@ def cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    """Discover a scoring rule in a repository, wrap it, and run the suite."""
+    import tempfile
+    from pathlib import Path as _Path
+
+    from . import check as check_mod
+
+    root = _Path(args.repo).expanduser().resolve()
+    if not root.is_dir():
+        print(f"assay: {root} is not a directory", file=sys.stderr)
+        return 2
+
+    found = check_mod.discover(root)
+
+    if args.function:
+        match = next((c for c in found.candidates if c.function == args.function), None)
+        if match is None:
+            print(f"assay: no function named {args.function!r} scored high enough", file=sys.stderr)
+            print(check_mod.render_discovery(found, color=not args.no_color), file=sys.stderr)
+            return 2
+        chosen = match
+    else:
+        if args.format == "table":
+            print(check_mod.render_discovery(found, color=not args.no_color), file=sys.stderr)
+        if found.best is None:
+            return 2
+        chosen = found.best
+
+    tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
+    adapter = check_mod.write_adapter(found, chosen, tmpdir / "generated.py")
+
+    # Refuse to report a mechanism failure when the adapter itself is the problem.
+    guard = check_mod.run_self_check(adapter)
+    if guard is not None:
+        print(f"\n  could not reproduce this mechanism", file=sys.stderr)
+        print(f"  \u2717 {guard}\n", file=sys.stderr)
+        print(
+            "  Nothing is wrong with the subnet. The scanner wrapped the function it\n"
+            f"  found ({chosen.label}) but could not supply the arguments that function\n"
+            "  expects, so any verdict from here would describe the wrapper rather\n"
+            "  than the mechanism. Write an adapter by hand — the interface is ten lines.\n",
+            file=sys.stderr,
+        )
+        return 3
+
+    scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
+    rep = runner.run_all(scenarios, lambda: load_mechanism(adapter), seed=args.seed)
+    rep.source = f"generated from {chosen.label}"
+    warnings = runner.sanity_check(rep)
+
+    if args.format == "json":
+        print(report_mod.render_json(rep, warnings))
+    else:
+        text = report_mod.render_table(rep, color=not args.no_color)
+        if warnings:
+            text += "\n" + "\n".join(f"  \u26a0\ufe0f  {w}" for w in warnings) + "\n"
+        print(text)
+
+    if args.keep_adapter:
+        kept = _Path.cwd() / "assay_generated_adapter.py"
+        kept.write_text(adapter.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"  adapter kept at {kept}", file=sys.stderr)
+
+    return rep.exit_code()
+
+
 def cmd_rate(args: argparse.Namespace) -> int:
     from pathlib import Path as _Path
 
@@ -699,6 +777,7 @@ def main(argv: list[str] | None = None) -> int:
         "live": cmd_live,
         "history": cmd_history,
         "rate": cmd_rate,
+        "check": cmd_check,
         "scan": cmd_scan,
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,

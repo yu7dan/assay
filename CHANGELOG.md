@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.7.0 — 2026-11-29
+
+### `assay check` — point it at a repository instead of writing an adapter
+
+The barrier to this tool was writing an adapter first. Small work for someone who
+already believes their mechanism is worth testing; enormous for someone merely
+curious, which is nearly everyone.
+
+```bash
+git clone https://github.com/your-org/your-subnet && cd your-subnet
+assay check .
+```
+
+It scans for the scoring rule, ranks candidates on explainable signals, generates
+an adapter that calls the winner, and runs the suite.
+
+**The feature's only real value is that it refuses to guess.** A scanner that picks
+wrong and then reports "seven of seven failed" produces a number that looks like a
+finding and is not. So `check` has three exits and one of them is a refusal:
+
+| exit | meaning |
+|---|---|
+| 0 / 1 | the suite ran |
+| 2 | no scoring function found |
+| 3 | found, but could not be reproduced — write an adapter by hand |
+
+Both real repositories tested end at exit 3, for different reasons, and both
+reasons are printed:
+
+- `RaoFoundation/bittensor-subnet-template` → `reward(query, response)` compares two
+  arguments. assay has no query, so both get the same value and the rule returns a
+  constant — indistinguishable from a mechanism that pays nobody.
+- `macrocosm-os/data-universe` → `ModuleNotFoundError: No module named 'torch'`.
+  The reward sits behind a dependency chain that is not installed.
+
+### What building it found
+
+**bittensor v11 removed `bt.logging`.** A subnet's reward function calls
+`bt.logging.info()` and dies with `AttributeError: bittensor.logging was removed in
+v11`. That is a compatibility problem, not a mechanism problem, so generated
+adapters shim the logger before importing the repository.
+
+**`should_set_weights() -> bool` was ranked joint-first** on a real repository,
+because returning something numeric-looking scored +2. A reward is a magnitude;
+bool-returning functions are now penalised.
+
+**`get_rewards()` nearly made `reward()` look ambiguous.** The first ambiguity check
+compared raw scores, so a batch wrapper and the rule it wraps flagged as a coin
+flip. A function whose body calls the leader confirms it rather than rivaling it.
+
+**The self-check had a false positive.** One probe submission cannot distinguish
+"ignores its input" from "returns one value for one input", so every good adapter
+was rejected. It now probes four submissions at two input levels.
+
+### Numbers
+
+Tests 216 → 251, including 15 in `tests/test_check.py` that pin the refusal paths:
+private functions, test directories, bool returns, unreachable imports, and both
+ambiguity cases.
+
 ## 0.6.1 — the honest baseline's number meant the opposite of its sentence
 
 ```

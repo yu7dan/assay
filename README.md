@@ -155,6 +155,7 @@ A full PR-commenting example lives in
 | command | what it answers |
 |---|---|
 | `assay run` | does my mechanism survive seven adversaries? |
+| `assay check` | point it at my repo instead of writing an adapter |
 | `assay consensus` | what can a hostile validator do to it? |
 | `assay scan` | which subnets look structurally fragile right now? |
 | `assay history` | is this subnet's supply base widening or narrowing? |
@@ -255,6 +256,46 @@ Five shapes, all in one sample:
 **Caveat that travels with this table:** `incentive` is a per-epoch quantity. A
 zero means "no reward that epoch", not "permanently unpaid". The scan ranks where
 to investigate; it does not accuse anyone.
+
+## Point it at a repository
+
+The barrier to this tool was writing an adapter first. Small work for someone who
+already believes their mechanism is worth testing; enormous for someone merely
+curious.
+
+```bash
+git clone https://github.com/your-org/your-subnet && cd your-subnet
+assay check .
+```
+
+It scans for the scoring rule, ranks candidates on explainable signals, generates
+an adapter that calls the winner, and runs the suite.
+
+**The only real value here is that it refuses to guess.** A scanner that picks
+wrong and then reports "seven of seven failed" produces a number that looks like a
+finding and is not. So there are three exits, and one of them is a refusal:
+
+| exit | meaning |
+|---|---|
+| 0 / 1 | the suite ran |
+| 2 | no scoring function found in this repository |
+| **3** | **found, but could not be reproduced — write an adapter by hand** |
+
+Both repositories tested end at exit 3, for different reasons, and both reasons
+are printed:
+
+```
+template/validator/reward.py:24 reward()
+  → returns a constant regardless of input: reward(query, response) compares two
+    arguments, and assay has no query, so the adapter passes the same value twice
+
+rewards/data.py:368 get_data_source_weight()
+  → could not import the rule: ModuleNotFoundError: No module named 'torch'
+```
+
+Roughly: `check` reproduces a mechanism whose rule is a pure function of measured
+quality, and refuses the ones that need a query, a model, or a service. When the
+top two candidates score closely it says **ambiguous** rather than picking one.
 
 ## Real subnet patterns, not just reference mechanisms
 

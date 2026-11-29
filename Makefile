@@ -1,4 +1,4 @@
-.PHONY: install test probe conformance fidelity consensus rate track real all clean live assets video-captures
+.PHONY: install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -24,6 +24,12 @@ consensus:
 	  echo ""; echo "=============== $$m ==============="; \
 	  assay consensus examples/$$m.py --no-color || true; \
 	done
+
+# scan a subnet repo for its scoring rule and run the suite against it
+# usage: make check REPO=/path/to/subnet
+check:
+	@test -n "$(REPO)" || (echo "usage: make check REPO=/path/to/subnet"; exit 2)
+	. .venv/bin/activate && assay check "$(REPO)"
 
 # scoring rules reproduced from real subnets
 real:
