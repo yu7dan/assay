@@ -5,9 +5,9 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-29 (iteration 6 — `assay check`'s ranking was measured
-against two real subnets, fixed, and shipped as 0.7.1; both now return the
-mechanism at rank 1, and the site's real-subnet page finally shows SN22.)
+Last updated: 2026-11-29 (iteration 7 — `assay check` imports SN22's real module
+and ranks the right function; the generated wrapper now handles batch-shaped
+rules. 0.7.2. It still has not produced a verdict on third-party code.)
 
 ---
 
@@ -18,9 +18,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` v0.7.1 — published 11:26 UTC by the trusted publisher
-  (run success), then `pip install` + `assay init` + `assay run` + `assay check`
-  verified in a clean 3.13 venv
+- PyPI: `assay-bittensor` v0.7.2 — 0.7.1 published 11:26 UTC and verified in a
+  clean 3.13 venv; 0.7.2 (the batch wrapper) published on top of it
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -29,13 +28,13 @@ observation history.
 
 | | |
 |---|---|
-| tests | 240 passing |
+| tests | 251 passing |
 | commands | 12 |
 | docs pages | 20 |
 | demo film | 3:30, rendered from real stdout |
 | history observations | 30 subnets × 1 point, 1 subnet × 2 |
 | sdist | 126 KB |
-| **PyPI** | **0.7.1 — `pip install` + `assay init` + `assay run` + `assay check` verified from PyPI in a clean 3.13 venv** |
+| **PyPI** | **0.7.2 — 0.7.1's full path (`pip install` → `init` → `run` → `check`) verified in a clean 3.13 venv** |
 | real users | **zero** |
 | revenue | none |
 
@@ -61,12 +60,14 @@ nobody has done so.
    the official template pattern, harmonic rank decay, and SN22 (DEsearch) —
    the first reproduced from a named subnet's repository and the first that
    mostly holds (6 of 7). Two is a demo, three is a habit, five is a category.
-5. **`assay check` has never produced a verdict on real subnet code.** The
-   ranking is now right on both repositories measured (iteration 6), but every
-   attempt to actually *run* a found rule died at "could not import the rule" —
-   SN22 needs `desearch`, SN8 needs the whole `vali_objects` package tree. So the
-   scanner has correct aim and zero completed end-to-end runs on third-party
-   code. The next real test is a subnet whose rule imports cleanly.
+5. **`assay check` has still never produced a verdict on real subnet code.**
+   Aim is right on both repositories measured, and SN22's real module now
+   imports, but the rule it tops out at — `weights_from_shares(hotkeys, shares)` —
+   wants two subnet-specific structures (a hotkey list and per-pool nested
+   shares) that no generic wrapper can invent. Refusals are now accurate and
+   specific, which is the honest outcome, but the feature's value claim rests on
+   a run that has not happened. Next: a subnet whose top-ranked rule takes ONE
+   mapping and returns weights.
 6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
 7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
@@ -77,11 +78,11 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-1. **Get one real subnet rule to import.** Every `assay check` on third-party
-   code has died at import (SN22: `desearch`; SN8: `vali_objects`). Find a subnet
-   whose scoring file imports with only stdlib+numpy, clone it, and get a real
-   verdict out of `check` — that is the feature's unproven half. Try SN1/SN13/
-   SN19-style repositories with a small `validator/` tree.
+1. **Get one real verdict.** Find a subnet whose top-ranked rule takes a single
+   `dict` and returns weights — the shape the new batch wrapper handles — with no
+   module-level side effects in its file. Then `assay check` produces its first
+   third-party verdict, which is the feature's whole claim. Fetch the tarball via
+   `codeload.github.com/<org>/<repo>/tar.gz/refs/heads/main` (clone is dead here).
 2. **Add 2 more real subnet adapters** — five is a category. Skip SN8 (the code
    needs pandas and a whole asset-class model); it is a `check`-ranking test
    case, not an adapter. Good candidates: subnets whose validator computes a
@@ -110,6 +111,19 @@ nobody has done so.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 7 — the wrapper only knew one way to call a rule (0.7.2)
+Pulled the whole SN22 checkout (8 MB tarball via codeload — GitHub cloning is
+dead here). `check` now imports its real module and *ranks* `weights_from_shares`
+first, then failed on `TypeError: float has no len()`: the wrapper handed one
+scalar to a rule that iterates a mapping. The wrapper is now chosen by signature
+(dict annotation, or `.items()` in the body) and accepts a mapping or a weight
+vector back. Two refusals got honest: a shape mismatch prints the rule's real
+signature, and a module that constructs a stubbed dependency at import is named
+as *the module* rather than blamed on arguments. 251 tests. Also learned: SN22's
+`validator.py` cannot be imported at all here (builds a `Validator` at module
+level, needs aiohttp/wandb/pyarrow), so "rule imports cleanly" must mean "the
+file has no side effects", not "the repo is importable".
 
 ### 6 — `check` now aims at the mechanism, measured on two real subnets
 Fixed the ranking: `-> str`/`-> None` penalised like `-> bool`, a `dict[...]`

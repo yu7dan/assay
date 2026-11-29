@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.7.2 — 2026-11-29
+
+### The generated adapter only knew one way to call a rule
+
+Pointed at the full `desearch-ai/subnet-22` checkout, `assay check` ranked
+`weights_from_shares()` first — and then died on `TypeError: object of type
+'float' has no len()`. The rule takes a mapping of miner→share and the wrapper
+was handing it one quality judged as a scalar. Importing a rule and being able to
+*call* it are different problems.
+
+The wrapper is now chosen by the signature: a first parameter annotated `dict`
+/`Mapping`, or one whose body iterates `.items()`/`.values()`/`.keys()`, gets the
+whole batch as `{uid: quality}` and may return either a uid→weight mapping or a
+weight vector (numpy-returning rules emit the latter). Everything else keeps the
+per-response wrapper. A mapping rule that ignores its input is still refused as
+constant.
+
+Two refusals got more specific, because a wrong reason is its own kind of lie:
+a call-shape mismatch now prints the rule's actual signature, and a module whose
+import constructs something from a stubbed dependency is reported as *the module*,
+not as an argument mismatch.
+
 ## 0.7.1 — 2026-11-29
 
 ### `assay check` ranked a formatter over the mechanism, on real repositories

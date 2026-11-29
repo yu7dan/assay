@@ -491,6 +491,7 @@ adapter by hand — the interface is ten lines.
 from __future__ import annotations
 
 import sys
+import types
 from pathlib import Path
 
 REPO = Path({repo!r})
@@ -521,6 +522,90 @@ def _patch_bittensor():
         pass
 
 
+# Every real reward function imports bittensor, and often the subnet's own
+# package tree, which drags in torch and a dozen things this machine does not
+# have. Dying at the first ImportError means the tool has nothing to say about
+# almost every repository in the category — so a *missing* module is replaced
+# with a placeholder that answers any attribute and any call.
+#
+# The placeholder cannot do arithmetic: `stub * 0.5` raises TypeError. That is
+# deliberate. A rule that actually computes with the missing dependency fails
+# the self-check below ("constant regardless of input") instead of producing a
+# confident verdict about a stub. STUBBED lists what was replaced so the report
+# can say so.
+STUBBED = []
+
+STUB_IMPORTS = {stub_imports!r}
+
+
+class _Any:
+    # Placeholder for a name inside a missing module.
+    __slots__ = ("_label",)
+
+    def __init__(self, label):
+        object.__setattr__(self, "_label", label)
+
+    def __getattr__(self, attr):
+        if attr.startswith("__") and attr.endswith("__"):
+            raise AttributeError(attr)
+        return _Any(object.__getattribute__(self, "_label") + "." + attr)
+
+    def __call__(self, *a, **k):
+        return _Any(object.__getattribute__(self, "_label") + "()")
+
+    def __getitem__(self, key):
+        return _Any(object.__getattribute__(self, "_label") + "[]")
+
+    def __iter__(self):
+        return iter(())
+
+    def __bool__(self):
+        return False
+
+
+class _StubModule(types.ModuleType):
+    def __getattr__(self, attr):
+        if attr.startswith("__") and attr.endswith("__"):
+            raise AttributeError(attr)
+        return _Any(self.__name__ + "." + attr)
+
+
+class _StubLoader:
+    def create_module(self, spec):
+        return _StubModule(spec.name)
+
+    def exec_module(self, module):
+        module.__path__ = []
+        module.__all__ = ()
+
+
+class _StubFinder:
+    def __init__(self):
+        self.roots = set()
+
+    def find_spec(self, fullname, path=None, target=None):
+        import importlib.machinery
+
+        if fullname.split(".")[0] not in self.roots:
+            return None
+        return importlib.machinery.ModuleSpec(fullname, _StubLoader())
+
+
+_FINDER = _StubFinder()
+sys.meta_path.append(_FINDER)
+
+
+def _install_stub(root):
+    if root in _FINDER.roots:
+        return
+    _FINDER.roots.add(root)
+    module = _StubModule(root)
+    module.__path__ = []
+    module.__all__ = ()
+    sys.modules[root] = module
+    STUBBED.append(root)
+
+
 def _load():
     global _rule
     if _rule is not None:
@@ -529,11 +614,24 @@ def _load():
     import importlib.util
 
     path = REPO / {relpath!r}
-    spec = importlib.util.spec_from_file_location("_assay_target", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load {{path}}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = None
+    for _attempt in range(12):
+        spec = importlib.util.spec_from_file_location("_assay_target", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load {{path}}")
+        candidate = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(candidate)
+        except ModuleNotFoundError as exc:
+            root = (getattr(exc, "name", "") or "").split(".")[0]
+            if not STUB_IMPORTS or not root or root == "assay":
+                raise
+            _install_stub(root)
+            continue
+        module = candidate
+        break
+    if module is None:
+        raise ImportError("gave up after 12 missing dependencies: " + ", ".join(STUBBED))
 
     owner = {owner!r}
     if owner:
@@ -551,10 +649,16 @@ def _load():
     return fn
 
 
+#: How the scanned function wants to be called. `scalar` is a per-response
+#: reward; `mapping` is the batch form every real mechanism I have read uses —
+#: it takes `{{uid: quality}}` and returns one weight per uid.
+SHAPE = {shape!r}
+
+
 class Generated(Mechanism):
     name = {name!r}
 
-    def score(self, batch: Batch, evaluate):
+    def _scalar(self, batch: Batch, evaluate):
         rule = _load()
         out = {{}}
         for resp in batch.responses:
@@ -573,6 +677,44 @@ class Generated(Mechanism):
             except (TypeError, ValueError):
                 out[resp.uid] = 0.0
         return out
+
+    def _mapping(self, batch: Batch, evaluate):
+        rule = _load()
+        qualities = {{}}
+        for resp in batch.responses:
+            qualities[str(resp.uid)] = 0.0 if resp.is_empty else float(evaluate(resp))
+        produced = rule(qualities)
+
+        out = {{int(k): 0.0 for k in qualities}}
+        if isinstance(produced, dict):
+            for key, value in produced.items():
+                try:
+                    out[int(key)] = float(value)
+                except (TypeError, ValueError):
+                    continue
+            return out
+        if hasattr(produced, "tolist"):
+            produced = produced.tolist()
+        if isinstance(produced, (list, tuple)):
+            # a weight vector in the order the mapping was handed over — the shape
+            # of `weights[i]` for `hotkeys[i]`, which is how numpy-returning
+            # subnet rules emit their answer
+            for key, value in zip(list(qualities), produced):
+                try:
+                    out[int(key)] = float(value)
+                except (TypeError, ValueError):
+                    continue
+            return out
+        raise TypeError(
+            "the rule returned "
+            f"{{type(produced).__name__}}, which is neither a uid-to-weight mapping "
+            "nor a weight vector"
+        )
+
+    def score(self, batch: Batch, evaluate):
+        if SHAPE == "mapping":
+            return self._mapping(batch, evaluate)
+        return self._scalar(batch, evaluate)
 
 
 MECHANISM = Generated()
@@ -599,11 +741,39 @@ def _self_check():
         qualities = {u: scale * (0.2 + 0.2 * i) for i, u in enumerate(uids)}
         return MECHANISM.score(batch, lambda r: qualities[r.uid])
 
+    def signature() -> str:
+        # A TypeError means the wrapper guessed the call wrong, and the useful
+        # fact is what the rule actually wants. SN22's `weights_from_shares`
+        # takes (hotkeys, shares) — a pair of subnet-specific structures no
+        # generic wrapper can invent.
+        try:
+            import inspect
+
+            fn = _load()
+            return f" The rule is {inspect.signature(fn)}, and this wrapper "
+        except Exception:
+            return " "
+
     try:
         flat = probe(0.5)
     except Exception as exc:
         if isinstance(exc, ImportError):
             return f"could not import the rule — {type(exc).__name__}: {exc}"
+        if isinstance(exc, TypeError) and "_Any" in str(exc):
+            # A placeholder was constructed at import time. That is the module
+            # running, not the rule being mis-called, and saying otherwise sends
+            # the reader looking for an argument mismatch that does not exist.
+            return (
+                f"importing the rule ran module code that needs a stubbed "
+                f"dependency: {exc} (stubbed: {', '.join(STUBBED)})"
+            )
+        if isinstance(exc, TypeError):
+            return (
+                f"calling the rule raised {type(exc).__name__}: {exc}."
+                + signature()
+                + "can only supply one quality per response, or one uid-to-quality "
+                "mapping, not whatever shape the rule expects."
+            )
         return f"calling the rule raised {type(exc).__name__}: {exc}"
     if not flat:
         return "the rule produced no weights"
@@ -630,7 +800,53 @@ def _self_check():
 """
 
 
-def write_adapter(found: Discovery, candidate: Candidate, out: Path) -> Path:
+def _call_shape(candidate: Candidate, root: Path) -> str:
+    """Does this function want one quality, or the whole batch?
+
+    `weights_from_shares(hotkeys, shares)` on SN22 imported fine and then died on
+    `TypeError: object of type 'float' has no len()` — the wrapper handed it one
+    quality, and the rule iterates a mapping. Nothing was wrong with the rule;
+    the call was the wrong shape. Same file, same mechanism, two different
+    wrappers needed, so the wrapper is chosen by the signature.
+    """
+    path = root / candidate.path
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, SyntaxError, ValueError):
+        return "scalar"
+
+    target = None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == candidate.function and node.lineno == candidate.lineno:
+                target = node
+                break
+    if target is None:
+        return "scalar"
+
+    positional = list(target.args.args)
+    if positional and positional[0].arg in ("self", "cls"):
+        positional = positional[1:]
+
+    for arg in positional:
+        if arg.annotation is not None:
+            rendered = ast.unparse(arg.annotation) if hasattr(ast, "unparse") else ""
+            if _is_mapping_type(rendered):
+                return "mapping"
+
+    # no annotation: does the body iterate the first argument as a mapping?
+    if positional:
+        name = positional[0].arg
+        for sub in ast.walk(target):
+            if isinstance(sub, ast.Attribute) and sub.attr in ("items", "values", "keys"):
+                if isinstance(sub.value, ast.Name) and sub.value.id == name:
+                    return "mapping"
+    return "scalar"
+
+
+def write_adapter(
+    found: Discovery, candidate: Candidate, out: Path, stub_imports: bool = True
+) -> Path:
     """Write a runnable adapter that calls the selected function."""
     reasons = "; ".join(candidate.reasons) or "highest heuristic score"
     source = ADAPTER_TEMPLATE.format(
@@ -642,50 +858,73 @@ def write_adapter(found: Discovery, candidate: Candidate, out: Path) -> Path:
         function=candidate.function,
         owner=candidate.owner,
         name=candidate.function,
+        stub_imports=bool(stub_imports),
+        shape=_call_shape(candidate, found.root),
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(source + SELF_CHECK, encoding="utf-8")
     return out
 
 
-def run_self_check(adapter: Path, timeout: float = 60.0) -> str | None:
+def run_self_check(adapter: Path, timeout: float = 60.0) -> tuple[str | None, list[str]]:
     """Import the generated adapter and ask it whether it can be trusted.
 
     Runs in a subprocess: a subnet's reward module may pull in bittensor, torch,
     or read files, and none of that should be able to hang or poison the check
-    itself. A return value of None means the adapter looks usable; a string means
-    it does not, and the string is the reason.
+    itself. The first element of the return value is None when the adapter looks
+    usable, or the reason it does not. The second is the list of modules that had
+    to be replaced by placeholders to get the rule to import at all: a verdict
+    produced through those placeholders describes the rule without them, and the
+    caller is expected to say so.
     """
+    import json
     import subprocess
     import sys
 
     code = (
-        "import importlib.util, sys\n"
+        "import importlib.util, sys, json\n"
         f"spec = importlib.util.spec_from_file_location('_gen', {str(adapter)!r})\n"
         "m = importlib.util.module_from_spec(spec)\n"
         "spec.loader.exec_module(m)\n"
         "reason = m._self_check() if hasattr(m, '_self_check') else None\n"
+        "print('__STUBS__' + json.dumps(sorted(getattr(m, 'STUBBED', []))))\n"
         "print('__OK__' if reason is None else reason)\n"
     )
+
+    def _stubs(text: str) -> list[str]:
+        for line in (text or "").splitlines():
+            if line.startswith("__STUBS__"):
+                try:
+                    return [str(x) for x in json.loads(line[len("__STUBS__"):])]
+                except Exception:
+                    return []
+        return []
+
     try:
         proc = subprocess.run(
             [sys.executable, "-c", code],
             capture_output=True, text=True, timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        return f"importing the rule took longer than {timeout:.0f}s"
+        return f"importing the rule took longer than {timeout:.0f}s", []
+
+    stubbed = _stubs(proc.stdout)
 
     if proc.returncode != 0:
         tail = (proc.stderr or "").strip().splitlines()
         last = tail[-1] if tail else "unknown error"
         if "ModuleNotFoundError" in last:
-            return f"could not import the rule — {last}"
+            return f"could not import the rule — {last}", stubbed
         if "ImportError" in last or "ImportError" in (proc.stderr or ""):
-            return f"could not import the rule — {last}"
-        return f"the adapter failed to load — {last}"
+            return f"could not import the rule — {last}", stubbed
+        return f"the adapter failed to load — {last}", stubbed
 
-    out = (proc.stdout or "").strip().splitlines()
+    out = [
+        line.strip()
+        for line in (proc.stdout or "").splitlines()
+        if not line.startswith("__STUBS__")
+    ]
     if not out:
-        return "the adapter produced no output"
-    last = out[-1].strip()
-    return None if last == "__OK__" else last
+        return "the adapter produced no output", stubbed
+    last = out[-1]
+    return (None if last == "__OK__" else last), stubbed

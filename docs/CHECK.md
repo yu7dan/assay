@@ -123,6 +123,28 @@ Two lessons are in the code:
 Twelve lines of the two are reproduced as fixtures in `tests/test_check.py`, so
 the ranking cannot silently regress.
 
+## Two ways to call a rule
+
+A subnet rule comes in two shapes and they need different wrappers:
+
+| shape | example | wrapper |
+|---|---|---|
+| one submission → one reward | `reward(quality: float) -> float` | called once per miner |
+| the batch → weights | `weights_from_shares(scores: dict[str, float]) -> dict` | called once with `{uid: quality}` |
+
+`check` picks by the signature: a first parameter annotated `dict`/`Mapping`, or
+one whose body iterates `.items()`, gets the batch form. The rule may return a
+uid→weight mapping or a weight vector — numpy-returning rules produce the latter,
+and positions are matched to the order the mapping was handed over.
+
+The distinction is not academic. `weights_from_shares()` on SN22 imports cleanly,
+and the scalar wrapper failed on it with `TypeError: object of type 'float' has
+no len()` — a refusal that blamed the subnet's code for the wrapper's mistake.
+
+What no wrapper can fix: a rule that takes *two* subnet-specific structures, like
+`weights_from_shares(hotkeys, shares)` where `shares` is nested per pool. `check`
+prints the signature and refuses rather than inventing one.
+
 ## Why the ranking is heuristic, and says so
 
 Finding "the reward function" in an arbitrary repository cannot be exact. The

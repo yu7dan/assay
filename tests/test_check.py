@@ -179,9 +179,10 @@ def test_self_check_flags_a_constant_rule(tmp_path):
     """)
     found = check.discover(tmp_path)
     out = check.write_adapter(found, found.best, tmp_path / "gen.py")
-    reason = check.run_self_check(out)
+    reason, stubbed = check.run_self_check(out)
     assert reason is not None
     assert "single constant" in reason or "same value" in reason
+    assert stubbed == []
 
 
 def test_self_check_passes_a_usable_rule(tmp_path):
@@ -191,20 +192,64 @@ def test_self_check_passes_a_usable_rule(tmp_path):
     """)
     found = check.discover(tmp_path)
     out = check.write_adapter(found, found.best, tmp_path / "gen.py")
-    assert check.run_self_check(out) is None
+    reason, _ = check.run_self_check(out)
+    assert reason is None
 
 
-def test_self_check_reports_import_failure(tmp_path):
+def test_missing_dependency_is_stubbed_and_named(tmp_path):
+    """Every real reward module imports bittensor; this machine does not have it.
+
+    Refusing at the first ImportError made `check` useless on real repositories,
+    so a missing module becomes a placeholder — and the footer has to name it,
+    because a verdict obtained without bittensor is a verdict about the rule as
+    it runs without bittensor.
+    """
     write(tmp_path, "reward.py", """
         import not_a_real_module_xyz
+        from not_a_real_module_xyz.protocol import Thing
+
         def reward(quality) -> float:
+            Thing()  # constructed by nothing that matters; must not be fatal
             return quality
     """)
     found = check.discover(tmp_path)
     out = check.write_adapter(found, found.best, tmp_path / "gen.py")
-    reason = check.run_self_check(out)
+    reason, stubbed = check.run_self_check(out)
+    assert reason is None
+    assert stubbed == ["not_a_real_module_xyz"]
+
+
+def test_strict_imports_refuses_instead_of_stubbing(tmp_path):
+    write(tmp_path, "reward.py", """
+        import not_a_real_module_xyz
+
+        def reward(quality) -> float:
+            return quality
+    """)
+    found = check.discover(tmp_path)
+    out = check.write_adapter(found, found.best, tmp_path / "gen.py", stub_imports=False)
+    reason, stubbed = check.run_self_check(out)
     assert reason is not None
     assert "could not import" in reason
+
+
+def test_a_rule_that_computes_with_the_stub_is_refused(tmp_path):
+    """The guard that makes stubbing safe: arithmetic on a placeholder raises.
+
+    A rule that genuinely needs numpy must not be scored as if it returned what
+    it would have returned with numpy — it has to fail here.
+    """
+    write(tmp_path, "reward.py", """
+        import numpy_not_installed_here as np
+
+        def reward(quality) -> float:
+            return np.sqrt(quality)
+    """)
+    found = check.discover(tmp_path)
+    out = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    reason, stubbed = check.run_self_check(out)
+    assert "numpy_not_installed_here" in stubbed
+    assert reason is not None
 
 
 # ---------------------------------------------------------------------------
@@ -328,6 +373,83 @@ def test_own_reference_mechanisms_are_found():
     found = check.discover(root)
     assert len(found.native) == 3
     assert not found.ambiguous
+
+
+# ---------------------------------------------------------------------------
+# call shape — one quality, or the whole batch
+#
+# SN22's `weights_from_shares` imported cleanly and then raised
+# `TypeError: object of type 'float' has no len()`, because the wrapper handed it
+# one quality judged as a scalar and the rule iterates a mapping. Being able to
+# import a rule is not the same as being able to call it.
+# ---------------------------------------------------------------------------
+
+
+def test_annotated_mapping_rule_gets_a_mapping_wrapper(tmp_path):
+    write(tmp_path, "rewards/weights.py", """
+        def weights_from_scores(scores: dict[str, float]) -> dict[str, float]:
+            total = sum(scores.values()) or 1.0
+            return {uid: value / total for uid, value in scores.items()}
+    """)
+    found = check.discover(tmp_path)
+    assert found.best is not None
+    assert found.best.function == "weights_from_scores"
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    assert "SHAPE = 'mapping'" in adapter.read_text(encoding="utf-8")
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is None, reason
+
+
+def test_unannotated_mapping_rule_is_detected_from_its_body(tmp_path):
+    write(tmp_path, "rewards/weights.py", """
+        def weights_from_scores(scores):
+            return {uid: value for uid, value in scores.items()}
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    assert "SHAPE = 'mapping'" in adapter.read_text(encoding="utf-8")
+
+
+def test_scalar_rule_still_gets_a_scalar_wrapper(tmp_path):
+    write(tmp_path, "rewards/reward.py", """
+        def reward(quality: float) -> float:
+            return max(0.0, quality)
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    assert "SHAPE = 'scalar'" in adapter.read_text(encoding="utf-8")
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is None, reason
+
+
+def test_mapping_rule_that_ignores_its_input_is_still_refused(tmp_path):
+    """The shape fix must not create a new way to report a lie."""
+    write(tmp_path, "rewards/weights.py", """
+        def weights_from_scores(scores: dict[str, float]) -> dict[str, float]:
+            return {uid: 0.25 for uid in scores}
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is not None
+    assert "constant" in reason
+
+
+def test_two_argument_rule_refuses_with_its_signature(tmp_path):
+    """SN22's real rule: (hotkeys, shares) — no generic wrapper can invent that."""
+    write(tmp_path, "neurons/validators/weights.py", """
+        def weights_from_shares(hotkeys: list[str], shares: dict[str, dict[str, float]]):
+            weights = {h: 0.0 for h in hotkeys}
+            for hotkey, share in shares.get("crawl", {}).items():
+                weights[hotkey] = share
+            return weights
+    """)
+    found = check.discover(tmp_path)
+    adapter = check.write_adapter(found, found.best, tmp_path / "gen.py")
+    reason, _stubs = check.run_self_check(adapter)
+    assert reason is not None
+    assert "TypeError" in reason
+    assert "hotkeys" in reason and "shares" in reason
 
 
 def test_bittensor_logging_is_shimmed(tmp_path, monkeypatch):

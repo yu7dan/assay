@@ -132,6 +132,11 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--scenario", "-s", action="append", help="run only these scenarios")
     check.add_argument("--format", "-f", choices=["table", "json"], default="table")
     check.add_argument("--keep-adapter", action="store_true", help="keep the generated adapter")
+    check.add_argument(
+        "--strict-imports",
+        action="store_true",
+        help="refuse when the rule's imports are missing instead of substituting placeholders",
+    )
     check.add_argument("--seed", type=int, default=0)
     check.add_argument("--no-color", action="store_true")
 
@@ -533,26 +538,65 @@ def cmd_check(args: argparse.Namespace) -> int:
         return _check_native(root / chosen.path, chosen, args)
 
     tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
-    adapter = check_mod.write_adapter(found, chosen, tmpdir / "generated.py")
+    adapter = check_mod.write_adapter(
+        found, chosen, tmpdir / "generated.py",
+        stub_imports=not getattr(args, "strict_imports", False),
+    )
 
     # Refuse to report a mechanism failure when the adapter itself is the problem.
-    guard = check_mod.run_self_check(adapter)
+    guard, stubbed = check_mod.run_self_check(adapter)
     if guard is not None:
         print(f"\n  could not reproduce this mechanism", file=sys.stderr)
         print(f"  \u2717 {guard}\n", file=sys.stderr)
-        print(
-            "  Nothing is wrong with the subnet. The scanner wrapped the function it\n"
-            f"  found ({chosen.label}) but could not supply the arguments that function\n"
-            "  expects, so any verdict from here would describe the wrapper rather\n"
-            "  than the mechanism. Write an adapter by hand — the interface is ten lines.\n",
-            file=sys.stderr,
-        )
+        if stubbed and "_Any" in guard:
+            # The refusal is about the module the rule lives in, not the rule.
+            # `validator.py` on SN22 builds a Validator at import time, and with
+            # its dependencies replaced by placeholders that constructor raises
+            # before `proportions()` is ever reached.
+            print(
+                "  This is the module, not the rule. Importing "
+                f"{chosen.path} runs code that\n"
+                "  needs "
+                f"{', '.join(stubbed)} "
+                "— replaced with placeholders here, and those\n"
+                "  placeholders cannot be constructed. Nothing the scanner can call.\n"
+                "  Writing the adapter by hand avoids importing the module at all.\n",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                "  Nothing is wrong with the subnet. The scanner wrapped the function it\n"
+                f"  found ({chosen.label}) but could not supply the arguments that function\n"
+                "  expects, so any verdict from here would describe the wrapper rather\n"
+                "  than the mechanism. Write an adapter by hand — the interface is ten lines.\n",
+                file=sys.stderr,
+            )
         return 3
 
     scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
     rep = runner.run_all(scenarios, lambda: load_mechanism(adapter), seed=args.seed)
     rep.source = f"generated from {chosen.label}"
     warnings = runner.sanity_check(rep)
+
+    if stubbed:
+        note = (
+            f"{len(stubbed)} import(s) stubbed: {', '.join(stubbed)} — the rule ran "
+            "without them, so this verdict describes the rule as it behaves here, "
+            "not inside its own environment"
+        )
+        if args.format == "json":
+            warnings.append(note)
+        else:
+            print(
+                f"\n  {check_mod.paint('stubbed', check_mod.YELLOW)} "
+                f"{', '.join(stubbed)}\n"
+                f"  {check_mod.DIM}This machine does not have those modules, so "
+                f"they were replaced with\n  placeholders that answer any call but "
+                f"cannot compute. A rule that\n  needs them fails above rather than "
+                f"scoring a placeholder. "
+                f"--strict-imports refuses instead.{check_mod.RESET}",
+                file=sys.stderr,
+            )
 
     if args.format == "json":
         print(report_mod.render_json(rep, warnings))
