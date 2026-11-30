@@ -269,10 +269,19 @@ curious.
 git clone https://github.com/your-org/your-subnet && cd your-subnet
 assay check .                      # a whole repo
 assay check hparams/rewards.py     # or the one file you already suspect
+assay check . --install            # build this repo's dependencies first
 ```
 
 It scans for the scoring rule, ranks candidates on explainable signals, generates
 an adapter that calls the winner, and runs the suite.
+
+`--install` reads the repository's own dependency declarations, builds a virtual
+environment under `~/.cache/assay/envs/`, and reads the rule with its real
+dependencies instead of placeholders. It is opt-in because it runs the
+repository's install metadata, and it is the difference between a refusal that
+says `could not import the rule` and one that says what to do about it. What
+survives that, and what does not, is recorded in
+[docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
 
 **The only real value here is that it refuses to guess.** A scanner that picks
 wrong and then reports "seven of seven failed" produces a number that looks like a

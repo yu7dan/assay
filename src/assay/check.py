@@ -527,6 +527,7 @@ adapter by hand — the interface is ten lines.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -540,11 +541,21 @@ _rule = None
 
 
 # Importing the rule's module needs the subnet's dependencies, which this
-# machine does not have (bittensor, torch, the subnet's own package tree).
+# machine may not have (bittensor, torch, the subnet's own package tree).
 # `assay.stubs` replaces a missing module with a placeholder that answers any
 # attribute — and refuses arithmetic, so a rule that computes with it fails the
 # self-check instead of producing a verdict about a stub.
 STUB_IMPORTS = {stub_imports!r}
+
+
+def _stubs_allowed() -> bool:
+    \"\"\"Whether a missing dependency may be replaced by a placeholder.
+
+    `ASSAY_STRICT=1` says an environment was built for this repository, so a
+    module that is still missing is a fact about the repository and must be
+    reported rather than papered over.
+    \"\"\"
+    return bool(STUB_IMPORTS) and os.environ.get("ASSAY_STRICT") != "1"
 
 
 def _load():
@@ -552,7 +563,7 @@ def _load():
     if _rule is not None:
         return _rule
     silence_logging()
-    module = load_module(REPO / {relpath!r}, allow_stubs=STUB_IMPORTS)
+    module = load_module(REPO / {relpath!r}, allow_stubs=_stubs_allowed())
 
     owner = {owner!r}
     if owner:
@@ -977,20 +988,21 @@ def write_adapter(
     return out
 
 
-def run_self_check(adapter: Path, timeout: float = 60.0) -> tuple[str | None, list[str]]:
-    """Import the generated adapter and ask it whether it can be trusted.
-
-    Runs in a subprocess: a subnet's reward module may pull in bittensor, torch,
-    or read files, and none of that should be able to hang or poison the check
-    itself. The first element of the return value is None when the adapter looks
-    usable, or the reason it does not. The second is the list of modules that had
-    to be replaced by placeholders to get the rule to import at all: a verdict
-    produced through those placeholders describes the rule without them, and the
-    caller is expected to say so.
-    """
+def _attempt(
+    adapter: Path,
+    *,
+    timeout: float,
+    env_dir: Path | None,
+    strict: bool,
+) -> tuple[bool, str, list[str], str | None]:
+    """One import attempt. Returns (ok, reason, stubbed, missing_module)."""
     import json
+    import os
+    import re
     import subprocess
     import sys
+
+    from . import env as envmod
 
     code = (
         "import importlib.util, sys, json\n"
@@ -1002,33 +1014,66 @@ def run_self_check(adapter: Path, timeout: float = 60.0) -> tuple[str | None, li
         "print('__OK__' if reason is None else reason)\n"
     )
 
-    def _stubs(text: str) -> list[str]:
-        for line in (text or "").splitlines():
-            if line.startswith("__STUBS__"):
-                try:
-                    return [str(x) for x in json.loads(line[len("__STUBS__"):])]
-                except Exception:
-                    return []
-        return []
+    env = dict(os.environ)
+    env.pop("ASSAY_STRICT", None)
+    if strict:
+        env["ASSAY_STRICT"] = "1"
+    if env_dir is not None:
+        # The repository's own site-packages, plus whichever interpreter runs
+        # assay — the adapter imports `assay.mechanism`, and assay has no
+        # runtime dependencies, so this is the only wiring it needs.
+        here = str(Path(__file__).resolve().parent.parent)
+        combined = envmod.pythonpath(env_dir, here)
+        if env.get("PYTHONPATH"):
+            combined = combined + os.pathsep + env["PYTHONPATH"]
+        env["PYTHONPATH"] = combined
+
+    python = str(envmod.interpreter(env_dir)) if env_dir is not None else sys.executable
 
     try:
         proc = subprocess.run(
-            [sys.executable, "-c", code],
-            capture_output=True, text=True, timeout=timeout,
+            [python, "-c", code], capture_output=True, text=True, timeout=timeout, env=env
         )
     except subprocess.TimeoutExpired:
-        return f"importing the rule took longer than {timeout:.0f}s", []
+        return False, f"importing the rule took longer than {timeout:.0f}s", [], None
 
-    stubbed = _stubs(proc.stdout)
+    stubbed: list[str] = []
+    for line in (proc.stdout or "").splitlines():
+        if line.startswith("__STUBS__"):
+            try:
+                stubbed = [str(x) for x in json.loads(line[len("__STUBS__"):])]
+            except Exception:
+                stubbed = []
+            break
 
     if proc.returncode != 0:
-        tail = (proc.stderr or "").strip().splitlines()
+        stderr = proc.stderr or ""
+        tail = stderr.strip().splitlines()
         last = tail[-1] if tail else "unknown error"
-        if "ModuleNotFoundError" in last:
-            return f"could not import the rule — {last}", stubbed
-        if "ImportError" in last or "ImportError" in (proc.stderr or ""):
-            return f"could not import the rule — {last}", stubbed
-        return f"the adapter failed to load — {last}", stubbed
+        missing = None
+        match = re.search(r"No module named '([^']+)'", stderr)
+        if match:
+            missing = match.group(1).split(".")[0]
+
+        # A compiled extension that cannot find its shared library is a different
+        # failure from a Python package that is not installed, and it deserves a
+        # different sentence: pip cannot fix it, and the missing file is the whole
+        # diagnosis. SN1's validator hit this through bittensor's dependency on
+        # Homebrew's openssl, which is not a fact about the subnet's rule.
+        native = re.search(r"'([^']+\.(?:dylib|so)(?:\.[0-9]+)*)'", stderr)
+        if native is None and "cannot open shared object" in stderr:
+            native = re.search(r"([\w./-]+\.so[\w.]*)", stderr)
+        if native is not None:
+            return (
+                False,
+                f"a native library the rule needs is missing — {native.group(1)}",
+                stubbed,
+                None,
+            )
+
+        if "ModuleNotFoundError" in stderr or "ImportError" in stderr:
+            return False, f"could not import the rule — {last}", stubbed, missing
+        return False, f"the adapter failed to load — {last}", stubbed, missing
 
     out = [
         line.strip()
@@ -1036,6 +1081,72 @@ def run_self_check(adapter: Path, timeout: float = 60.0) -> tuple[str | None, li
         if not line.startswith("__STUBS__")
     ]
     if not out:
-        return "the adapter produced no output", stubbed
+        return False, "the adapter produced no output", stubbed, None
     last = out[-1]
-    return (None if last == "__OK__" else last), stubbed
+    return (last == "__OK__"), ("" if last == "__OK__" else last), stubbed, None
+
+
+#: A compiled extension failing to find its shared library. The path arrives in
+#: several shapes — ctypes' "tried:", a linker's "cannot open shared object" —
+#: and it can surface either as an exception or as a reason the adapter's own
+#: self-check returns, so the classification happens on the final text.
+_NATIVE_LIB = re.compile(r"'([^']+\.(?:dylib|so)(?:\.[0-9]+)*)'")
+_NATIVE_FALLBACK = re.compile(r"([\w./-]+\.so[\w.]*)")
+
+
+def classify(reason: str) -> str:
+    """Rewrite an import failure into the sentence that tells the reader what to do.
+
+    Three failures look alike in a stack trace and have three different remedies:
+    a Python package that is not installed (pip), a package the repository does
+    not declare (the repository), and a shared library the operating system is
+    missing (neither). A refusal that does not distinguish them sends the reader
+    to fix the wrong thing.
+    """
+    match = _NATIVE_LIB.search(reason or "")
+    if match is None and "cannot open shared object" in (reason or ""):
+        match = _NATIVE_FALLBACK.search(reason or "")
+    if match is not None:
+        return f"a native library the rule needs is missing — {match.group(1)}"
+    return reason
+
+
+def run_self_check(
+    adapter: Path,
+    timeout: float = 60.0,
+    *,
+    env_dir: Path | None = None,
+    fallback: bool = True,
+) -> tuple[str | None, list[str]]:
+    """Import the generated adapter and ask it whether it can be trusted.
+
+    Runs in a subprocess: a subnet's reward module may pull in bittensor, torch,
+    or read files, and none of that should be able to hang or poison the check
+    itself. The first element of the return value is None when the adapter looks
+    usable, or the reason it does not. The second is the list of modules that had
+    to be replaced by placeholders to get the rule to import at all: a verdict
+    produced through those placeholders describes the rule without them, and the
+    caller is expected to say so.
+
+    When `env_dir` is given, the first attempt is strict — nothing stubbed,
+    because an environment was built on the promise that nothing needed to be.
+    Only if a module is still missing does it fall back to placeholders, and the
+    second element then names what was stubbed, so the caller can say that the
+    environment was incomplete rather than imply the rule was read cleanly.
+    """
+    if env_dir is not None:
+        ok, reason, stubbed, missing = _attempt(
+            adapter, timeout=timeout, env_dir=env_dir, strict=True
+        )
+        if not missing:
+            return (None if ok else classify(reason)), stubbed
+        if not fallback:
+            return classify(reason), stubbed
+        # Still missing something the requirements did not declare. A stubbed
+        # verdict is weaker than a real one, but stronger than a refusal — and
+        # `stubbed` travels with it so the caller can label it.
+
+    ok, reason, stubbed, _missing = _attempt(
+        adapter, timeout=timeout, env_dir=env_dir, strict=False
+    )
+    return (None if ok else classify(reason)), stubbed

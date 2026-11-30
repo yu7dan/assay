@@ -475,3 +475,67 @@ def test_check_names_a_missing_path_instead_of_a_missing_directory(tmp_path: Pat
     proc = run_cli("check", str(tmp_path / "nope"), "--no-color")
     assert proc.returncode == 2
     assert "does not exist" in proc.stderr
+
+
+# ---------------------------------------------------------------------------
+# --install: building an environment is opt-in, and stays that way
+# ---------------------------------------------------------------------------
+
+
+def test_check_offers_install_without_doing_it(tmp_path):
+    """The flag is advertised in --help. Nothing about listing it may build."""
+    repo = tmp_path / "subnet"
+    repo.mkdir()
+    (repo / "requirements.txt").write_text("numpy==2.2.6\n", encoding="utf-8")
+    (repo / "reward.py").write_text(
+        "def reward(quality: float) -> float:\n    return quality\n", encoding="utf-8"
+    )
+
+    before = set(Path.home().glob(".cache/assay/envs/*"))
+    out = run_cli("check", str(repo), "--no-scaffold", "--help", cwd=tmp_path)
+    after = set(Path.home().glob(".cache/assay/envs/*"))
+
+    assert "--install" in out.stdout
+    assert after == before, "listing the flag must never build an environment"
+
+
+def test_a_missing_dependency_names_the_flag_that_would_fix_it(tmp_path):
+    """`could not import the rule` is true and useless on its own. The refusal
+    must point at the remedy, and at the file that declares the dependencies."""
+    repo = tmp_path / "subnet"
+    repo.mkdir()
+    (repo / "requirements.txt").write_text(
+        "acme-subnet-kit==1.0.0\n", encoding="utf-8"
+    )
+    (repo / "reward.py").write_text(
+        "import acme_subnet_kit\n"
+        "\n"
+        "def reward(quality):\n"
+        "    return acme_subnet_kit.shape(quality)\n",
+        encoding="utf-8",
+    )
+    # --strict-imports refuses to substitute a placeholder, which is what makes
+    # the import failure reach the reader at all. Without it numpy is stubbed and
+    # the suite runs against the stub, producing a verdict about nothing.
+    out = run_cli("check", str(repo), "--no-scaffold", "--strict-imports", cwd=tmp_path)
+    text = out.stdout + out.stderr
+    assert out.returncode == 3
+    assert "--install" in text
+    assert "requirements.txt" in text
+
+
+def test_check_without_a_dependency_file_says_which_module_it_wanted(tmp_path):
+    """When nothing can be installed, the refusal has to name the package — that
+    is the one fact the reader needs to act on."""
+    repo = tmp_path / "bare"
+    repo.mkdir()
+    (repo / "reward.py").write_text(
+        "import numpy\n"
+        "\n"
+        "def reward(quality: float) -> float:\n"
+        "    return float(numpy.sqrt(quality))\n",
+        encoding="utf-8",
+    )
+    out = run_cli("check", str(repo), "--no-scaffold", "--install", cwd=tmp_path)
+    text = out.stdout + out.stderr
+    assert "no dependency file found" in text

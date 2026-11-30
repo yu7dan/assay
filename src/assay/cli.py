@@ -142,6 +142,20 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="do not write assay_adapter.py when the rule cannot be called generically",
     )
+    check.add_argument(
+        "--install",
+        action="store_true",
+        help=(
+            "build an isolated environment from the repository's dependency file "
+            "and read the rule with its real dependencies instead of placeholders"
+        ),
+    )
+    check.add_argument(
+        "--env-timeout",
+        type=float,
+        default=1800.0,
+        help="seconds to allow the dependency install (default: 1800)",
+    )
     check.add_argument("--seed", type=int, default=0)
     check.add_argument("--no-color", action="store_true")
 
@@ -578,12 +592,73 @@ def cmd_check(args: argparse.Namespace) -> int:
         stub_imports=not getattr(args, "strict_imports", False),
     )
 
+    # A built environment is the difference between "could not import the rule"
+    # and a verdict. It runs the repository's own install metadata, so it happens
+    # only when asked for, and the plan is printed before anything is fetched.
+    env_dir = None
+    if getattr(args, "install", False):
+        from . import env as envmod
+
+        plan = envmod.plan(found.paths_root)
+        print("\n  building an environment", file=sys.stderr)
+        print("  " + plan.describe().replace("\n", "\n  "), file=sys.stderr)
+        print(
+            "  this runs the repository's own dependency declarations. "
+            "Ctrl-C to stop.",
+            file=sys.stderr,
+        )
+        built = envmod.build(plan, timeout=getattr(args, "env_timeout", 1800.0))
+        if built.ok:
+            suffix = " (reused)" if built.reused else ""
+            print(f"  ✓ ready{suffix}\n", file=sys.stderr)
+            env_dir = built.env_dir
+        else:
+            print(f"  ✗ could not build the environment — {built.detail}\n", file=sys.stderr)
+
     # Refuse to report a mechanism failure when the adapter itself is the problem.
-    guard, stubbed = check_mod.run_self_check(adapter)
+    guard, stubbed = check_mod.run_self_check(
+        adapter,
+        env_dir=env_dir,
+        fallback=not getattr(args, "strict_imports", False),
+    )
     if guard is not None:
         print(f"\n  could not reproduce this mechanism", file=sys.stderr)
         print(f"  \u2717 {guard}\n", file=sys.stderr)
-        if guard.startswith("importing the rule ran module code"):
+
+        # A refusal that names only the symptom leaves the reader with nothing to
+        # do. Both import failures below have one remedy, and it is a flag.
+        imports_failed = guard.startswith(
+            ("could not import the rule", "importing the rule ran module code")
+        )
+        if imports_failed and not getattr(args, "install", False):
+            from . import env as envmod
+
+            hint = envmod.plan(found.paths_root)
+            if hint.source is not None:
+                print(
+                    f"  This repository declares its dependencies in "
+                    f"{hint.source.relative_to(hint.repo)}\n"
+                    "  `assay check --install` builds them in an isolated environment and\n"
+                    "  reads the rule with them instead of placeholders.\n",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    "  This repository declares no dependencies, so `--install` cannot\n"
+                    "  supply them: the module imports something it does not list.\n",
+                    file=sys.stderr,
+                )
+
+        if guard.startswith("a native library"):
+            # Past dependency resolution, into the operating system. Naming the
+            # missing file is the entire diagnosis; no pip command produces it.
+            print(
+                "  The dependencies resolved. What is missing is a system library, which\n"
+                "  is not something this tool can install — it belongs to the machine.\n"
+                "  A subnet is not at fault, and neither is assay.\n",
+                file=sys.stderr,
+            )
+        elif guard.startswith("importing the rule ran module code"):
             # The refusal is about the module the rule lives in, not the rule.
             # `validator.py` on SN22 builds a Validator at import time, and with
             # its dependencies replaced by placeholders that constructor raises

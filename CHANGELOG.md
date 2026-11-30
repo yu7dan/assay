@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.9.0 — 2026-12-01
+
+### The wall was never `torch`
+
+`assay check` has refused every third-party subnet it has ever been pointed at,
+and always with the same sentence: *could not import the rule*. That sentence is
+true and useless — it names a symptom and offers no remedy.
+
+Measured on three real repositories, the wall was two mechanical facts. SN22
+needs Python 3.10+ for its annotations and seven packages from its own
+`requirements.txt`. No GPU, no `torch`. The refusal could not tell anyone that,
+because it did not know.
+
+`assay check --install` now reads a repository's dependency declarations, builds
+an isolated virtual environment under `~/.cache/assay/envs/`, and reads the rule
+with its real dependencies instead of placeholders. Per-repository, keyed by path
+and by the content of the declarations, never touching the caller's interpreter.
+Opt-in: it runs the repository's own install metadata.
+
+### A refusal that points somewhere
+
+Three failures look identical in a stack trace and have three different remedies,
+so the refusal now distinguishes them:
+
+| what is missing | what the tool says |
+|---|---|
+| a package the repository declares | `this repository declares its dependencies in requirements.txt` + the flag |
+| a package it does not declare | `the module imports something it does not list` |
+| a shared library the machine lacks | `a native library the rule needs is missing — /opt/homebrew/.../libssl.3.dylib` |
+
+The third is not hypothetical. `bittensor-wallet` — current version 4.1.1 —
+ships a `.so` with Homebrew's OpenSSL path baked into its load commands, so it
+imports only on a machine with `openssl@3` installed:
+
+```
+$ otool -L bittensor_wallet.cpython-312-darwin.so
+  /opt/homebrew/opt/openssl@3/lib/libssl.3.dylib (compatibility version 3.0.0)
+```
+
+A published artifact that runs only on its author's laptop is exactly the kind of
+infrastructure defect a dataset of 131 subnets should surface. It took one
+`otool` to confirm, and the tool now says so instead of blaming the subnet.
+
+### Reading a workspace
+
+A uv or hatch workspace root declares `dependencies = []` and lists its members.
+Reading only the root reports "no dependencies" for a repository that has plenty.
+Nested declarations are now read when the root declares nothing, merged, and
+filtered: `dependencies = ["common"]` names a package the repository builds
+itself, so pip is never asked for it.
+
+The full measurement — which of the three walls is solved, which is not, and
+which is not ours to solve — is in [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
+
+Tests 289 → 310.
+
 ## 0.8.2 — 2026-11-30
 
 ### The first table anyone sees was cutting the contract in half
