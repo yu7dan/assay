@@ -291,7 +291,23 @@ finding and is not. So there are three exits, and one of them is a refusal:
 |---|---|
 | 0 / 1 | the suite ran |
 | 2 | no scoring function found in this repository |
-| **3** | **found, but could not be reproduced — writes `assay_adapter.py` with the real signature and one TODO per argument** |
+| **3** | **found, and nothing could be measured — writes `assay_adapter.py` with the real signature and one TODO per argument** |
+| **4** | **found, the seven could not run, but the empty-submission probe answered** |
+
+When the rank and file of a repository are rules that take the subnet's own data
+model, the seven scenarios cannot run — but one question still can:
+
+```
+what does this rule do when every miner submits nothing?
+```
+
+It is answered from the return value, so it needs no knowledge of what a `rows`
+is. Every plausible candidate is asked; a mechanism that pays for an empty
+submission is exploitable by a miner that does nothing. On
+`desearch-ai/subnet-22` four of five candidates answer, all four refuse or return
+nothing, and `scoring.py:489 score()` returns `verdict: fail, reason: unreadable`
+for an empty submission — the first judgement this tool has produced on code it
+did not write.
 
 Both repositories tested end at exit 3, for different reasons, and both reasons
 are printed:

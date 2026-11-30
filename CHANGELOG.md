@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.9.1 — 2026-12-01
+
+### The question that needs no data model
+
+`assay check` could judge nothing it had not written. Every third-party
+repository died at the same place: the rule takes arguments that describe the
+subnet's own world, and a generic adapter cannot invent a `rows` or a
+`scoring_dict` without producing a verdict about the adapter.
+
+That refusal is correct and it is also a dead end, because there is a question
+that needs no knowledge of the world at all:
+
+    **what does this rule do when every miner submits nothing?**
+
+It is answered from the return value, not the arguments. Build the emptiest
+instance of each parameter from its annotation, call the rule once, and read what
+comes back. A mechanism that pays for an empty submission is exploitable by a
+miner that does nothing, whatever its `rows` contains.
+
+Four outcomes, and the tool refuses to blur them:
+
+| outcome | meaning |
+|---|---|
+| `refuses` | raises, or returns a rejection marker — good |
+| `nothing` | returns zeros — good, but it may simply not have noticed |
+| `pays` | returns a positive weight for nothing — worth a person's attention |
+| `unknown` | an argument could not be built, or the rule could not run — not the subnet's fault |
+
+Measured on `desearch-ai/subnet-22`: four of five candidates import and answer,
+all four refuse or return nothing, and `scoring.py:489 score()` — the rule that
+actually decides payouts, and rank 4 in the scanner's own ranking — returns
+`verdict: fail, reason: unreadable` for an empty submission. That is the first
+judgement this tool has produced on code it did not write.
+
+Every plausible candidate is asked, not just the top-ranked one. The ranking is a
+guess and on SN22 it guesses a wrapper two ranks above the rule that matters; the
+probe does not care which is the rule, so betting the answer on the ranking would
+be throwing away the one thing that works.
+
+### Exit codes say how much was measured
+
+```
+0  seven scenarios ran and all held
+1  seven scenarios ran and something broke
+2  no scoring function found
+3  found, and nothing could be measured
+4  found, the seven could not run, but the probe answered
+```
+
+`0` for a one-scenario answer would be a lie: it is the code a CI job treats as
+"verified". `--probe-ok` turns 4 into 0 for a pipeline that has decided the
+empty-submission question is enough.
+
+### Two bugs the probe found in itself
+
+- **`sys.modules` registration.** A `@dataclass` resolves its own module while
+  the decorator runs. Loading a module by file location without registering it
+  first raised `'NoneType' object has no attribute '__dict__'`, which reads like
+  a defect in the subnet and was a defect in the probe.
+- **`UnboundLocalError`.** `probe_code` was assigned only in the branch that runs
+  a probe, and the native-library branch returned it unset — so `assay check`
+  printed a traceback on the first repository that hit it. Every branch now has a
+  code before it can reach the return. This is the same class of bug as the
+  `KeyError` in `assay init` that shipped in 0.4.0 because the CLI had no tests.
+
+The full measurement, including the two walls this does **not** get past — a
+`bittensor-wallet` wheel with Homebrew's OpenSSL path baked in, and a rule whose
+vocabulary no generic adapter can supply — is in
+[docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
+
+Tests 310 → 337.
+
 ## 0.9.0 — 2026-12-01
 
 ### The wall was never `torch`

@@ -156,6 +156,23 @@ def _build_parser() -> argparse.ArgumentParser:
         default=1800.0,
         help="seconds to allow the dependency install (default: 1800)",
     )
+    check.add_argument(
+        "--probe-top",
+        type=int,
+        default=5,
+        help="ask this many top-ranked candidates the empty-submission question (default: 5)",
+    )
+    check.add_argument(
+        "--probe-ok",
+        action="store_true",
+        help="exit 0 when the empty-submission probe passes, instead of 4",
+    )
+    check.add_argument(
+        "--probe-timeout",
+        type=float,
+        default=120.0,
+        help="seconds to allow the empty-submission probe (default: 120)",
+    )
     check.add_argument("--seed", type=int, default=0)
     check.add_argument("--no-color", action="store_true")
 
@@ -512,6 +529,190 @@ def cmd_scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _find_node(found, candidate):
+    """The AST node for a candidate, or None when it cannot be located."""
+    import ast
+
+    path = found.resolve(candidate)
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (SyntaxError, OSError):
+        return None, None
+
+    for item in ast.walk(tree):
+        if (
+            isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and item.name == candidate.function
+        ):
+            # A method and a module-level function can share a name, so a
+            # candidate with an owner only matches inside a class.
+            inside_class = any(
+                isinstance(outer, ast.ClassDef) and item in outer.body
+                for outer in ast.walk(tree)
+            )
+            if candidate.owner and not inside_class:
+                continue
+            return path, item
+    return path, None
+
+
+def _probe(found, candidates, env_dir, args: argparse.Namespace):
+    """Ask each candidate what it does with an empty submission.
+
+    The scanner's ranking is a guess, and on SN22 it guesses a wrapper two ranks
+    above the rule that actually decides payouts. The probe does not care which
+    one is the rule — it works on any signature — so the useful move is to ask
+    every plausible candidate and show what each one does, rather than betting
+    the answer on the ranking.
+    """
+    from . import probe as probe_mod
+
+    results = []
+    for candidate in candidates:
+        path, node = _find_node(found, candidate)
+        if node is None:
+            continue
+        slots = probe_mod.slots_for(node)
+        if not slots:
+            continue
+        outcome = probe_mod.run(
+            repo=str(found.paths_root),
+            path=str(path),
+            function=candidate.function,
+            owner=candidate.owner,
+            slots=slots,
+            env_dir=env_dir,
+            timeout=float(getattr(args, "probe_timeout", 120.0)),
+        )
+        results.append((candidate, outcome))
+    return results or None
+
+
+PROBE_MEANING = {
+    "refuses": (
+        "The mechanism will not pay a miner that submitted nothing. That is the\n"
+        "  behaviour you want, and it is all this measured: one scenario, not seven."
+    ),
+    "pays": (
+        "A submission carrying nothing was paid. Read the rule before assuming this\n"
+        "  is exploitable — an empty request may be a legitimate one in this subnet —\n"
+        "  but it is the shape every free-lunch attack starts from."
+    ),
+}
+
+
+def _report_probe(results, chosen, args: argparse.Namespace) -> int:
+    """Print what each candidate does with nothing, and return the exit code.
+
+    Exit codes say how much was measured, not just whether something failed:
+
+        0  seven scenarios ran and all held
+        1  seven scenarios ran and something broke
+        2  no scoring function found
+        3  found, and nothing could be measured
+        4  found, the seven could not run, but the probe answered
+
+    0 would be a lie for a one-scenario answer: it is the code a CI job treats as
+    "verified". 4 lets that job choose, and `--probe-ok` lets it say 0 on purpose.
+    """
+    import json as json_mod
+
+    # The overall answer is driven by what was measured, not by what could not be.
+    # Four candidates answering and one that could not be built is a judgement
+    # with a caveat, not an unknown: discarding the four would be the same
+    # mistake as refusing every subnet in the first place.
+    measured = [o for _c, o in results if o.judged]
+    if any(o.outcome == "pays" for o in measured):
+        worst = "pays"
+    elif measured:
+        worst = "nothing" if any(o.outcome == "nothing" for o in measured) else "refuses"
+    else:
+        worst = "unknown"
+    unmeasured = len(results) - len(measured)
+
+    if args.format == "json":
+        print(
+            json_mod.dumps(
+                {
+                    "probe": worst,
+                    "candidates": [
+                        {
+                            "rule": c.label,
+                            "outcome": o.outcome,
+                            "detail": o.detail,
+                            "returned": o.returned,
+                            "arguments": [
+                                {"name": s.name, "annotation": s.annotation, "given": s.value}
+                                for s in o.slots
+                            ],
+                        }
+                        for c, o in results
+                    ],
+                },
+                indent=2,
+            )
+        )
+        return 1 if worst == "pays" else (4 if worst != "unknown" else 3)
+
+    print("\n  the adapter could not supply this rule's arguments, so the seven", file=sys.stderr)
+    print("  scenarios did not run. One question still had an answer:\n", file=sys.stderr)
+    print("    what does each candidate do when every miner submits nothing?\n", file=sys.stderr)
+
+    marks = {"refuses": "✓", "nothing": "·", "pays": "✗", "unknown": "?"}
+    words = {
+        "refuses": "PASS",
+        "nothing": "PASS*",
+        "pays": "FAIL",
+        "unknown": "INVALID",
+    }
+    for candidate, outcome in results:
+        print(f"    {marks[outcome.outcome]} {words[outcome.outcome]:8} {candidate.label}", file=sys.stderr)
+        print(f"      {outcome.detail}", file=sys.stderr)
+        filled = ", ".join(
+            f"{s.name}={s.value}" for s in outcome.slots if s.value
+        )
+        if filled:
+            print(f"      called with {filled}", file=sys.stderr)
+        print(file=sys.stderr)
+
+    if unmeasured:
+        print(
+            f"  {unmeasured} candidate(s) could not be asked; {len(measured)} were.\n"
+            "  The answer below covers the ones that were measured.\n",
+            file=sys.stderr,
+        )
+
+    if worst == "nothing":
+        print(
+            "  The candidates measured return no weights when there is nothing to\n"
+            "  weigh. That is not the same as rejecting the submission — they may\n"
+            "  simply propagate emptiness without having noticed. Weak evidence,\n"
+            "  and reported as weak.\n",
+            file=sys.stderr,
+        )
+
+    if worst == "unknown":
+        print(
+            "  No verdict. The probe could not build an argument or a rule could not\n"
+            "  be called; that is a limit of the probe, not of the subnet.\n",
+            file=sys.stderr,
+        )
+    elif worst in PROBE_MEANING:
+        print(f"  {PROBE_MEANING[worst]}\n", file=sys.stderr)
+
+    print(
+        "  One scenario out of seven, measured without knowing what the subnet's data\n"
+        "  looks like: a lower bound, not a verdict on the mechanism.\n",
+        file=sys.stderr,
+    )
+
+    if worst == "pays":
+        return 1
+    if worst != "unknown":
+        return 0 if getattr(args, "probe_ok", False) else 4
+    return 3
+
+
 def _check_native(path, chosen, args: argparse.Namespace) -> int:
     """Run an assay mechanism found inside a repository. No adapter generated.
 
@@ -586,12 +787,6 @@ def cmd_check(args: argparse.Namespace) -> int:
         # repository that needs no inference at all.
         return _check_native(found.resolve(chosen), chosen, args)
 
-    tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
-    adapter = check_mod.write_adapter(
-        found, chosen, tmpdir / "generated.py",
-        stub_imports=not getattr(args, "strict_imports", False),
-    )
-
     # A built environment is the difference between "could not import the rule"
     # and a verdict. It runs the repository's own install metadata, so it happens
     # only when asked for, and the plan is printed before anything is fetched.
@@ -615,6 +810,12 @@ def cmd_check(args: argparse.Namespace) -> int:
         else:
             print(f"  ✗ could not build the environment — {built.detail}\n", file=sys.stderr)
 
+    tmpdir = _Path(tempfile.mkdtemp(prefix="assay-check-"))
+    adapter = check_mod.write_adapter(
+        found, chosen, tmpdir / "generated.py",
+        stub_imports=not getattr(args, "strict_imports", False),
+    )
+
     # Refuse to report a mechanism failure when the adapter itself is the problem.
     guard, stubbed = check_mod.run_self_check(
         adapter,
@@ -624,6 +825,11 @@ def cmd_check(args: argparse.Namespace) -> int:
     if guard is not None:
         print(f"\n  could not reproduce this mechanism", file=sys.stderr)
         print(f"  \u2717 {guard}\n", file=sys.stderr)
+
+        # Default for every branch that reaches the `return probe_code` below:
+        # a native-library failure never runs a probe, and an unbound name here
+        # crashed `assay check` on the first repository that hit it.
+        probe_code = 3
 
         # A refusal that names only the symptom leaves the reader with nothing to
         # do. Both import failures below have one remedy, and it is a flag.
@@ -689,6 +895,19 @@ def cmd_check(args: argparse.Namespace) -> int:
                 "  than the mechanism.\n",
                 file=sys.stderr,
             )
+            # One question still has an answer without knowing the data model:
+            # what does the rule do when every miner submits nothing? It needs
+            # the emptiest instance of each argument, not a real one.
+            #
+            # Reported before the scaffold is written and returned after, so a
+            # partial measurement never costs the reader the skeleton they would
+            # otherwise get.
+            how_many = int(getattr(args, "probe_top", 3))
+            shortlist = [chosen] + [
+                c for c in found.candidates if c is not chosen
+            ][: max(0, how_many - 1)]
+            probed = _probe(found, shortlist, env_dir, args)
+            probe_code = _report_probe(probed, chosen, args) if probed else 3
             # The refusal used to end at "write an adapter by hand", which asks
             # the reader to retype a signature the scanner already parsed. Write
             # the skeleton instead: real signature, the arguments assay can fill,
@@ -711,7 +930,7 @@ def cmd_check(args: argparse.Namespace) -> int:
                         f"  {target} already exists — not overwriting it.\n",
                         file=sys.stderr,
                     )
-        return 3
+        return probe_code
 
     scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
     rep = runner.run_all(scenarios, lambda: load_mechanism(adapter), seed=args.seed)

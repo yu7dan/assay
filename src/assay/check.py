@@ -181,10 +181,17 @@ def _iter_python_single(path: Path):
     yield path
 
 
+#: Files assay itself writes into a repository. They are not the subnet's code,
+#: and discovering one is discovering our own scaffold.
+OWN_FILES = frozenset({"assay_adapter.py", "generated.py"})
+
+
 def _iter_python(root: Path):
     count = 0
     for path in sorted(root.rglob("*.py")):
         if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        if path.name in OWN_FILES:
             continue
         if path.stat().st_size > MAX_BYTES:
             continue

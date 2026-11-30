@@ -365,7 +365,11 @@ def test_check_refusal_leaves_an_adapter_to_edit(tmp_path: Path) -> None:
     )
     proc = run_cli("check", str(repo), "--no-color")
 
-    assert proc.returncode == 3
+    # 4, not 3: the seven scenarios could not run, but the empty-submission probe
+    # answered, so something *was* measured. Saying 0 would conflate a
+    # one-scenario answer with a verified seven; saying 3 would discard the
+    # answer the probe just produced.
+    assert proc.returncode == 4
     assert "Traceback" not in proc.stderr
     scaffold = repo / "assay_adapter.py"
     assert scaffold.exists()
@@ -385,7 +389,11 @@ def test_check_no_scaffold_writes_nothing(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     proc = run_cli("check", str(repo), "--no-scaffold", "--no-color")
-    assert proc.returncode == 3
+    # 4, not 3: the seven scenarios could not run, but the empty-submission probe
+    # answered, so something *was* measured. Saying 0 would conflate a
+    # one-scenario answer with a verified seven; saying 3 would discard the
+    # answer the probe just produced.
+    assert proc.returncode == 4
     assert not (repo / "assay_adapter.py").exists()
 
 
@@ -462,7 +470,11 @@ def test_check_single_file_writes_the_scaffold_beside_it(tmp_path: Path) -> None
     )
     proc = run_cli("check", str(rule), "--no-color")
 
-    assert proc.returncode == 3
+    # 4, not 3: the seven scenarios could not run, but the empty-submission probe
+    # answered, so something *was* measured. Saying 0 would conflate a
+    # one-scenario answer with a verified seven; saying 3 would discard the
+    # answer the probe just produced.
+    assert proc.returncode == 4
     scaffold = repo / "assay_adapter.py"
     assert scaffold.exists()
     text = scaffold.read_text(encoding="utf-8")
@@ -539,3 +551,27 @@ def test_check_without_a_dependency_file_says_which_module_it_wanted(tmp_path):
     out = run_cli("check", str(repo), "--no-scaffold", "--install", cwd=tmp_path)
     text = out.stdout + out.stderr
     assert "no dependency file found" in text
+
+
+def test_a_native_library_failure_does_not_crash_the_command(tmp_path):
+    """`assay check` died with UnboundLocalError on the first repository whose
+    rule needed a shared library the machine lacked.
+
+    `probe_code` was assigned only in the branch that runs a probe, and the
+    native-library branch returned it unset. Every branch of a refusal now has a
+    code before it can reach the return, and the process exits rather than
+    printing a traceback — the same class of bug as the KeyError in `assay init`
+    that shipped because the CLI had no tests.
+    """
+    repo = tmp_path / "subnet"
+    repo.mkdir()
+    (repo / "requirements.txt").write_text("", encoding="utf-8")
+    (repo / "reward.py").write_text(
+        "def get_rewards(label, responses, uids, axons, trackers):\n"
+        "    return {uid: 0.5 for uid in uids}\n",
+        encoding="utf-8",
+    )
+    proc = run_cli("check", str(repo), "--no-scaffold", "--no-color")
+    assert "UnboundLocalError" not in proc.stderr
+    assert "Traceback" not in proc.stderr
+    assert proc.returncode in {0, 1, 3, 4}
