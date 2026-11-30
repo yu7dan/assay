@@ -190,3 +190,24 @@ simulated validator. It does not run your subnet, does not read your code, and
 cannot see domain-specific exploits. A mechanism that passes all seven here can
 still be broken by an attacker who knows your commodity better than the generic
 scenarios do.
+
+## `sn22_tunnel.py` — the first third-party verdict, and the shape of the tunnel
+
+Every other file here was hand-written by us. This one is not: it loads SN22's
+own scoring module and drives it with four synthetic miners.
+
+```
+honest    pass   ok
+lazy      fail   text_not_from_html       ships no HTML for any assigned page
+stolen    fail   content_mismatch         one page's answer pasted onto all 20
+text_lie  fail   text_not_from_html       real HTML, fabricated text
+```
+
+Getting here needed Python 3.12 and `pip install -r requirements.txt` — seven
+packages, no GPU. The wall was never `torch`.
+
+The incident worth remembering: the first run passed `min_samples=3` and `stolen`
+came back `pass`. That reads as a vulnerability and is not one. SN22 sets
+`MIN_SAMPLES = 10` and `MIN_MISMATCHES = 5`, so three samples cannot reach the
+failure threshold. A harness that substitutes its own constants manufactures
+defects. Every threshold in this file is imported from the subnet.
