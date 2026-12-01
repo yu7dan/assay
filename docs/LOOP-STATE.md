@@ -5,10 +5,11 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 12:55 (0.9.9 — the report now states which subnets it
-records and why those, and separates a panel member from a one-off record. The
-first question asked of any panel is its selection rule; the report had never
-answered it. Detail in the iteration log.)
+Last updated: 2026-12-01 13:30 (0.9.9 — the report now states which subnets it
+records and why those, and separates a panel member from a one-off record. Same
+round, second fix: the site stated three different test counts and rendered its
+own version as "unknown" in production; it now reads both from one generated
+file. Detail in the iteration log.)
 
 Superseded header (2026-11-30, iteration 16 — the first table a user sees was cutting
 its own contract in half, and the value column was never a column. Walked the
@@ -128,9 +129,12 @@ nobody has done so.
 7. ~~**Nothing is dated.**~~ **Closed 2026-12-01.** `reports/structure-<date>.html`
    and `.md` are dated, versioned, citeable, and served at a permanent
    `/reports/<slug>` URL. What is still missing is anyone to cite them.
-8. **The site's deployment is unverified from here.** This machine's DNS is
-   intercepted. The site builds locally and is pushed; whether Vercel picked it
-   up is unknown. Do not read anything into a failed fetch from this host.
+8. ~~**The site's deployment is unverified from here.**~~ **Checked
+   2026-12-01, through a proxy.** The root, `/reports`, every report slug and
+   the CSV all return 200, and a pushed commit reaches the live page in about
+   two minutes. The earlier "DNS is intercepted, do not read a failed fetch as
+   a signal" note was right: a direct fetch returns 000 and means nothing.
+   **Use `https_proxy=http://127.0.0.1:7897` for any check of the live site.**
 
 ## Next up (ordered, replace when done)
 
