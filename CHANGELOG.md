@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.9.35 — 2026-12-02
+
+### On the oldest supported Python, one command did not exist
+
+`src/assay/health.py` opened with `from enum import StrEnum`. `StrEnum` arrived in
+Python 3.11; `pyproject.toml` says `requires-python = ">=3.10"`. On 3.10 that line
+raises `ImportError` at module load, so `assay health` — shipped in 0.9.34 — was
+not a command that answered wrongly, it was a command that was not there:
+
+```
+ImportError: cannot import name 'StrEnum' from 'enum'
+```
+
+Every machine here runs 3.12, where the import succeeds, so nothing local could
+see it. CI's `compat (3.10)` matrix job saw it: the run for 0.9.34 is red on that
+job alone while 3.11, 3.12 and 3.13 pass. Reproduced on a real 3.10.22 before
+touching anything (`uv run --no-project --python 3.10`), and after the fix the
+whole suite — 566 tests, with `bittensor` installed as CI installs it — passes on
+3.10.
+
+The fix is a small fallback, not a dropped claim. `requires-python` stays at 3.10
+because the rest of the package genuinely runs there, and the backport reproduces
+the two properties `StrEnum` has that this code depends on: a member **is** a
+`str` (so it compares equal to the literal read back from the store and
+serialises to `"open"`, not `"State.OPEN"`), and `str()`/`format()` of a member is
+its value (the CLI prints these into tables).
+
+`tests/test_enum_backport.py` reproduces the *condition* instead of the version:
+it deletes `enum.StrEnum` before importing the module, which is exactly what
+`from enum import StrEnum` meets on 3.10. That runs on any interpreter, and fails
+on any interpreter the moment the fallback is removed — verified by removing it.
+A test that needed a 3.10 binary would be skipped on most machines, which is the
+same silence that let this ship.
+
 > 0.9.32 and 0.9.33 were both written the same evening by two workers on the same
 > tree: one added `assay health`, the other fixed an empty metagraph being
 > recorded as a subnet that pays nobody. Each took the version number the other

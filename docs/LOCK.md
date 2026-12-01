@@ -25,8 +25,12 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 06:36
-SCOPE:  — (released: the recorder wrote three observations the chain never produced
+SINCE:  2026-12-02 07:11
+SCOPE:  — (released: `from enum import StrEnum` is 3.11+ and the package claims
+        >=3.10, so `assay health` did not exist on 3.10 and `compat (3.10)` was
+        red on main. A fallback in health.py plus tests/test_enum_backport.py,
+        which deletes enum.StrEnum rather than requiring a 3.10 interpreter.
+        Suite 565 → 566. Previous round, released: the recorder wrote three observations the chain never produced
         — netuids 1, 2, 3 at block 1 with 0 neurons, served back from a poisoned
         metagraph cache. Zero neurons now raises at the read, an empty cached
         snapshot is discarded, the three false rows are quarantined and re-read.

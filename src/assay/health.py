@@ -20,7 +20,29 @@ chain agree. A prose summary can sit on top; it explains, it does not decide.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
+
+try:  # Python 3.11+
+    from enum import StrEnum
+except ImportError:  # pragma: no cover - runs on 3.10, which the package supports
+
+    class StrEnum(str, Enum):
+        """`enum.StrEnum` for 3.10, the oldest version `requires-python` allows.
+
+        `from enum import StrEnum` is an ImportError before 3.11, and it arrives
+        as an import error at module load — so the whole `health` command
+        vanished on 3.10 while every other command worked, and CI's
+        `compat (3.10)` job is the only thing that noticed.
+
+        Two properties are load-bearing and both are why a bare `str` mixin is
+        not enough on its own: a member *is* a `str`, so it compares equal to the
+        literal read back from the store and serialises to `"open"` rather than
+        `"State.OPEN"`; and `str()`/`format()` of a member is its value, because
+        the CLI prints these directly into tables.
+        """
+
+        __str__ = str.__str__
+        __format__ = str.__format__
 
 
 class State(StrEnum):

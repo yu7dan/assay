@@ -5,7 +5,24 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 06:35 (0.9.33 — **the store gained three rows the chain
+Last updated: 2026-12-02 07:10 (0.9.35 — **`assay health` did not exist on Python
+3.10**, which is the oldest version `requires-python` claims. 0.9.34's
+`health.py` opens `from enum import StrEnum`; `StrEnum` is 3.11+, so on 3.10 the
+module raised `ImportError` at load and the command was absent rather than wrong.
+Every machine here is 3.12, so nothing local could see it — CI's `compat (3.10)`
+job was the only witness, and it was red. Reproduced on a real 3.10.22 with
+`uv run --no-project --python 3.10` before touching the file, and the whole suite
+(566 tests, `bittensor` installed as CI installs it) is green on 3.10 after the
+fix. The fallback is four lines and keeps the two properties the code needs: a
+member is a `str`, and `str()`/`format()` is its value. The test deletes
+`enum.StrEnum` before importing — reproducing the condition rather than the
+version — so it runs everywhere and fails everywhere the fallback is removed
+(verified). **Do not treat a red `compat` job as noise:** it was the only signal,
+and it had been red for two commits while the release shipped anyway, because I
+read `assay` "success" off the run for *my* sha and never looked at the run for
+the tree that actually went out.
+
+Previous header (2026-12-02 06:35, 0.9.33 — **the store gained three rows the chain
 never produced.** Netuids 1, 2 and 3 were recorded at `block 1` with 0 neurons,
 0 registered miners and an empty earning set; finney was at block 9,628,933 on
 the pass two hours before. The row was a metagraph call that returned nothing,
@@ -323,8 +340,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.34 |
-| Tests | 565 passing |
+| Version | v0.9.35 |
+| Tests | 566 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |
