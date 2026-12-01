@@ -395,25 +395,35 @@ assay history --all --csv --out series.csv # the rows those are computed from
 assay history --csv-docs                   # what each of those columns means
 ```
 
-Real output, from the store this project records twice a day:
+Real output, from the store this project records twice a day — the same subnet,
+read again since the version of this block that shipped with 0.9.2:
 
 ```
   assay history · netuid 2  DaniLabs
   ────────────────────────────────────────────────────────────────────────────
-  4 observations over 1.5 days
+  5 observations over 2.0 days
 
-  paid miners                3 → 2     ↓  -1
-  top-1 share            33.6% → 50.3% ↑  +16.7%
-  gini* (paid set)       0.004 → 0.003 ↓  -0.001
+  paid miners                3 → 10    ↑  +7
+  top-1 share            33.6% → 12.4% ↓  -21.1%
+  gini* (paid set)       0.004 → 0.092 ↑  +0.089
 
-  paid set turnover      2 kept, 0 new
+  paid set turnover      2 kept, 8 new
   ────────────────────────────────────────────────────────────────────────────
-  supply base narrowing on both measures
+  supply base widening
 ```
+
+That block read **narrowing on both measures** (3 → 2 paid miners, 33.6% → 50.3%)
+on the 1.5-day window the store held when it was written. One recording pass
+later the same subnet reads the other way: 2 → 10 paid, 50.3% → 12.4%, and the
+paid gini from 0.003 to 0.092. Both lines are what the store said at the time and
+neither is a claim about netuid 2 — which is the point. A window of five reads
+across two days can flip its own direction on the next read, so the report prints
+the low and high share across *every* read beside the endpoint pair, and says how
+many reads its longest series holds.
 
 **The dated reports are published:
 [assay-bittensor.vercel.app/reports](https://assay-bittensor.vercel.app/reports).**
-The 2026-12-01 page covers 122 chain reads across 31 subnets — 2.3 days at the
+The 2026-12-01 page covers 152 chain reads across 31 subnets — 2.8 days at the
 widest — and the CSV sits beside it, so a reading can be checked against the rows
 it was computed from.
 
@@ -422,11 +432,17 @@ Storage is one append-only JSONL file per subnet — no database, no service,
 onward**; two points describe a straight line between two points, not a
 direction, and the report says so instead of drawing one.
 
-The window is 2.3 days, which is short, and the page says so in those words: the
-columns are readings over that window, not findings about the network. That is
-also why the recorder runs on a schedule rather than on demand — a read that was
-not taken at the time cannot be taken later, and each dated report is frozen at
-the day it names, so a reference to one stays true.
+The window is short, and the page states its own length in reads and days rather
+than leaving a reader to assume it is longer: its columns are readings over that
+window, not findings about the network. That is also why the recorder runs on a
+schedule rather than on demand — a read that was not taken at the time cannot be
+taken later.
+
+To cite a number from one of those pages, quote the **block height** it was read
+at and the **version** that computed it. The date in a filename names the day,
+not a frozen file: a rerun later the same day rewrites it with the reads that have
+since arrived, over a window ending at a later block. The block and the version
+are what pin a figure down; the date alone does not.
 
 > A widening supply base is not a recommendation to hold anything. A narrowing
 > one is not proof of a broken mechanism — the commodity may simply need fewer
