@@ -5,7 +5,18 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 07:10 (0.9.35 — **`assay health` did not exist on Python
+Last updated: 2026-12-02 07:30 (0.9.36 — **the test for the 3.10 bug carried the
+3.10 bug.** 0.9.35's `test_enum_backport` probe did `del enum.StrEnum` to
+reproduce 3.10; on 3.10 that attribute was never there and `del` raises
+`AttributeError`, so the test failed on its own subject version and `compat
+(3.10)` stayed red through the 0.9.35 release. One `hasattr` guard; 0.9.36. The
+method lesson is the one that keeps repeating tonight: the 0.9.35 claim "passes on a real 3.10" came from a venv
+installed against the *working tree*. The reading that counts is a clean clone of
+the committed sha in its own interpreter — `git clone . /tmp/x && git checkout
+<sha>`, `uv venv --python 3.10`, `uv pip install -e ".[chain,dev]"`, pytest —
+which is now the only 3.10 check I trust. Both fixes verified that way.
+
+Previous header (2026-12-02 07:10, 0.9.35 — **`assay health` did not exist on Python
 3.10**, which is the oldest version `requires-python` claims. 0.9.34's
 `health.py` opens `from enum import StrEnum`; `StrEnum` is 3.11+, so on 3.10 the
 module raised `ImportError` at load and the command was absent rather than wrong.
@@ -340,7 +351,7 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.35 |
+| Version | v0.9.36 |
 | Tests | 566 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
