@@ -5,10 +5,10 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 11:52 (0.9.8 — the report was dated but not versioned, so
-no copy of it could be cited; both renderers now stamp `assay-bittensor X.Y.Z`.
-The table below, which had drifted four releases behind, is corrected to the
-tree rather than to the last thing this file said.)
+Last updated: 2026-12-01 12:55 (0.9.9 — the report now states which subnets it
+records and why those, and separates a panel member from a one-off record. The
+first question asked of any panel is its selection rule; the report had never
+answered it. Detail in the iteration log.)
 
 Superseded header (2026-11-30, iteration 16 — the first table a user sees was cutting
 its own contract in half, and the value column was never a column. Walked the
@@ -60,8 +60,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.9.8** — the report stamps the version that wrote
-  it. 0.9.7 before it closed the loop from scan to `check` on netuid 114
+- PyPI: `assay-bittensor` **0.9.9** — the report stamps the version that wrote
+  it and names the rule that chose the subnets. 0.9.8 added the version stamp
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -70,14 +70,14 @@ observation history.
 
 | | |
 |---|---|
-| tests | 394 passing (4-version CI matrix) |
+| tests | 403 passing (4-version CI matrix) |
 | commands | 12 |
 | docs pages | see `docs/STATUS.md` — generated, not typed |
 | demo film | 3:30, rendered from real stdout |
-| history observations | 31 subnets, **122 chain reads**, 2026-11-28T16:04Z → 2026-11-30T22:16Z |
+| history observations | 31 subnets, **122 chain reads**, 4 full passes of 30 + 1 ad-hoc record, 2026-11-28T16:04Z → 2026-11-30T22:16Z |
 | history verdicts | 15 of 30 rateable moved, 15 unchanged; netuid 2 narrowing on both measures (counted from the 2026-12-01 report, not from memory) |
 | recorder | `io.as2ay.history`, 06:10 and 18:10 daily; fleet snapshot 07:20 |
-| **PyPI** | **0.9.8, tag `v0.9.8`. 0.9.7 is installable from PyPI now; 0.7.5 still needs yanking — it prints 0.7.4** |
+| **PyPI** | **0.9.9, tag `v0.9.9`. 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
@@ -93,9 +93,13 @@ nobody has done so.
    who runs it finds a defect before an attacker does — is untested. Nobody has
    been asked. This is now the top problem, because the installable artifact
    finally works and is still uninstalled.
-2. **History is 1-2 points deep.** `assay history --record` skips observations
-   inside 30 minutes, so a real trend needs days of wall-clock time, not effort.
-   Not fixable in an iteration; needs the loop to keep running.
+2. **History is 4 points deep and that is still thin.** Four full passes across
+   2.3 days is enough to read a direction and not enough to call anything a
+   trend — a supply base can narrow for a day and recover. The gate is
+   wall-clock, not effort: the recorder runs twice a day and nothing shortens
+   that. What *was* fixable is now done — the report states its pass count, its
+   window and its selection rule, so a reader can weigh the thinness instead of
+   having to discover it.
 3. **The live path needs `bittensor` installed**, which is a heavy dependency
    with proxy requirements that break on flaky networks. Untested end to end
    since the last machine change.
@@ -121,8 +125,9 @@ nobody has done so.
    a feature gap.
 6. **No GitHub Action on the marketplace.** `action.yml` exists but is unreleased
    and unlisted.
-7. **Nothing is dated.** No blog, no monthly report, no reason for anyone to
-   come back.
+7. ~~**Nothing is dated.**~~ **Closed 2026-12-01.** `reports/structure-<date>.html`
+   and `.md` are dated, versioned, citeable, and served at a permanent
+   `/reports/<slug>` URL. What is still missing is anyone to cite them.
 8. **The site's deployment is unverified from here.** This machine's DNS is
    intercepted. The site builds locally and is pushed; whether Vercel picked it
    up is unknown. Do not read anything into a failed fetch from this host.

@@ -173,6 +173,230 @@ def available_netuids(*, store: Path | None = None) -> list[int]:
 
 
 # ---------------------------------------------------------------------------
+# the panel
+# ---------------------------------------------------------------------------
+
+#: Two observations belong to the same recording pass when they were taken
+#: within this many seconds. One pass reads ~30 metagraphs over a few minutes;
+#: consecutive passes are twelve hours apart, so the two never meet, and a pass
+#: that stalled halfway is still one pass rather than two.
+PASS_GAP_SECONDS = 20 * 60
+
+
+@dataclass(frozen=True, slots=True)
+class Pass:
+    """One recording run — every observation taken inside one stretch of time."""
+
+    first_ts: float
+    last_ts: float
+    netuids: tuple[int, ...]
+
+    @property
+    def size(self) -> int:
+        return len(self.netuids)
+
+
+@dataclass(frozen=True, slots=True)
+class PanelGap:
+    """A subnet the store holds that was not in every pass."""
+
+    netuid: int
+    name: str
+    present: int
+    total: int
+    first_ts: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Panel:
+    """Which subnets this store holds, and how steadily it has held them.
+
+    The recorder is called with ``--top N``, so the set is re-ranked by
+    registered size on every pass. That is a defensible way to choose a panel —
+    it is a size rule, not a judgement about which subnets deserve attention —
+    but it means membership is **not** fixed. A report that stays silent about
+    that is claiming a stability it does not have, and the first question a
+    stranger asks about a panel is exactly this one.
+    """
+
+    passes: tuple[Pass, ...]
+    members: int
+    steady: int
+    #: subnets read on some full passes but not all of them
+    gaps: tuple[PanelGap, ...]
+    #: subnets in the store that no full pass ever read — a one-off record
+    strays: tuple[PanelGap, ...]
+
+    @property
+    def n_passes(self) -> int:
+        return len(self.passes)
+
+    @property
+    def full_passes(self) -> tuple[Pass, ...]:
+        """Passes that read a whole panel.
+
+        The store can hold ad-hoc records — one netuid, once, before the panel
+        was set — and counting those as panel passes would report a stable panel
+        as one that loses thirty members out of thirty-one.
+        """
+        size = self.panel_size
+        full = tuple(p for p in self.passes if p.size == size)
+        return full or self.passes
+
+    @property
+    def n_full_passes(self) -> int:
+        return len(self.full_passes)
+
+    @property
+    def panel_size(self) -> int:
+        """What one whole panel read: the largest pass in the store.
+
+        Deliberately not the mode. A panel that grows would have its newest,
+        largest pass called an outlier and its oldest members called strays;
+        the widest pass is the one that read the whole set, and every narrower
+        one is a record of part of it. The count of those is disclosed rather
+        than hidden, so a store where every pass was partial says so.
+        """
+        return max((p.size for p in self.passes), default=0)
+
+    @property
+    def settled(self) -> bool:
+        """True when every pass read the same number of subnets."""
+        return len({p.size for p in self.passes}) <= 1
+
+
+def passes(*, store: Path | None = None, gap: float = PASS_GAP_SECONDS) -> list[Pass]:
+    """Group the whole store into recording passes, oldest first.
+
+    Reads every file once. At the volume this store will ever see that is
+    cheaper than maintaining an index that could disagree with the files.
+    """
+    store = store or DEFAULT_STORE
+    stamped: list[tuple[float, int]] = []
+    for netuid in available_netuids(store=store):
+        for obs in load(netuid, store=store):
+            stamped.append((obs.ts, netuid))
+    if not stamped:
+        return []
+    stamped.sort()
+
+    out: list[Pass] = []
+    start = stamped[0][0]
+    members: list[int] = [stamped[0][1]]
+    last = stamped[0][0]
+    for ts, netuid in stamped[1:]:
+        if ts - last > gap:
+            out.append(Pass(start, last, tuple(sorted(members))))
+            start, members = ts, [netuid]
+        else:
+            members.append(netuid)
+        last = ts
+    out.append(Pass(start, last, tuple(sorted(members))))
+    return out
+
+
+def panel(*, store: Path | None = None) -> Panel:
+    """The panel as recorded: pass count, steady members, and who came and went."""
+    store = store or DEFAULT_STORE
+    runs = passes(store=store)
+    if not runs:
+        return Panel(passes=(), members=0, steady=0, gaps=(), strays=())
+
+    panel_size = max(p.size for p in runs)
+    full = tuple(p for p in runs if p.size == panel_size) or tuple(runs)
+
+    seen: dict[int, int] = {}
+    names: dict[int, str] = {}
+    first_seen: dict[int, float] = {}
+    for netuid in available_netuids(store=store):
+        series = load(netuid, store=store)
+        if not series:
+            continue
+        seen[netuid] = sum(1 for p in full if netuid in p.netuids)
+        names[netuid] = series[-1].name or series[0].name
+        first_seen[netuid] = series[0].ts
+
+    gaps: list[PanelGap] = []
+    strays: list[PanelGap] = []
+    for netuid, present in sorted(seen.items(), key=lambda kv: (kv[1], kv[0])):
+        entry = PanelGap(
+            netuid, names.get(netuid, ""), present, len(full), first_seen.get(netuid, 0.0)
+        )
+        if present == 0:
+            strays.append(entry)
+        elif present != len(full):
+            gaps.append(entry)
+
+    return Panel(
+        passes=tuple(runs),
+        members=len(seen),
+        steady=len(seen) - len(gaps) - len(strays),
+        gaps=tuple(gaps),
+        strays=tuple(strays),
+    )
+
+
+def panel_paragraphs(p: Panel) -> list[str]:
+    """Plain sentences describing the panel, for either renderer to wrap.
+
+    Kept as text rather than markup so the markdown report and the HTML page
+    cannot say different things about the same store.
+    """
+    if not p.n_passes:
+        return []
+
+    n_full = p.n_full_passes
+    out = [
+        "Which subnets these are: the recorder is invoked as "
+        f"`assay history --record --top {p.panel_size}`, which takes the "
+        "registered subnets with the most neurons on the chain — netuid 0, the "
+        "root, excluded. The ranking is size, not anything this project thinks "
+        "looks interesting, and the same rule picks the panel on every pass."
+    ]
+
+    lines = []
+    if p.gaps:
+        listed = ", ".join(
+            f"{g.netuid} ({g.name or '—'}, {g.present} of {g.total})" for g in p.gaps
+        )
+        lines.append(
+            f"The ranking is re-taken each pass, so membership can shift. Of the "
+            f"{p.steady + len(p.gaps)} subnets the full passes cover, {p.steady} "
+            f"were read on all {n_full} of them; these were not: {listed}."
+        )
+    else:
+        lines.append(
+            f"All {p.steady} subnets were read on every one of the {n_full} full "
+            "passes — the panel has not lost or gained a member."
+        )
+    if p.strays:
+        listed = ", ".join(
+            f"{g.netuid} ({g.name or '—'}, once, {_iso_utc(g.first_ts)})"
+            for g in p.strays
+        )
+        if len(p.strays) == 1:
+            head = "One more subnet is"
+            tail = "That is an ad-hoc record"
+            why = "which is why the table above gives it a point count and no direction."
+        else:
+            head = f"A further {len(p.strays)} subnets are"
+            tail = "Those are ad-hoc records"
+            why = "which is why the table above gives them a point count and no direction."
+        lines.append(
+            f"{head} in the store without a full pass behind it: {listed}. "
+            f"{tail} taken before the panel was set, not a member of it — {why}"
+        )
+    lines.append(
+        "A subnet that leaves the top set stops being observed until it returns. "
+        "It stays in the store and is counted here rather than being dropped, "
+        "because a panel that silently discards its dropouts is not a "
+        "longitudinal record."
+    )
+    out.extend(lines)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # trend
 # ---------------------------------------------------------------------------
 
@@ -521,6 +745,7 @@ def render_report(
     as_of: str,
     color: bool = True,
     thin: Sequence[Unranked] = (),
+    panel_info: Panel | None = None,
 ) -> str:
     """A dated markdown report: what moved since the first observation.
 
@@ -620,7 +845,18 @@ def render_report(
         f" ({max(t.span_days for t in rated):.1f} days at the widest)"
     )
     lines.append(f"- **{total_reads}** chain reads, one per line of the JSONL store")
+    if panel_info is not None and panel_info.n_passes:
+        ad_hoc = panel_info.n_passes - panel_info.n_full_passes
+        lines.append(
+            f"- **{panel_info.n_full_passes}** recording passes of "
+            f"{panel_info.panel_size} subnets each"
+            + (f", plus {ad_hoc} smaller ad-hoc record{'s' if ad_hoc > 1 else ''}" if ad_hoc else "")
+        )
     lines.append("")
+    if panel_info is not None and panel_info.n_passes:
+        for para in panel_paragraphs(panel_info):
+            lines.append(para)
+            lines.append("")
 
     moved = [
         t for t in rated

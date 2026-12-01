@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.9.9 — 2026-12-01
+
+### The report says which subnets it records, and why those
+
+The coverage section counted what it had read and never said how the set was
+chosen — so "31 subnets recorded" was a number a reader had to take on trust.
+It is now on the page: the recorder is invoked as `assay history --record --top
+30`, which takes the registered subnets with the most neurons, root excluded.
+The ranking is size. Nothing was picked because it looked suspicious, and a
+report that leaves that implicit is inviting the reader to assume it was.
+
+The second half of the same question is membership. The ranking is re-taken on
+every pass, so the panel can lose or gain a member — and until now the store
+could not tell a subnet that dropped out from a subnet that was never in the
+panel. `history.panel()` groups the store into **passes** (observations taken
+within 20 minutes of each other, since one pass reads ~30 metagraphs in a few
+minutes and consecutive passes are twelve hours apart), then separates:
+
+- **panel members**, read on every full pass — 30 of the 30 in the current store
+- **gaps**, read on some full passes but not all
+- **strays**, in the store with no full pass behind them — 64 (Chutes), recorded
+  once on 2026-11-28 before the panel was set, which is exactly why the table
+  gives it a point count and no direction
+
+Both renderers take their prose from one function, `panel_paragraphs()`, so the
+markdown report and the HTML page cannot say different things about one store.
+Seven tests: pass splitting, ordering, strays vs gaps, the empty store, and the
+selection rule surviving into both outputs.
+
+A panel that silently discards its dropouts is not a longitudinal record. This
+version makes that checkable instead of assumed.
+
 ## 0.9.8 — 2026-12-01
 
 ### The report now names the program that wrote it

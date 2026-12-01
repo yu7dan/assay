@@ -17,7 +17,7 @@ from .mechanism import Evaluator, Mechanism, NoisyEvaluator, clamp_weights, load
 from .runner import run_all, run_scenario, sanity_check
 from .scenarios import ALL_SCENARIOS, Scenario
 
-__version__ = "0.9.8"
+__version__ = "0.9.9"
 
 __all__ = [
     "Batch",

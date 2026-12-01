@@ -19,7 +19,7 @@ import html
 from typing import Sequence
 
 from . import __version__
-from .history import Trend, Unranked, _iso_utc
+from .history import Panel, Trend, Unranked, _iso_utc, panel_paragraphs
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
 #: reader sees. Kept short: a table cell is not a paragraph.
@@ -105,6 +105,20 @@ a { color: var(--accent); }
 """
 
 
+def _code_spans(value: str) -> str:
+    """Escape, then turn `backtick` spans into <code>.
+
+    The prose shared with the markdown report names a command, so it carries
+    backticks. Escaping first and splitting after is the only order that cannot
+    let a `<` in the text reach the page as markup.
+    """
+    parts = value.split("`")
+    return "".join(
+        f"<code>{_esc(part)}</code>" if i % 2 else _esc(part)
+        for i, part in enumerate(parts)
+    )
+
+
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -142,6 +156,7 @@ def render(
     as_of: str,
     generated: str | None = None,
     thin: Sequence[Unranked] = (),
+    panel_info: Panel | None = None,
 ) -> str:
     """The whole page, as one string."""
     rated = [t for t in trends if t.enough_points]
@@ -240,6 +255,16 @@ def render(
             f"<b>{len(rated) + len(pending) + len(thin)}</b> subnets. Those two "
             "timestamps are the window any comparison on this page refers to.</p>"
         )
+    if panel_info is not None and panel_info.n_passes:
+        add(
+            f'<p class="note"><b>{panel_info.n_full_passes}</b> full recording '
+            f"passes of {panel_info.panel_size} subnets. A pass is every "
+            "observation taken inside a single stretch of minutes; the count is "
+            "what the twice-daily cadence actually delivered, and a pass the "
+            "machine slept through is missing here rather than interpolated.</p>"
+        )
+        for para in panel_paragraphs(panel_info):
+            add(f'<p class="note">{_code_spans(para)}</p>')
     if thin:
         add(
             f'<p class="note">Recorded but not yet rateable: '

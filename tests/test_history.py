@@ -404,3 +404,84 @@ def test_csv_survives_a_name_that_would_break_the_columns(tmp_path):
     assert len(rows) == 1
     assert rows[0]["name"] == 'Odd, "quoted" name'
     assert set(rows[0]) == set(H.CSV_COLUMNS)
+
+
+# ---------------------------------------------------------------------------
+# the panel
+# ---------------------------------------------------------------------------
+#
+# The first question asked of a longitudinal panel is "which subnets, and why
+# those". The store can answer it only if it separates a full pass from an
+# ad-hoc record — otherwise a single subnet recorded once makes a stable panel
+# look like one that loses thirty members out of thirty-one.
+
+HOUR = 3600.0
+
+
+def test_passes_split_on_a_gap_wider_than_the_window(tmp_path):
+    """Two recordings an hour apart are one pass if the gap is small, and a
+    pass reads thirty subnets in minutes — so the threshold has to be minutes."""
+    H.record(
+        [obs(1, ts=1000.0), obs(2, ts=1000.0 + 60)],
+        store=tmp_path, min_interval=0,
+    )
+    H.record([obs(1, ts=1000.0 + 12 * HOUR), obs(2, ts=1000.0 + 12 * HOUR)], store=tmp_path, min_interval=0)
+    runs = H.passes(store=tmp_path)
+    assert len(runs) == 2
+    assert runs[0].netuids == (1, 2)
+    assert runs[1].size == 2
+
+
+def test_passes_are_ordered_and_carry_their_own_window(tmp_path):
+    H.record([obs(1, ts=500.0)], store=tmp_path, min_interval=0)
+    H.record([obs(1, ts=50_000.0)], store=tmp_path, min_interval=0)
+    runs = H.passes(store=tmp_path)
+    assert [r.first_ts for r in runs] == [500.0, 50_000.0]
+
+
+def test_panel_calls_a_one_off_record_a_stray_not_a_member(tmp_path):
+    """One subnet recorded once, before the panel was set, must not be reported
+    as a member that was missing from every later pass."""
+    H.record([obs(64, ts=0.0, name="Chutes")], store=tmp_path, min_interval=0)
+    for i, netuid in enumerate((1, 2, 3)):
+        H.record(
+            [obs(n, ts=10_000.0 + i * 12 * HOUR) for n in (1, 2, 3)], store=tmp_path, min_interval=0
+        )
+    p = H.panel(store=tmp_path)
+    assert p.n_passes == 4
+    assert p.n_full_passes == 3
+    assert p.panel_size == 3
+    assert p.members == 4
+    assert p.steady == 3
+    assert p.gaps == ()
+    assert [s.netuid for s in p.strays] == [64]
+
+
+def test_panel_reports_a_member_that_came_late(tmp_path):
+    """A subnet that joins the ranking later is a gap, not a stray: it is in the
+    panel now and the report should say when it started."""
+    H.record([obs(1, ts=0.0), obs(2, ts=0.0)], store=tmp_path, min_interval=0)
+    H.record([obs(1, ts=12 * HOUR), obs(2, ts=12 * HOUR)], store=tmp_path, min_interval=0)
+    H.record(
+        [obs(1, ts=24 * HOUR), obs(2, ts=24 * HOUR), obs(3, ts=24 * HOUR)],
+        store=tmp_path, min_interval=0,
+    )
+    p = H.panel(store=tmp_path)
+    assert p.panel_size == 3
+    assert p.n_full_passes == 1
+    assert p.steady == 3
+    assert p.strays == ()
+
+
+def test_panel_paragraphs_name_the_selection_rule_and_the_window(tmp_path):
+    H.record([obs(1, ts=0.0), obs(2, ts=0.0)], store=tmp_path, min_interval=0)
+    H.record([obs(1, ts=12 * HOUR), obs(2, ts=12 * HOUR)], store=tmp_path, min_interval=0)
+    text = "\n".join(H.panel_paragraphs(H.panel(store=tmp_path)))
+    assert "--record --top 2" in text
+    assert "2 full passes" in text or "both" in text
+    assert "netuid 0" in text  # the exclusion is stated, not implied
+
+
+def test_panel_is_absent_rather_than_wrong_on_an_empty_store(tmp_path):
+    assert H.panel(store=tmp_path).n_passes == 0
+    assert H.panel_paragraphs(H.panel(store=tmp_path)) == []

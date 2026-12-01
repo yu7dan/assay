@@ -1196,13 +1196,30 @@ def cmd_history(args: argparse.Namespace) -> int:
         out = Path(args.out) if args.out else Path("reports") / f"{today}.{suffix}"
         out.parent.mkdir(parents=True, exist_ok=True)
 
+        # The panel is computed from the store, not from this invocation: what a
+        # reader needs to know is which subnets the whole series covers and how
+        # steadily, which no single run can say.
+        panel_info = hist_mod.panel(store=store)
+
         if as_page:
             from . import render_report as page_mod
 
             generated = _dt.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-            text = page_mod.render(trends, as_of=today, generated=generated, thin=thin)
+            text = page_mod.render(
+                trends,
+                as_of=today,
+                generated=generated,
+                thin=thin,
+                panel_info=panel_info,
+            )
         else:
-            text = hist_mod.render_report(list(trends), as_of=today, color=False, thin=thin)
+            text = hist_mod.render_report(
+                list(trends),
+                as_of=today,
+                color=False,
+                thin=thin,
+                panel_info=panel_info,
+            )
 
         out.write_text(text + "\n", encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)
