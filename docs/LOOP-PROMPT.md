@@ -16,7 +16,7 @@ An hourly run that pushes this project forward. The owner called it: *"这是你
   report whose `.md` and `.html` disagree is a bug in the copy step, not in the
   generator.
 - `assay check --install` builds a repository's dependencies. `check` also probes what a rule does with an empty submission, which is the only judgement it can make on third-party code without knowing the subnet's data model.
-- Real verdicts exist for SN22 (defends), SN34 (0.545 FAIL), the Rao template (3/7 fail).
+- Real verdicts exist for SN22 (5 of 7 held, sybil_farm 0.422 FAIL, weight_copying INVALID), SN34 (sybil_farm 0.545 FAIL), the Rao template (3 of 7 fail).
 
 ## What is worth doing, in order
 

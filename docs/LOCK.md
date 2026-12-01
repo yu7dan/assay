@@ -25,11 +25,11 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 02:47
-SCOPE:  — (released: 0.9.25, docs/checkpoint-1.md's two evidence blocks are spliced
-        by tools/gen_status.py — sybil_farm 0.551/0.067 were never what the
-        mechanisms produce (0.556/0.113), and the pasted terminal block printed
-        PASS beside a value that fails its own criterion under "4 of 7" when five do)
+SINCE:  2026-12-02 02:58
+SCOPE:  — (released: site/lib/docs.ts — the reproduced-rules page claimed SN22
+        "fails none of them" and "# 6 of 7"; the tool prints 5 passed / 1 failed
+        (sybil 0.422) / 1 INVALID. Heading, the seven-row table and the recap now
+        match the run, and docs/LOOP-PROMPT.md's one-line summary of SN22 too)
 ```
 
 ## Why a file and not a convention
