@@ -5,25 +5,40 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 04:20 (0.9.28 — the report and the data under it were
+Last updated: 2026-12-02 04:30 (0.9.29 — the report and the data under it were
 never joined. `structure-<date>.html` has said since 0.9.19 that "the whole
 series exports as one CSV" and then printed a command to regenerate it; the site
-serves the page and the CSV from one directory and the page carried no link to
-it, so a reader who followed the index got an essay with no rows under it. One
-invocation now writes all three — page, `series-<date>.csv`, and
-`series-<date>.columns.md` — into that directory, and the HTML links both by
-relative href (a copied directory keeps working; an absolute path would only
-work on the machine that wrote it). The export follows the query, the rule
-`--csv` already had: `--netuid 28 --html` is not backed by every subnet's rows.
-`make publish-reports` moves the set into `site/reports/` and then asserts in
-the destination that each structure page has the three files it names, exiting 1
-and listing what is missing — the copy was hand-done and the site deploys
-`site/` alone, so a page could reach production without its CSV. Same class on
-the front door: `/reports` and `/data` both linked `network-2026-12-01` while
-`network-2026-12-02.html` sat on disk and was listed a screen below; both derive
-their links from the directory now (`site/lib/reports.ts`), and a kind with no
-file contributes no link. 5 tests in `tests/test_report_export.py`, suite 526,
-status-check clean, 0.9.28 published and verified from PyPI.)
+serves page and CSV from one directory and the page carried no link to it, so a
+reader who followed the index got an essay with no rows under it. One invocation
+of `assay history --report/--html` now writes all three — page,
+`series-<date>.csv`, `series-<date>.columns.md` — and the HTML links both by
+relative href (a copied directory keeps working; an absolute path only works on
+the machine that wrote it). The export follows the query, the rule `--csv`
+already had: `--netuid 28 --html` is not backed by every subnet's rows, and the
+no-rankable-subnet branch names the export too. `make publish-reports` moves the
+set into `site/reports/` and then asserts in the destination that each structure
+page has the three files it names, exiting 1 and listing what is missing — the
+copy was hand-done and the site deploys `site/` alone, so a page could reach
+production without its CSV. Same class on the front door: `/reports` and `/data`
+both linked `network-2026-12-01` while `network-2026-12-02.html` sat on disk and
+was listed a screen below; both derive their links from the directory now
+(`site/lib/reports.ts`), verified live on both pages. 6 tests in
+`tests/test_report_export.py`, suite 527, status-check clean, 0.9.29 published
+and verified from PyPI in a 3.12 venv.
+
+**And a CI failure this round, worth the lesson.** 0.9.28's new tests typed
+`2026-12-02` into the filenames; the runner's UTC day was still the 1st at
+20:19, the command wrote `series-2026-12-01.csv`, and three tests failed on the
+push that added them — package fine, tests not. Reproduced by running the 0.9.28
+test file under `TZ=UTC` before touching anything, so the diagnosis was measured
+rather than guessed. Tests take the date from the clock now. The failure also
+surfaced a real one: the export is dated by the run, not by the page's filename
+— correct, since the run's date is what the page prints and links — so
+`--out structure-<other date>.html` leaves a page whose name and evidence
+disagree; the command says so on stderr. **Check the CI run after every push**
+(`gh` is not installed; `api.github.com/.../actions/runs` answers in one call),
+and read the annotations — the step-line numbers there are wrong, so reproduce
+locally by changing the clock, not by trusting them.
 
 Previous header (2026-12-02 02:58, 0.9.25 — `docs/checkpoint-1.md` is the document a
 judge reads before running anything, and two of its evidence blocks were
