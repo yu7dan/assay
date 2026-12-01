@@ -9,15 +9,18 @@ What changed in the paid set of the largest Bittensor subnets since the first ob
 - **1** subnet still below three observations: 64 (Chutes, 1 point)
 - observation window: 2026-11-28T16:04Z → 2026-12-01T10:17Z (2.8 days at the widest)
 - block window: 9,604,793 → 9,626,349, at both ends of every series
+- panel window: 2026-11-29T09:42Z → 2026-12-01T10:17Z (2.0 days, blocks 9,611,770 → 9,626,349), the 150 reads inside the full passes — what the table below is computed from; the store's window above is wider than this one
 - chain: `finney` on 30 of 152 reads; the other 122 predate the field
-- **152** chain reads, one per line of the JSONL store
-- **5** recording passes of 30 subnets each, plus 1 smaller ad-hoc record
+- **152** chain reads, one per line of the JSONL store — 150 in the 5 full passes, 2 in the earlier record
+- **5** recording passes of 30 subnets each
 
 Which subnets these are: the recorder is invoked as `assay history --record --top 30`, which takes the registered subnets with the most neurons on the chain — netuid 0, the root, excluded. The ranking is size, not anything this project thinks looks interesting, and the same rule picks the panel on every pass.
 
 All 30 subnets were read on every one of the 5 full passes — the panel has not lost or gained a member.
 
 One more subnet is in the store without a full pass behind it: 64 (Chutes, once, 2026-11-28T16:04Z). That is an ad-hoc record taken before the panel was set, not a member of it — which is why the table above gives it a point count and no direction.
+
+The same record also read 1 panel member (8), so that series starts before the panel's first pass. The panel's own window is the full-pass one under Coverage; the store's is the wider number, and the difference is this record.
 
 A subnet that leaves the top set stops being observed until it returns. It stays in the store and is counted here rather than being dropped, because a panel that silently discards its dropouts is not a longitudinal record.
 
@@ -47,11 +50,11 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 
 **6 more paid no miner at all** — 0 UIDs earned on every read: 10 (Pareton), 20 (Witness), 21 (AdTAO), 23 (Trishool), 27 (Komms), 29 (hoτfloaτ). They are listed separately because stability is the wrong word for them: a subnet whose miner payout is zero on every read has no payout structure to hold, and the zero is the observation.
 
-Of the 30 subnets with a direction here, 17 held their structure, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. Over 2.8 days this is not a finding about the network; it becomes one as the window lengthens.
+Of the 30 subnets with a direction here, 17 held their structure, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.
 
 ## How to read this
 
-`paid miners` is the number of UIDs that earned anything in the epoch observed. `top-1` is the largest single supplier's share of that paid set. A paid set shrinking while top-1 rises is the shape a subnet would have if it came to depend on one operator. The longest series here is 6 reads over 2.8 days, and that cannot show that it has.
+`paid miners` is the number of UIDs that earned anything in the epoch observed. `top-1` is the largest single supplier's share of that paid set. A paid set shrinking while top-1 rises is the shape a subnet would have if it came to depend on one operator. The longest series here is netuid 8's 6 reads over 2.8 days, and that cannot show that it has.
 
 `top-1` and `Δ` are the first and last read. `top-1 over the window` is every read: the lowest and highest share seen, which is why it can be wider than the pair beside it. Where it is, the subnet's concentration moved in both directions during the window and the delta describes two endpoints rather than a trend.
 
@@ -69,7 +72,7 @@ assay history --csv --out series-2026-12-01.csv
 
 The columns are the measurements themselves, not the readings above. The readings are derived; the CSV is what a reader can check them against.
 
-Three things identify this page: the date in its title, the version in its footer, and the block range under Coverage. The date names the day, not a frozen file — re-running the report later the same day rewrites it with the reads that have since arrived, over a window that ends at a later block. A citation of a number here should name the block it was read at — every row of the table above prints its own pair — or the CSV beside it.
+Three things identify this page: the date in its title, the version in its footer, and the block range under Coverage. The date names the day, not a frozen file — re-running the report later the same day rewrites it with the reads that have since arrived, over a window that ends at a later block. A citation of a number here should name the block it was read at — every row of the table above prints its own pair — or the CSV beside it. When Coverage prints two windows, quote the panel window: that is the one the table is computed from, and the store's is only longer because of a narrower earlier record.
 
 ### What each column is
 
@@ -91,5 +94,5 @@ Three things identify this page: the date in its title, the version in its foote
 
 The same table prints on its own with `assay history --csv-docs`, so a copy of the CSV does not have to travel with the page that cites it.
 
-_generated by assay-bittensor 0.9.16_
+_generated by assay-bittensor 0.9.17_
 

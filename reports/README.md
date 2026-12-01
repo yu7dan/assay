@@ -20,11 +20,16 @@ Every row of the Moving table now prints its own block pair (`blocks`, first rea
 The page-wide range is the panel's: the recorder reads subnet by subnet, so a
 single pass spans several thousand blocks and no row was read at both ends of it.
 
+When Coverage prints **two** windows, quote the **panel window**. That is the one
+the tables are computed from. The other is the store's — every read this project
+holds — and it is longer only because a narrower record was taken before the
+panel was set.
+
 ## 2026-12-01
 
 | file | what it is |
 |---|---|
-| `structure-2026-12-01.md` / `.html` | **current.** 31 subnets recorded, 30 with a direction, 1 below three observations (netuid 64, Chutes, one point). Window: 2026-11-28T16:04Z → 2026-12-01T10:17Z, blocks 9,604,793 → 9,626,349, over 5 full recording passes. |
+| `structure-2026-12-01.md` / `.html` | **current.** 31 subnets recorded, 30 with a direction, 1 below three observations (netuid 64, Chutes, one point). Panel window: 2026-11-29T09:42Z → 2026-12-01T10:17Z, 2.0 days, blocks 9,611,770 → 9,626,349 — this is the one the tables are computed from. The store's window is wider (2026-11-28T16:04Z →, 2.8 days) because an earlier record read two subnets before the panel was set; one of them, netuid 8, is a panel member whose series therefore starts a day before any full pass. |
 | `series-2026-12-01.csv` | the observations the report is computed from — one row per chain read, 152 rows. The `network` column is `finney` on the 30 rows written since 0.9.13 and empty on the other 122, which predate the field; it was not backfilled, and empty means not recorded rather than "mainnet". |
 | `series-2026-12-01.columns.md` | what each column of that CSV means — 13 columns. |
 | `network-2026-12-01.html` | a different measurement: one read of the whole network, not the time series. |

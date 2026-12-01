@@ -183,3 +183,31 @@ def test_html_shows_the_grown_count_too():
                 top1_then=0.20, top1_now=0.204)
     page = render_report.render([grew], as_of="2026-12-01")
     assert "5 → 6" in page
+
+
+# --------------------------------------------------------------------------
+# which window a sentence is talking about
+
+def test_the_longest_series_is_named_so_a_reader_can_find_it():
+    """"6 reads over 2.8 days" was true and unfindable: the only series that
+    long is in Unchanged, where the page prints a name and no numbers."""
+    trends = [make(1, points=5, span=2.0), make(8, points=6, span=2.8), narrowed()]
+    md = render_markdown(trends, as_of="2026-12-01", color=False)
+    page = render_report.render(trends, as_of="2026-12-01")
+    assert "netuid 8's 6 reads over 2.8 days" in md
+    assert "netuid 8&rsquo;s 6 reads over 2.8 days" in page
+
+
+def test_the_moving_summary_uses_the_rows_in_the_moving_table():
+    """The qualifier after a table is about that table. It read the widest
+    series on the page — 2.8 days — under a table of 2.0-day rows."""
+    trends = [
+        make(2, "Narrow", earning_then=9, earning_now=4,
+             top1_then=0.20, top1_now=0.55, span=2.0),   # moved, 2.0 days
+        make(8, points=6, span=2.8),                     # unchanged, the longest
+    ]
+    md = render_markdown(trends, as_of="2026-12-01", color=False)
+    page = render_report.render(trends, as_of="2026-12-01")
+    assert "Over 2.0 days this is not a finding about the network" in md
+    assert "Over 2.0 days this is not a finding about the network" in page
+    assert "Over 2.8 days this is not a finding" not in md

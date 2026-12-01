@@ -28,10 +28,14 @@ from .history import (
     _iso_utc,
     moved_spread,
     panel_paragraphs,
+    panel_window_sentence,
+    reads_derivation,
     unchanged_sentences,
     reading_breakdown_sentence,
+    table_window,
     window_blocks,
     window_reach,
+    longest_series,
 )
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
@@ -249,7 +253,10 @@ def render(
     add("<h2>Coverage</h2>")
     add('<ul class="stats">')
     add(f"<li><b>{len(rated)}</b><span>subnets with a readable direction</span></li>")
-    add(f"<li><b>{_esc(window)}</b><span>observation window</span></li>")
+    # Not "observation window": this is the span of the series, and one of them
+    # reaches further back than the passes the table is computed from. The
+    # paragraph under the tiles names both numbers.
+    add(f"<li><b>{_esc(window)}</b><span>span of the series</span></li>")
     add(f"<li><b>{len(moved)}</b><span>moved measurably</span></li>")
     add(f"<li><b>{len(flat)}</b><span>unchanged</span></li>")
     add(f"<li><b>{len(pending) + len(thin)}</b><span>still below three observations</span></li>")
@@ -274,18 +281,33 @@ def render(
                 else f"at {with_block} of {ends} series ends — the node returned no block for the rest"
             )
             blocks = (
-                f" The same window in blocks: <b>{block_lo:,} → {block_hi:,}</b>, "
+                f" In blocks the store spans <b>{block_lo:,} → {block_hi:,}</b>, "
                 f"{_esc(_ends)}. A timestamp is when this machine's clock said the "
                 "read happened; a block is the state that was read, and anyone with "
                 "a node can return to it."
             )
         else:
             blocks = " No read in the store reported a block height, so the window is fixed by time alone."
+        derivation = ""
+        panel_note = ""
+        if panel_info is not None and panel_info.n_passes:
+            derived = reads_derivation(panel_info, reads)
+            if derived:
+                derivation = f" ({_esc(derived.lstrip(' —'))})"
+            w = panel_info.window
+            if w is not None and (w.first_ts > first or w.reads < reads):
+                # This page used to call the store's window "the window any
+                # comparison on this page refers to", while the table under it
+                # was computed from the full passes only — 2.8 days describing
+                # 2.0 days of panel reads.
+                sentence = panel_window_sentence(w)
+                panel_note = f" {_esc(sentence[0].upper() + sentence[1:])}."
         add(
             f'<p class="note">First observation {_esc(_iso_utc(first))}, last '
             f"{_esc(_iso_utc(last))} — <b>{reads}</b> chain reads in "
-            f"<b>{len(rated) + len(pending) + len(thin)}</b> subnets. Those two "
-            f"timestamps are the window any comparison on this page refers to.{blocks}</p>"
+            f"<b>{len(rated) + len(pending) + len(thin)}</b> subnets{derivation}. "
+            f"Those two timestamps are the store's window, which is every read this "
+            f"project holds rather than every read the panel has.{blocks}{panel_note}</p>"
         )
     if chain is not None:
         add(
@@ -349,13 +371,16 @@ def render(
 
         add("<h2>How to read this</h2>")
         reach = window_reach(rated)
+        longest = longest_series(rated)
         add(
             "<p><b>paid miners</b> is the number of UIDs that earned anything in the "
             "epoch observed. <b>top-1 share</b> is the largest single supplier's fraction "
             "of that paid set. A paid set shrinking while top-1 rises is the shape a "
             "subnet would have if it came to depend on one operator. "
             + (
-                f"The longest series here is {reach[0]} reads over {reach[1]:.1f} "
+                f"The longest series here is "
+                f"{f'netuid {longest.netuid}&rsquo;s' if longest else 'the'} "
+                f"{reach[0]} reads over {reach[1]:.1f} "
                 "days, and that cannot show that it has.</p>"
                 if reach
                 else "No subnet has enough history for this to say anything yet.</p>"
@@ -371,7 +396,7 @@ def render(
         add(
             "<p><b>blocks</b> is the chain height at those two reads, for that subnet. "
             "It is the pair to quote when citing a row: the values beside it were read "
-            "from the state of the chain at that height, and the range under Coverage "
+            "from the state of the chain at that height, and a range under Coverage "
             "is the whole panel's, not this subnet's. A side with no recorded block "
             "reads — rather than borrowing its neighbour's.</p>"
         )
@@ -385,7 +410,10 @@ def render(
         if spread:
             # The window sentence used to be typed here as "over a day and a half";
             # the same quantity, typed by hand four times across two renderers, gave
-            # four different answers. It comes from window_reach now.
+            # four different answers. Then it read the widest series on the page —
+            # 2.8 days — under a table in which every row spans 2.0. It comes from
+            # the rows under it now.
+            moved_days = table_window(moved)
             add(
                 f'<p class="note">{breakdown} Among the {len(moved)} that moved, '
                 f"the paid-set count moved {spread} — "
@@ -394,8 +422,8 @@ def render(
                 "a set of three is a different event from one miner joining a set of nine "
                 "hundred — so the counts sit in the table beside the reading. "
                 + (
-                    f"Over {reach[1]:.1f} days this is not a finding about the network; "
-                    if reach
+                    f"Over {moved_days:.1f} days this is not a finding about the network; "
+                    if moved_days
                     else "This is not yet a finding about the network; "
                 )
                 + "it becomes one as the window lengthens.</p>"

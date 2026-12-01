@@ -5,7 +5,28 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 19:35 (0.9.16 — the report told a reader to cite "the
+Last updated: 2026-12-01 20:35 (0.9.17 — Coverage printed one window and there
+were two. "observation window: 2026-11-28T16:04Z → … (2.8 days)" is the store's;
+every table is computed from full passes, which start 2026-11-29T09:42Z — 2.0
+days. The extra day is one record taken before the panel was set, and it read a
+panel member (netuid 8) as well as the stray 64, which is why the page's "not a
+member of it" was false about the record. `Panel.window` (`PassWindow`) and
+`Panel.partial` now exist, `pass_window()` matches reads to passes by timestamp,
+and Coverage prints `panel window: …` whenever the two differ. Same block: "5
+passes of 30 subnets each, plus 1 smaller ad-hoc record" sat above "152 chain
+reads" and summed to 151 — the line now reconciles out loud, and
+`reads_derivation()` prints nothing rather than arithmetic that does not add up.
+Two smaller ones: "the longest series is 6 reads over 2.8 days" named no netuid,
+and that series lives in Unchanged where the page prints no figures — it names
+netuid 8 now; and the "over 2.8 days this is not a finding" sentence sat under a
+Moving table of 2.0-day rows, so that qualifier is computed from the table's own
+rows (`table_window()`). Site: /data and the docs page still showed netuid 2 as
+4 observations / 1.5 days / 3 → 2 / 50.3% / narrowing — five passes later the
+store says 5 / 2.0 days / 3 → 10 / 12.4% / widening. Both now show the current
+block and say the direction flipped, which is the argument for the caveat.
+456 tests, status-check clean.)
+
+Previous header (2026-12-01 19:35, 0.9.16 — the report told a reader to cite "the
 block it was read at" while printing one block range for the whole page and none
 for any row: `Trend.block_then`/`block_now` had a docstring about being the
 checkable identifier and a single consumer that computed the page-wide range. The

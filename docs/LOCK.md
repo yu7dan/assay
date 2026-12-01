@@ -25,8 +25,8 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 19:36
-SCOPE:  — (released: 0.9.16, a per-row block pair the page can be cited by, and a default --out that no longer overwrites a kept record)
+SINCE:  2026-12-01 20:38
+SCOPE:  — (released: 0.9.17, Coverage printed one window while the tables were computed from a different one)
 ```
 
 ## Why a file and not a convention

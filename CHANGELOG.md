@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.9.17 — 2026-12-01
+
+### Coverage printed one window and there were two
+
+The report said, in one number, how far its evidence reached: *observation
+window: 2026-11-28T16:04Z → 2026-12-01T10:17Z (2.8 days at the widest)*. Every
+table under it is computed from full recording passes, and the first full pass
+is a day later — 2026-11-29T09:42Z, 2.0 days. The page was quoting 2.8 days for
+2.0 days of panel reads.
+
+The extra day is one record taken before the panel was set. It read two subnets:
+netuid 64 (which the page already disclosed as a stray) and netuid 8, **a panel
+member** — so 8's series genuinely starts earlier than any pass, and the page
+described the record as "not a member of it" without saying it had read one.
+
+`Panel` now carries `window` (a `PassWindow` built by `pass_window()`, which
+matches reads back to passes by timestamp rather than averaging the ends) and
+`partial` (passes narrower than the panel). When the two windows differ, Coverage
+prints both: the store's, and `panel window: … 2.0 days, blocks 9,611,770 →
+9,626,349, the 150 reads inside the full passes — what the table below is
+computed from`. The HTML page's sentence calling the store's window "the window
+any comparison on this page refers to" is gone.
+
+### 5 × 30 + 1 = 151, and the page said 152
+
+Same block, one line down: *5 recording passes of 30 subnets each, plus 1 smaller
+ad-hoc record* above *152 chain reads*. The record read two subnets. The count
+now reconciles out loud — `152 chain reads … — 150 in the 5 full passes, 2 in the
+earlier record` — and `reads_derivation()` refuses to print the arithmetic when
+it does not add up, rather than printing one that does not.
+
+### The longest series had a name and no numbers
+
+*The longest series here is 6 reads over 2.8 days* was true and unfindable: the
+one series with six reads reaches its extra read through that earlier record, is
+classified unchanged, and so appears in the page's Unchanged section — the one
+place that prints a name and no figures. It reads `netuid 8's 6 reads over 2.8
+days` now.
+
+### The sentence after the Moving table was about a different table
+
+*Over 2.8 days this is not a finding about the network* sat under a Moving table
+in which every row spans 2.0 days. The 2.8 belongs to netuid 8, in the section
+below. The qualifier after a table is now the widest span **among that table's
+rows** (`table_window()`), in both renderers, and reads 2.0.
+
+456 tests.
+
 ## 0.9.16 — 2026-12-01
 
 ### The page told you to cite a block it did not print

@@ -746,3 +746,94 @@ def test_panel_paragraphs_name_the_selection_rule_and_the_window(tmp_path):
 def test_panel_is_absent_rather_than_wrong_on_an_empty_store(tmp_path):
     assert H.panel(store=tmp_path).n_passes == 0
     assert H.panel_paragraphs(H.panel(store=tmp_path)) == []
+
+
+# ---------------------------------------------------------------------------
+# the store's window and the panel's
+# ---------------------------------------------------------------------------
+#
+# On 2026-12-01 Coverage printed one window and called it the report's: 2.8
+# days, starting at 2026-11-28T16:04Z. Every full pass covers 2.0 of those days.
+# The difference is one record taken before the panel was set, and it read two
+# subnets — one of them a panel member whose series is therefore the longest on
+# the page. Beside it, "5 recording passes of 30 subnets each, plus 1 smaller
+# ad-hoc record" sat above "152 chain reads", and 5 × 30 + 1 is 151.
+
+BASE = 1_795_881_881.0  # 2026-11-28T16:04Z, the first read in the real store
+
+
+def _store_with_an_earlier_record(tmp_path):
+    """Two subnets at BASE, then three full passes of three a day later.
+
+    Mirrors the real store: the earlier record read a stray (64) and a panel
+    member (8), which is why 8's series starts a day before the panel's.
+    """
+    H.record(
+        [obs(8, name="Vanta", ts=BASE, block=9_604_793),
+         obs(64, name="Chutes", ts=BASE + 5, block=9_604_800)],
+        store=tmp_path, min_interval=0,
+    )
+    for i in range(3):
+        ts = BASE + 12 * HOUR + i * 12 * HOUR
+        H.record(
+            [obs(1, ts=ts, block=9_611_776 + i * 1000),
+             obs(2, ts=ts, block=9_611_790 + i * 1000),
+             obs(8, name="Vanta", ts=ts, block=9_611_783 + i * 1000)],
+            store=tmp_path, min_interval=0,
+        )
+    return [t for t in (H.trend(n, store=tmp_path) for n in (1, 2, 8)) if t is not None]
+
+
+def test_the_panel_window_is_reported_separately_from_the_store_window(tmp_path):
+    """A citation of "the window" has to name which one it means."""
+    trends = _store_with_an_earlier_record(tmp_path)
+    p = H.panel(store=tmp_path)
+    text = H.render_report(
+        trends, as_of="2026-12-01", color=False,
+        thin=H.unranked(store=tmp_path), panel_info=p,
+    )
+    # The store's window still starts at the earliest read...
+    assert f"observation window: {H._iso_utc(BASE)}" in text
+    # ...and the panel's is printed beside it, shorter, with its own blocks.
+    assert f"- panel window: {H._iso_utc(BASE + 12 * HOUR)}" in text
+    assert "blocks 9,611,776 → 9,613,790" in text
+    assert "the 9 reads inside the full passes" in text
+
+
+def test_the_reads_count_reconciles_with_the_passes(tmp_path):
+    """3 passes × 3 + 2 earlier reads = 11, and the line says so.
+
+    The old line printed the total and then described the passes in a way that
+    summed to one less, because it called a 2-subnet record "1 record".
+    """
+    trends = _store_with_an_earlier_record(tmp_path)
+    p = H.panel(store=tmp_path)
+    text = H.render_report(
+        trends, as_of="2026-12-01", color=False,
+        thin=H.unranked(store=tmp_path), panel_info=p,
+    )
+    assert "**11** chain reads" in text
+    assert "9 in the 3 full passes, 2 in the earlier record" in text
+
+
+def test_the_earlier_record_names_the_panel_member_it_also_read(tmp_path):
+    """"Not a member of it" was true of the stray and false of the record: it
+    read netuid 8 too, which is why that series is longer than any pass."""
+    _store_with_an_earlier_record(tmp_path)
+    text = "\n".join(H.panel_paragraphs(H.panel(store=tmp_path)))
+    assert "also read 1 panel member (8)" in text
+    assert "before the panel's first pass" in text
+
+
+def test_the_html_page_does_not_call_the_store_window_the_report_window(tmp_path):
+    from assay import render_report
+
+    trends = _store_with_an_earlier_record(tmp_path)
+    page = render_report.render(
+        trends, as_of="2026-12-01",
+        thin=H.unranked(store=tmp_path), panel_info=H.panel(store=tmp_path),
+    )
+    assert "the store's window" in page
+    assert "Panel window: " in page
+    # The sentence that used to make the false claim, in either renderer.
+    assert "the window any comparison on this page refers to" not in page

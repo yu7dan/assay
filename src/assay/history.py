@@ -223,6 +223,28 @@ class PanelGap:
 
 
 @dataclass(frozen=True, slots=True)
+class PassWindow:
+    """The stretch of chain the full passes cover — the panel's own window.
+
+    The store's window and the panel's are not the same number, and the report
+    printed the store's while calling it coverage. On 2026-12-01 the store began
+    23 hours before the panel's first pass, because one record taken before the
+    panel was set read two subnets; every full pass covers 2.0 days, the store
+    2.8. A citation of "the window" needs to know which one it is citing.
+    """
+
+    first_ts: float
+    last_ts: float
+    reads: int
+    block_lo: int | None = None
+    block_hi: int | None = None
+
+    @property
+    def days(self) -> float:
+        return (self.last_ts - self.first_ts) / 86400.0
+
+
+@dataclass(frozen=True, slots=True)
 class Panel:
     """Which subnets this store holds, and how steadily it has held them.
 
@@ -241,6 +263,10 @@ class Panel:
     gaps: tuple[PanelGap, ...]
     #: subnets in the store that no full pass ever read — a one-off record
     strays: tuple[PanelGap, ...]
+    #: passes narrower than the panel: earlier records, before the panel was set
+    partial: tuple[Pass, ...] = ()
+    #: what the full passes alone cover, in time and in blocks
+    window: PassWindow | None = None
 
     @property
     def n_passes(self) -> int:
@@ -278,6 +304,24 @@ class Panel:
     def settled(self) -> bool:
         """True when every pass read the same number of subnets."""
         return len({p.size for p in self.passes}) <= 1
+
+    @property
+    def full_reads(self) -> int:
+        """Reads that fall inside a full pass — the panel's own evidence."""
+        return self.n_full_passes * self.panel_size
+
+    @property
+    def partial_reads(self) -> int:
+        """Reads taken outside every full pass."""
+        return sum(p.size for p in self.partial)
+
+    @property
+    def partial_netuids(self) -> tuple[int, ...]:
+        """Every subnet an earlier, narrower record read, in netuid order."""
+        seen: set[int] = set()
+        for p in self.partial:
+            seen.update(p.netuids)
+        return tuple(sorted(seen))
 
 
 def passes(*, store: Path | None = None, gap: float = PASS_GAP_SECONDS) -> list[Pass]:
@@ -342,12 +386,53 @@ def panel(*, store: Path | None = None) -> Panel:
         elif present != len(full):
             gaps.append(entry)
 
+    partial = tuple(p for p in runs if p.size != panel_size)
     return Panel(
         passes=tuple(runs),
         members=len(seen),
         steady=len(seen) - len(gaps) - len(strays),
         gaps=tuple(gaps),
         strays=tuple(strays),
+        partial=partial,
+        window=pass_window(full, store=store),
+    )
+
+
+def pass_window(runs: Sequence[Pass], *, store: Path | None = None) -> PassWindow | None:
+    """What a set of passes covers, in time and in blocks.
+
+    A pass carries the stretch of time it took, not the reads themselves, so the
+    reads are matched back to it by timestamp: a panel subnet read six times has
+    five reads inside the passes and one outside, and averaging the ends would
+    silently credit the panel with the one that is not its evidence.
+
+    Returns None when a set of passes matched no read at all.
+    """
+    store = store or DEFAULT_STORE
+    if not runs:
+        return None
+    spans = [(p.first_ts, p.last_ts) for p in runs]
+    first: float | None = None
+    last: float | None = None
+    reads = 0
+    blocks: list[int] = []
+    for netuid in available_netuids(store=store):
+        for obs in load(netuid, store=store):
+            if not any(lo <= obs.ts <= hi for lo, hi in spans):
+                continue
+            reads += 1
+            first = obs.ts if first is None else min(first, obs.ts)
+            last = obs.ts if last is None else max(last, obs.ts)
+            if obs.block is not None:
+                blocks.append(obs.block)
+    if first is None or last is None:
+        return None
+    return PassWindow(
+        first_ts=first,
+        last_ts=last,
+        reads=reads,
+        block_lo=min(blocks) if blocks else None,
+        block_hi=max(blocks) if blocks else None,
     )
 
 
@@ -401,6 +486,28 @@ def panel_paragraphs(p: Panel) -> list[str]:
             f"{head} in the store without a full pass behind it: {listed}. "
             f"{tail} taken before the panel was set, not a member of it — {why}"
         )
+    if p.partial:
+        # The ad-hoc record is not only a stray: it read panel members too, and
+        # that is the whole reason one series reaches further back than any full
+        # pass. Naming the members keeps "the store's window" and "the panel's
+        # window" from being read as the same number.
+        members = tuple(n for n in p.partial_netuids if all(n != s.netuid for s in p.strays))
+        if members:
+            named = ", ".join(str(n) for n in members)
+            _one = len(members) == 1
+            earlier = p.partial[0].first_ts < p.full_passes[0].first_ts
+            where = (
+                f"so {'that series starts' if _one else 'those series start'} "
+                "before the panel's first pass"
+                if earlier
+                else "after the panel's last pass"
+            )
+            lines.append(
+                f"The same record also read {len(members)} panel "
+                f"member{'s' if not _one else ''} ({named}), {where}. The panel's "
+                "own window is the full-pass one under Coverage; the store's is "
+                "the wider number, and the difference is this record."
+            )
     lines.append(
         "A subnet that leaves the top set stops being observed until it returns. "
         "It stays in the store and is counted here rather than being dropped, "
@@ -675,6 +782,72 @@ def window_blocks(
     if not blocks:
         return None, None, 0, total
     return min(blocks), max(blocks), len(blocks), total
+
+
+def longest_series(trends: Sequence[Trend]) -> Trend | None:
+    """The series window_reach measures — named, so the row can be found.
+
+    "The longest series is 6 reads over 2.8 days" was true and unfindable: no
+    table on the page carried 6 points, because the one series that does reaches
+    its extra read through an earlier record and sits in Unchanged with a name
+    and no numbers. Naming the netuid turns the sentence into something a reader
+    can check against the CSV.
+    """
+    if not trends:
+        return None
+    return max(trends, key=lambda t: (t.points, t.span_days))
+
+
+def table_window(trends: Sequence[Trend]) -> float | None:
+    """The widest span among the rows of one table, in days.
+
+    The sentence after a table qualifies *that table*: "over 2.8 days this is
+    not a finding" was printed under a Moving table in which every row spans
+    2.0 days, because the 2.8 belongs to a series in the section below. The
+    qualifier has to come from the rows it qualifies or it is about something
+    else.
+    """
+    return max((t.span_days for t in trends), default=None)
+
+
+def panel_window_sentence(w: PassWindow) -> str:
+    """One sentence for either renderer: what the full passes alone cover."""
+    blk = (
+        f", blocks {w.block_lo:,} → {w.block_hi:,}"
+        if w.block_lo is not None and w.block_hi is not None
+        else ""
+    )
+    return (
+        f"panel window: {_iso_utc(w.first_ts)} → {_iso_utc(w.last_ts)} "
+        f"({w.days:.1f} days{blk}), the {w.reads} reads inside the full passes "
+        "— what the table below is computed from; the store's window above is "
+        "wider than this one"
+    )
+
+
+def reads_derivation(p: Panel, total_reads: int) -> str:
+    """`` — 150 in the 5 full passes, 2 in the earlier record``, when it adds up.
+
+    The page printed "5 recording passes of 30 subnets each, plus 1 smaller
+    ad-hoc record" beside "152 chain reads", and 5 × 30 + 1 is 151. The record
+    read two subnets, one of which is a panel member. A count a reader cannot
+    reconcile with the sentence next to it is not a citation.
+    """
+    if p.full_reads + p.partial_reads != total_reads:
+        return ""
+    if not p.partial_reads:
+        return f" — {p.full_reads} in the {p.n_full_passes} full passes"
+    return (
+        f" — {p.full_reads} in the {p.n_full_passes} full passes, "
+        f"{p.partial_reads} in the earlier "
+        f"record{'s' if len(p.partial) > 1 else ''}"
+    )
+
+
+def _series_label(trends: Sequence[Trend]) -> str:
+    """``netuid 8's`` when there is a longest series, empty string otherwise."""
+    t = longest_series(trends)
+    return f"netuid {t.netuid}'s" if t is not None else "the"
 
 
 def window_reach(trends: Sequence[Trend]) -> tuple[int, float] | None:
@@ -1164,6 +1337,7 @@ def render_report(
     # reaches reads the same two numbers as the Coverage block. Typed by hand,
     # they disagreed with it within a day.
     reach = window_reach(rated)
+    moved_days = table_window([t for t in rated if t.reading != "stable over this window"])
 
     reading_order = {
         "supply base narrowing on both measures": 0,
@@ -1246,15 +1420,29 @@ def render_report(
         lines.append(f"- block window: {block_lo:,} → {block_hi:,}, {_ends}")
     else:
         lines.append("- block window: no read in the store reported a block height")
+    if panel_info is not None and panel_info.window is not None:
+        _w = panel_info.window
+        # Only when it differs. A store whose every pass reads the whole panel
+        # has one window and saying it twice is noise; a store with an earlier
+        # record has two, and printing the wider one as "the window" is how a
+        # citation of 2.8 days ends up describing 2.0 days of panel reads.
+        if _w.first_ts > first_ts or _w.reads < total_reads:
+            lines.append("- " + panel_window_sentence(_w))
     if chain is not None:
         lines.append(f"- chain: {chain}")
-    lines.append(f"- **{total_reads}** chain reads, one per line of the JSONL store")
+    _derivation = ""
     if panel_info is not None and panel_info.n_passes:
-        ad_hoc = panel_info.n_passes - panel_info.n_full_passes
+        # 5 × 30 + 1 = 151, and the store held 152: the record the old line
+        # called "1 smaller ad-hoc record" read two subnets. The arithmetic is
+        # printed rather than implied, so the reader can follow it.
+        _derivation = reads_derivation(panel_info, total_reads)
+    lines.append(
+        f"- **{total_reads}** chain reads, one per line of the JSONL store{_derivation}"
+    )
+    if panel_info is not None and panel_info.n_passes:
         lines.append(
             f"- **{panel_info.n_full_passes}** recording passes of "
             f"{panel_info.panel_size} subnets each"
-            + (f", plus {ad_hoc} smaller ad-hoc record{'s' if ad_hoc > 1 else ''}" if ad_hoc else "")
         )
     lines.append("")
     if panel_info is not None and panel_info.n_passes:
@@ -1326,9 +1514,12 @@ def render_report(
             "paid set: one miner joining a set of three is a different event from one "
             "miner joining a set of nine hundred, so the counts sit in the table "
             "beside the reading. "
+            # The rows in this table, not the widest series on the page: every
+            # Moving row spans the panel's window, and the longest series on the
+            # page belongs to a subnet in the section above.
             + (
-                f"Over {reach[1]:.1f} days this is not a finding about the network; "
-                if reach
+                f"Over {moved_days:.1f} days this is not a finding about the network; "
+                if moved_days
                 else "This is not yet a finding about the network; "
             )
             + "it becomes one as the window lengthens."
@@ -1343,8 +1534,8 @@ def render_report(
         "set. A paid set shrinking while top-1 rises is the shape a subnet would "
         "have if it came to depend on one operator. "
         + (
-            f"The longest series here is {reach[0]} reads over {reach[1]:.1f} "
-            "days, and that cannot show that it has."
+            f"The longest series here is {_series_label(rated)} {reach[0]} reads "
+            f"over {reach[1]:.1f} days, and that cannot show that it has."
             if reach
             else "No subnet has enough history for this to say anything yet."
         )
@@ -1395,7 +1586,10 @@ def render_report(
         "frozen file — re-running the report later the same day rewrites it with the "
         "reads that have since arrived, over a window that ends at a later block. A "
         "citation of a number here should name the block it was read at — every row "
-        "of the table above prints its own pair — or the CSV beside it."
+        "of the table above prints its own pair — or the CSV beside it. When "
+        "Coverage prints two windows, quote the panel window: that is the one the "
+        "table is computed from, and the store's is only longer because of a "
+        "narrower earlier record."
     )
     lines.append("")
     lines.append("### What each column is")
