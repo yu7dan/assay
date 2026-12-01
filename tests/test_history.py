@@ -837,3 +837,103 @@ def test_the_html_page_does_not_call_the_store_window_the_report_window(tmp_path
     assert "Panel window: " in page
     # The sentence that used to make the false claim, in either renderer.
     assert "the window any comparison on this page refers to" not in page
+
+
+# ---------------------------------------------------------------------------
+# reversal: an earlier read the window has since overturned
+# ---------------------------------------------------------------------------
+
+
+def test_a_narrowing_that_became_widening_is_reported(tmp_path):
+    """netuid 2 read 3 · 3 · 2 · 2 · 10 paid miners. At the third pass it looked
+    like a supply base narrowing; two passes later it is widening. Both readings
+    were correct about their own reads — only the series says which survived."""
+    ts = 86400.0
+    series = [
+        obs(ts=0 * ts, earning=3, top1=0.336, uids=(1, 2, 3)),
+        obs(ts=1 * ts, earning=3, top1=0.338, uids=(1, 2, 3)),
+        obs(ts=2 * ts, earning=2, top1=0.505, uids=(1, 2)),
+        obs(ts=3 * ts, earning=2, top1=0.503, uids=(1, 2)),
+        obs(ts=4 * ts, earning=10, top1=0.124, uids=tuple(range(1, 11))),
+    ]
+    H.record(series, store=tmp_path, min_interval=0)
+    t = H.trend(64, store=tmp_path)
+
+    assert t.reading == "supply base widening"
+    rev = t.reversal
+    assert rev is not None
+    earlier, at, final = rev
+    assert earlier == "supply base narrowing on both measures"
+    assert at == 3
+    assert final == "supply base widening"
+
+
+def test_a_monotone_series_has_no_reversal(tmp_path):
+    ts = 86400.0
+    H.record(
+        [
+            obs(ts=0 * ts, earning=20, top1=0.10, uids=tuple(range(1, 21))),
+            obs(ts=1 * ts, earning=16, top1=0.30, uids=tuple(range(1, 17))),
+            obs(ts=2 * ts, earning=8, top1=0.60, uids=tuple(range(1, 9))),
+        ],
+        store=tmp_path,
+        min_interval=0,
+    )
+    assert H.trend(64, store=tmp_path).reversal is None
+
+
+def test_a_stable_window_has_no_reversal(tmp_path):
+    ts = 86400.0
+    H.record(
+        [
+            obs(ts=0 * ts, earning=10, top1=0.20),
+            obs(ts=1 * ts, earning=10, top1=0.20),
+            obs(ts=2 * ts, earning=10, top1=0.20),
+        ],
+        store=tmp_path,
+        min_interval=0,
+    )
+    assert H.trend(64, store=tmp_path).reversal is None
+
+
+def test_reversal_needs_three_reads(tmp_path):
+    """Two reads cannot contradict a direction they define."""
+    H.record(
+        [obs(ts=0.0, earning=3, top1=0.33), obs(ts=86400.0, earning=10, top1=0.12)],
+        store=tmp_path,
+        min_interval=0,
+    )
+    assert H.trend(64, store=tmp_path).reversal is None
+
+
+def test_the_report_names_the_subnet_and_the_count(tmp_path):
+    ts = 86400.0
+    H.record(
+        [
+            obs(ts=0 * ts, earning=3, top1=0.336, uids=(1, 2, 3), name="DaniLabs"),
+            obs(ts=1 * ts, earning=3, top1=0.338, uids=(1, 2, 3), name="DaniLabs"),
+            obs(ts=2 * ts, earning=2, top1=0.505, uids=(1, 2), name="DaniLabs"),
+            obs(ts=3 * ts, earning=10, top1=0.124, uids=tuple(range(1, 11)), name="DaniLabs"),
+        ],
+        store=tmp_path,
+        min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-02", color=False)
+    assert "What a single read would have got wrong" in text
+    assert "DaniLabs" in text
+    assert "after 3 of 4 reads" in text
+
+
+def test_the_report_omits_the_section_when_nothing_flipped(tmp_path):
+    ts = 86400.0
+    H.record(
+        [
+            obs(ts=0 * ts, earning=20, top1=0.10, uids=tuple(range(1, 21))),
+            obs(ts=1 * ts, earning=16, top1=0.30, uids=tuple(range(1, 17))),
+            obs(ts=2 * ts, earning=8, top1=0.60, uids=tuple(range(1, 9))),
+        ],
+        store=tmp_path,
+        min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-02", color=False)
+    assert "What a single read would have got wrong" not in text

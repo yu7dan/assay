@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.26 — 2026-12-02
+
+### A read that was right about its own window and wrong about the subnet
+
+The recorder has now run five times over two days, and one subnet in the sample
+did something no single read can show:
+
+```
+block 9,611,776    3 paid miners   top-1 33.6%
+block 9,615,457    3 paid miners   top-1 33.8%
+block 9,619,118    2 paid miners   top-1 50.5%   ← one operator left
+block 9,622,721    2 paid miners   top-1 50.3%
+block 9,626,323   10 paid miners   top-1 12.4%   ← eight arrived
+```
+
+Read at the third pass, netuid 2 was a supply base narrowing on both measures:
+fewer miners and the largest one's share up by seventeen points. Two passes later
+it is widening, with the top share down to 12.4%. **Both readings were correct
+about the reads they were computed from.** Only the series says which one
+survived.
+
+`Trend.reversal` reports exactly that: an earlier prefix of the series whose
+direction the full window has since overturned. The report prints it under a
+heading that states the claim plainly — *what a single read would have got wrong*
+— and names the two subnets where it happened.
+
+The classification moved into a module-level `_reading_of()` so the reversal check
+asks the same function the trend does. A second implementation of "narrowing"
+would be a second definition, and the two would eventually disagree about a
+subnet.
+
+Two subnets flipped in this window. That is the argument for recording rather than
+sampling, in evidence rather than in a design document.
+
+Tests 506 → 512.
+
 ## 0.9.25 — 2026-12-02
 
 ### The submission record's evidence was typed by hand, and three of its numbers were wrong

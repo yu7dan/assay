@@ -538,6 +538,69 @@ def panel_paragraphs(p: Panel) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+
+#: The directions that count as "narrowing" and "widening" for reversal detection.
+#: These are the label strings ``_reading_of`` can return; a reversal is one
+#: family appearing before the other in the same series.
+_NARROWING = frozenset(
+    {
+        "supply base narrowing on both measures",
+        "supply base narrowing",
+        "fewer paid miners",
+        "more concentrated",
+    }
+)
+_WIDENING = frozenset(
+    {
+        "supply base widening",
+        "less concentrated",
+    }
+)
+
+
+def _is_narrowing(reading: str) -> bool | None:
+    """Which family a label belongs to, or None when it belongs to neither."""
+    if reading in _NARROWING:
+        return True
+    if reading in _WIDENING:
+        return False
+    return None
+
+
+def _reading_of(
+    paid_then: int, paid_now: int, top1_then: float, top1_now: float
+) -> str | None:
+    """The label for one window, computed from four numbers.
+
+    Extracted from ``Trend.reading`` so the reversal check can ask what an
+    earlier prefix of the same series would have said, without building a Trend
+    for every prefix. The classification is identical — same boundaries, same
+    order of tests — because a reversal computed by a second implementation would
+    be a second definition of "narrowing", and the two would eventually disagree.
+    """
+    more_miners = paid_now - paid_then > 0
+    fewer_miners = paid_now - paid_then < 0
+    delta = top1_now - top1_then
+
+    more_concentrated = delta > 0.10
+    less_concentrated = delta < -0.02
+
+    if more_miners and more_concentrated:
+        return "mixed — more miners, but more concentrated"
+    if fewer_miners and more_concentrated:
+        return "supply base narrowing on both measures"
+    if more_miners and less_concentrated:
+        return "supply base widening"
+    if fewer_miners:
+        return "fewer paid miners"
+    if more_concentrated:
+        return "more concentrated"
+    if less_concentrated:
+        return "less concentrated"
+    return None
+
+
+
 @dataclass(frozen=True, slots=True)
 class Trend:
     netuid: int
@@ -605,6 +668,58 @@ class Trend:
     @property
     def enough_points(self) -> bool:
         return self.points >= MIN_POINTS_FOR_TREND
+
+    @property
+    def reversal(self) -> tuple[str, int, str] | None:
+        """An earlier read whose direction is the opposite of the window's.
+
+        The point of a series is that a single read cannot answer "which way is
+        this going" — and the sharpest evidence of that is a subnet where an
+        earlier read answers it *wrong*.
+
+        netuid 2 read 3 · 3 · 2 · 2 · 10 paid miners across five passes. Read at
+        the third pass it looked like a supply base narrowing: fewer miners, the
+        top share up from 33.6% to 50.5%. Two passes later it is widening, the top
+        share down to 12.4%. Both readings were correct about the readings they
+        were computed from. Only the series says which one survived.
+
+        Returns ``(earlier_reading, points_at_that_read, final_reading)``, or
+        ``None`` when no intermediate read contradicts the window. Not a
+        threshold: a narrowing and a widening are defined labels, and the check is
+        whether one appears before the other.
+        """
+        # Both series are needed: the label is a function of the count *and* the
+        # share, and a Trend built by hand in a test may carry one without the
+        # other.
+        if (
+            not self.enough_points
+            or len(self.paid_series) < 3
+            or len(self.top1_series) != len(self.paid_series)
+        ):
+            return None
+
+        final = self.reading
+        if final == "stable over this window":
+            return None
+        final_narrowing = _is_narrowing(final)
+        if final_narrowing is None:
+            return None
+
+        # Walk the intermediate prefixes: a prefix that ends before the last read
+        # and labels the opposite direction is a reversal the window has already
+        # resolved.
+        for cut in range(MIN_POINTS_FOR_TREND - 1, len(self.paid_series) - 1):
+            head_paid = self.paid_series[: cut + 1]
+            head_top1 = self.top1_series[: cut + 1]
+            earlier = _reading_of(
+                head_paid[0], head_paid[-1], head_top1[0], head_top1[-1]
+            )
+            if earlier is None or earlier == "stable over this window":
+                continue
+            narrowing = _is_narrowing(earlier)
+            if narrowing is not None and narrowing != final_narrowing:
+                return (earlier, cut + 1, final)
+        return None
 
     @property
     def top1_then_share(self) -> float | None:
@@ -798,22 +913,10 @@ class Trend:
                 return "fewer paid miners"
             return STABLE_READING
 
-        more_concentrated = delta_share > 0.10
-        less_concentrated = delta_share < -0.02
-
-        if more_miners and more_concentrated:
-            return "mixed — more miners, but more concentrated"
-        if fewer_miners and more_concentrated:
-            return "supply base narrowing on both measures"
-        if more_miners and less_concentrated:
-            return "supply base widening"
-        if fewer_miners:
-            return "fewer paid miners"
-        if more_concentrated:
-            return "more concentrated"
-        if less_concentrated:
-            return "less concentrated"
-        return "stable over this window"
+        classified = _reading_of(
+            self.earning_then, self.earning_now, self.top1_then, self.top1_now
+        )
+        return classified or STABLE_READING
 
 
 def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
@@ -1875,6 +1978,33 @@ def render_report(
                 else "This is not yet a finding about the network; "
             )
             + "it becomes one as the window lengthens."
+        )
+        lines.append("")
+
+    # A reversal is the sharpest thing a series can show: an earlier read whose
+    # direction the window has since overturned. It goes before "How to read
+    # this" because it is the argument, not the method.
+    flipped = [(t, t.reversal) for t in rated if t.reversal is not None]
+    if flipped:
+        lines.append("## What a single read would have got wrong")
+        lines.append("")
+        lines.append(
+            "Each of these subnets had a direction earlier in the window that the "
+            "window has since overturned. Both readings are correct about the reads "
+            "they were computed from; only the series says which one survived."
+        )
+        lines.append("")
+        for t, rev in flipped:
+            earlier, at, final = rev
+            lines.append(
+                f"- **netuid {t.netuid}** ({t.name or '—'}): after {at} of "
+                f"{t.points} reads it looked like *{earlier}*. Over the full "
+                f"{t.span_days:.1f} days it is *{final}*."
+            )
+        lines.append("")
+        lines.append(
+            "This is the reason the tool records instead of sampling. A snapshot "
+            "cannot be wrong — it has nothing to be wrong about yet."
         )
         lines.append("")
 
