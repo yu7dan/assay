@@ -5,7 +5,20 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 18:50 (0.9.15 — the README is the PyPI long description,
+Last updated: 2026-12-01 19:35 (0.9.16 — the report told a reader to cite "the
+block it was read at" while printing one block range for the whole page and none
+for any row: `Trend.block_then`/`block_now` had a docstring about being the
+checkable identifier and a single consumer that computed the page-wide range. The
+Moving table now carries a per-row `blocks` pair beside the values read at those
+heights, `—` when a side was never recorded. Same round: `--report` with no
+`--out` wrote `reports/<date>.md`, which in this repo was the 2026-12-01 report as
+0.9.2 printed it, kept unedited — the plain command replaced the record. Default
+is now `reports/structure-<date>.md`; the 0.9.2 files moved to
+`reports/superseded/` with the version in the name; the series' first report is
+`structure-2026-11-30.md` so every date has one name. 450 tests, status-check
+clean.)
+
+Previous header (2026-12-01 18:50, 0.9.15 — the README is the PyPI long description,
 so a README fix after the tag never reached the page readers land on: 0.9.14
 shipped with the netuid 2 block still saying 4 observations / 1.5 days / 3 → 2 /
 narrowing, and "122 chain reads … 2.3 days", while the store held 5 reads / 2.0

@@ -161,8 +161,10 @@ as a point count with no direction.
 
 Those counts move every twelve hours, so treat the block height above — not the
 paragraph — as the identifier for this measurement. `reports/structure-<date>.md`
-regenerates them from the store and prints its own coverage block; a number quoted
-from here without a block is a number from whenever this was typed.
+regenerates them from the store and prints its own coverage block — and every row
+of its table carries the two blocks that row's own values were read at, which is
+the pair to quote for a single subnet. A number quoted from here without a block
+is a number from whenever this was typed.
 
 That window is wide enough to read a direction and not wide enough to call it a
 trend — which is why the report never uses the word. Over it: 13 subnets moved;

@@ -208,9 +208,11 @@ def _build_parser() -> argparse.ArgumentParser:
     hist.add_argument("--network", default="finney")
     hist.add_argument("--store", help="override the history directory")
     hist.add_argument("--report", action="store_true",
-                      help="write a dated markdown report to --out (default: reports/<date>.md)")
+                      help="write a dated markdown report to --out (default: "
+                      "reports/structure-<date>.md)")
     hist.add_argument("--html", action="store_true",
-                      help="write a standalone HTML report to --out (default: reports/<date>.html)")
+                      help="write a standalone HTML report to --out (default: "
+                      "reports/structure-<date>.html)")
     hist.add_argument("--csv", action="store_true",
                       help="write recorded observations as CSV — the evidence under the report; "
                            "narrowed by --netuid when one is given")
@@ -1223,7 +1225,11 @@ def cmd_history(args: argparse.Namespace) -> int:
         as_page = bool(args.html)
         suffix = "html" if as_page else "md"
 
-        out = Path(args.out) if args.out else Path("reports") / f"{today}.{suffix}"
+        # The default name is the one this project publishes and the site serves:
+        # `reports/structure-<date>.md`. It used to be `reports/<date>.md`, which is
+        # also the name of a report kept unedited as a historical record — so the
+        # no-argument invocation overwrote the record it was supposed to sit beside.
+        out = Path(args.out) if args.out else Path("reports") / f"structure-{today}.{suffix}"
         out.parent.mkdir(parents=True, exist_ok=True)
 
         # The panel is computed from the store, not from this invocation: what a

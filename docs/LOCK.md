@@ -25,8 +25,8 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 18:50
-SCOPE:  — (released: 0.9.15, one window number + a summary that adds up + the PyPI page)
+SINCE:  2026-12-01 19:36
+SCOPE:  — (released: 0.9.16, a per-row block pair the page can be cited by, and a default --out that no longer overwrites a kept record)
 ```
 
 ## Why a file and not a convention

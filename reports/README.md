@@ -1,8 +1,10 @@
 # Reports
 
-Dated reports produced by `assay history`, committed as they were written. Each
-date has **one** current report; older files under the same name were superseded
-and are kept only so the output of an earlier version can still be inspected.
+Dated reports produced by `assay history`, committed as they were written. One
+name per date: `structure-<date>.md` and its `.html` twin are the report,
+`series-<date>.csv` is the evidence under it. A report that a later version of
+the tool rewrote is moved to `superseded/`, keeping its content and naming the
+version that printed it.
 
 **Start here: [structure-2026-12-01.md](structure-2026-12-01.md)** — the current
 report, and the one the site publishes.
@@ -11,8 +13,12 @@ report, and the one the site publishes.
 
 The date in a filename names a **day**, not a frozen file — the report is
 regenerated as that day's reads arrive. What fixes a number is the block it was
-read at (stated under Coverage, and per row in the CSV) plus the version in the
-footer. Quote both.
+read at plus the version in the footer. Quote both.
+
+Every row of the Moving table now prints its own block pair (`blocks`, first read
+→ last read for that subnet) rather than only the page-wide range under Coverage.
+The page-wide range is the panel's: the recorder reads subnet by subnet, so a
+single pass spans several thousand blocks and no row was read at both ends of it.
 
 ## 2026-12-01
 
@@ -22,12 +28,24 @@ footer. Quote both.
 | `series-2026-12-01.csv` | the observations the report is computed from — one row per chain read, 152 rows. The `network` column is `finney` on the 30 rows written since 0.9.13 and empty on the other 122, which predate the field; it was not backfilled, and empty means not recorded rather than "mainnet". |
 | `series-2026-12-01.columns.md` | what each column of that CSV means — 13 columns. |
 | `network-2026-12-01.html` | a different measurement: one read of the whole network, not the time series. |
-| `2026-12-01.md` / `.html` | **superseded** — written by 0.9.2 and wrong on one point: it says *0 subnets still below three observations* while the store held netuid 64 with one. The coverage count was fixed in 0.9.4. Both are kept unedited; read them as a record of what that version printed, not as coverage of this date. |
 
 ## 2026-11-30
 
-`2026-11-30.md` — the first report, from a window holding one subnet with three
-points. Kept because it is the start of the series.
+`structure-2026-11-30.md` — the first report, from a window holding one subnet
+with three points. Kept because it is the start of the series. Written before the
+footer carried a version, and in that version's layout; it is not regenerated.
+
+## superseded/
+
+| file | what it is |
+|---|---|
+| `superseded/2026-12-01-0.9.2.md` / `.html` | the 2026-12-01 report as **0.9.2** printed it, wrong on one point: it says *0 subnets still below three observations* while the store held netuid 64 with one. The coverage count was fixed in 0.9.4. Kept unedited — read it as a record of what that version printed, not as coverage of this date. |
+
+These sat at the top level as `2026-12-01.md` until 0.9.16, which is also the
+name `assay history --report` wrote by default — so the no-argument invocation
+overwrote the record it was meant to sit beside. The default is now
+`reports/structure-<date>.md`, the name this project publishes, and the old files
+moved here.
 
 ## Regenerating
 
@@ -38,6 +56,8 @@ assay history --csv      --out reports/series-<date>.csv
 assay history --csv-docs --out reports/series-<date>.columns.md
 ```
 
-Nothing in these files is typed by hand; every number is a recorded
-observation. `make status-check` keeps the statistics on the README and
-`docs/STATUS.md` from drifting away from the source.
+The first two write to exactly those paths when `--out` is omitted, so the four
+commands above are only needed to pin a date other than today. Nothing in these
+files is typed by hand; every number is a recorded observation. `make
+status-check` keeps the statistics on the README and `docs/STATUS.md` from
+drifting away from the source.

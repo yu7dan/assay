@@ -157,6 +157,10 @@ def _row(t: Trend) -> str:
         f"<td>{_esc(t.name or '—')}</td>"
         f'<td class="num">{t.points}</td>'
         f'<td class="num">{t.span_days:.1f}</td>'
+        # The heights this row's pair of values was read at. Coverage states the
+        # panel's range; a citation of this row needs this subnet's, and the
+        # recorder walks several thousand blocks inside a pass.
+        f'<td class="num">{_esc(t.block_span)}</td>'
         f'<td class="num">{t.earning_then} → {t.earning_now}</td>'
         f'<td class="num">{delta_paid}</td>'
         f'<td class="num">{t.top1_then:.1%} → {t.top1_now:.1%}</td>'
@@ -321,6 +325,7 @@ def render(
             add('<div class="scroll"><table>')
             add(
                 "<thead><tr><th>netuid</th><th>subnet</th><th>points</th><th>days</th>"
+                "<th>blocks</th>"
                 "<th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th>"
                 "<th>top-1 over the window</th><th>reading</th></tr></thead><tbody>"
             )
@@ -362,6 +367,13 @@ def render(
             "seen, which is why it can be wider than the pair beside it. Where it is, "
             "the subnet's concentration moved in both directions during the window and "
             "the delta describes two endpoints rather than a trend.</p>"
+        )
+        add(
+            "<p><b>blocks</b> is the chain height at those two reads, for that subnet. "
+            "It is the pair to quote when citing a row: the values beside it were read "
+            "from the state of the chain at that height, and the range under Coverage "
+            "is the whole panel's, not this subnet's. A side with no recorded block "
+            "reads — rather than borrowing its neighbour's.</p>"
         )
         # The previous sentence here said the subnets that move are "usually small
         # enough that a single operator joining or leaving accounts for it". The

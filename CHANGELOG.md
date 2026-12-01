@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.9.16 — 2026-12-01
+
+### The page told you to cite a block it did not print
+
+The report has ended its evidence section with the same instruction for two
+versions: *a citation of a number here should name the block it was read at.*
+Coverage prints one block range for the page. That range belongs to the panel,
+not to any row — the recorder reads subnet by subnet, and a single pass walks
+several thousand blocks, so a row's own first and last reads sit well inside it.
+Netuid 24 was read at 9,611,770 and 9,626,311; the page's range is 9,604,793 →
+9,626,349, and neither number in that row came from either end of it.
+
+`Trend` has carried `block_then` / `block_now` since 0.9.13, with a docstring
+saying only one of the two identifiers is checkable by a stranger. Both renderers
+used them once, to compute the page-wide range, and printed neither. So the
+report asked for a citation it made impossible to write.
+
+The Moving table now has a `blocks` column: the row's own pair, beside the pair
+of values read at those heights. A side with no recorded block prints `—` rather
+than borrowing the neighbouring read's height, because a plausible number there
+would be an invention.
+
+### The default `--out` overwrote a file that was kept on purpose
+
+`assay history --report` with no arguments wrote `reports/<date>.md`. In this
+repository that is the name of the 2026-12-01 report as 0.9.2 printed it — kept
+unedited, and wrong on the coverage count, as a record of what that version said.
+Running the plain command silently replaced the record with a fresh report: two
+different documents, one name, and the reader no way to tell which they had.
+
+The default is now `reports/structure-<date>.md` (and `.html`), which is the name
+`reports/README.md` has been documenting all along and the one the site serves.
+The 0.9.2 artifacts moved to `reports/superseded/`, content untouched, with the
+version in their filenames; the first report of the series is now
+`structure-2026-11-30.md` so that every date has one name.
+
+450 tests.
+
 ## 0.9.15 — 2026-12-01
 
 ### The PyPI page still showed the old worked example

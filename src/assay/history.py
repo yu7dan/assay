@@ -483,6 +483,27 @@ class Trend:
         return f"{self.top1_min:.1%}–{self.top1_max:.1%}"
 
     @property
+    def block_span(self) -> str:
+        """First → last block of *this* subnet's series, for the row that cites it.
+
+        Coverage already states the window's block range across every series, and
+        the page tells a reader that a citation of a number should name the block
+        it was read at. Both were true while the block a given row was read at
+        appeared nowhere on the page: the global range is not the row's, because
+        the recorder reads the panel subnet by subnet and a single pass walks
+        several thousand blocks. So the per-row pair is printed beside the pair
+        of values it belongs to, and a row is citable on its own.
+
+        A side that was not reported stays empty rather than being filled with
+        the neighbouring read's height — an ``—`` says "not recorded", and a
+        plausible number there would be an invention.
+        """
+        def _h(b: int | None) -> str:
+            return f"{b:,}" if b is not None else "—"
+
+        return f"{_h(self.block_then)} → {_h(self.block_now)}"
+
+    @property
     def paid_nobody(self) -> bool:
         """No miner earned on any read in the window.
 
@@ -1257,13 +1278,14 @@ def render_report(
         lines.append("## Moving")
         lines.append("")
         lines.append(
-            "| netuid | subnet | pts | days | paid miners | Δ | top-1 | Δ | top-1 over the window | reading |"
+            "| netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | reading |"
         )
-        lines.append("|---|---|---|---|---|---|---|---|---|---|")
+        lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
         for t in moved:
             name = (t.name or "—").replace("|", "/")
             lines.append(
-                f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.earning_then} → "
+                f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.block_span} "
+                f"| {t.earning_then} → "
                 f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
                 f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.top1_range} | {t.reading} |"
             )
@@ -1337,6 +1359,14 @@ def render_report(
     )
     lines.append("")
     lines.append(
+        "`blocks` is the chain height at those two reads, for that subnet. It is "
+        "the pair to quote when citing a row: the values beside it were read from "
+        "the state of the chain at that height, and Coverage's range is the whole "
+        "panel's, not this subnet's. A side with no recorded block reads `—` "
+        "rather than borrowing its neighbour's."
+    )
+    lines.append("")
+    lines.append(
         "**This is not investment advice and says nothing about price.** A "
         "narrowing supply base is not proof of a defect — the commodity may simply "
         "need fewer operators now. A widening one is not a reason to hold anything. "
@@ -1364,8 +1394,8 @@ def render_report(
         "footer, and the block range under Coverage. The date names the day, not a "
         "frozen file — re-running the report later the same day rewrites it with the "
         "reads that have since arrived, over a window that ends at a later block. A "
-        "citation of a number here should name the block it was read at, or the CSV "
-        "beside it."
+        "citation of a number here should name the block it was read at — every row "
+        "of the table above prints its own pair — or the CSV beside it."
     )
     lines.append("")
     lines.append("### What each column is")
