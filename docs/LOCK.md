@@ -42,3 +42,9 @@ restart, and shows up in the diff if someone ignores it.
 - Delete another worker's uncommitted changes (`git checkout --`, `git reset --hard`)
 - Change the PyPI package name or the CLI command name
 - Publish anything on the project's behalf without the owner
+
+## 2026-12-01
+
+`docs/LOOP-PROMPT.md` is now the loop's instruction sheet — priority order,
+non-negotiables, anti-stall. It replaced a prompt that had drifted into a status
+log. Read it before taking the lock; it is what the loop is following.
