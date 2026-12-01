@@ -28,6 +28,7 @@ from .history import (
     Unranked,
     _iso_utc,
     moved_spread,
+    unfresh_sentence,
     panel_paragraphs,
     panel_window_sentence,
     reads_derivation,
@@ -100,6 +101,9 @@ th {
   border-bottom: 1px solid var(--ink); white-space: nowrap;
 }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A sequence of readings, not one figure: quieter than the cells it explains,
+   and the same width whether a subnet was read four times or six. */
+td.trail { color: var(--muted); font-size: 13px; }
 tr.moved td { background: #fdf6f2; }
 .tag {
   display: inline-block; font: 10px/1.7 ui-monospace, monospace;
@@ -174,6 +178,11 @@ def _row(t: Trend) -> str:
         # a reader comparing it with the pair to its left can see the window
         # turning without installing anything.
         f'<td class="num">{t.top1_range}</td>'
+        # Every read of the count the pair above is two of. One number cannot
+        # say how many reads it is made of: a Δ of -111 is a soft fall on one
+        # row and the gap between two samples on another, and both printed the
+        # same figure until this column existed.
+        f'<td class="num trail">{_esc(t.paid_trail)}</td>'
         f'<td><span class="tag {tone}">{_esc(label)}</span></td>'
         "</tr>"
     )
@@ -351,7 +360,8 @@ def render(
                 "<thead><tr><th>netuid</th><th>subnet</th><th>points</th><th>days</th>"
                 "<th>blocks</th>"
                 "<th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th>"
-                "<th>top-1 over the window</th><th>reading</th></tr></thead><tbody>"
+                "<th>top-1 over the window</th><th>paid count, read by read</th>"
+                "<th>reading</th></tr></thead><tbody>"
             )
             for t in moved:
                 add(_row(t))
@@ -396,6 +406,15 @@ def render(
             "the delta describes two endpoints rather than a trend.</p>"
         )
         add(
+            "<p><b>paid count, read by read</b> is the paid-set count at every read, "
+            "oldest first — the values the pair and its Δ are two of. A Δ is one "
+            "number and does not say how many reads it is made of: 978 → 867 can be "
+            "a fall over four reads or the gap between two samples of a count that "
+            "never repeats, and the row printed −111 either way. Nothing is computed "
+            "from this column; it is there so the Δ can be read against it, and "
+            "against the CSV below.</p>"
+        )
+        add(
             "<p><b>blocks</b> is the chain height at those two reads, for that subnet. "
             "It is the pair to quote when citing a row: the values beside it were read "
             "from the state of the chain at that height, and a range under Coverage "
@@ -416,6 +435,7 @@ def render(
             # 2.8 days — under a table in which every row spans 2.0. It comes from
             # the rows under it now.
             moved_days = table_window(moved)
+            unfresh = unfresh_sentence(rated)
             add(
                 f'<p class="note">{breakdown} Among the {len(moved)} that moved, '
                 f"the paid-set count moved {spread} — "
@@ -423,6 +443,10 @@ def render(
                 "much that means depends on the size of the paid set — one miner joining "
                 "a set of three is a different event from one miner joining a set of nine "
                 "hundred — so the counts sit in the table beside the reading. "
+                # The window and the Δ are two true statements that compose into a
+                # false one: that the change took the window. It usually did not,
+                # and how many rows it did not is counted off those rows.
+                + (f"{_esc(unfresh)} " if unfresh else "")
                 + (
                     f"Over {moved_days:.1f} days this is not a finding about the network; "
                     if moved_days

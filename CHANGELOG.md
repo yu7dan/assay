@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.9.19 — 2026-12-01
+
+### The Δ was two reads and the page called it the window
+
+Two true statements sat one above the other, and together they made a third that
+neither says:
+
+> — the panel window **2.0 days** …
+> | 5 | Hone | … | 242 → 240 | **-2** | … | fewer paid miners |
+
+"Hone paid 2 fewer miners over 2.0 days" is not what either line claims and is
+not what the rows say. The store says `242 · 239 · 241 · 243 · 240`: a count that
+took a different value on every read, whose endpoints happen to differ by two.
+The next row down, netuid 13, reads `241 · 239 · 240 · 238 · 238` — the final
+count had already been seen two reads earlier. Both rows printed `-2`/`-3` and
+the same label, and nothing on the page distinguished a fall from churn.
+
+The table now prints **the paid count read by read** — every read, oldest first —
+in both renderers, and the closing summary counts the rows whose final count
+appears in no earlier read: 7 of the 13 on this store, where the Δ rests on a
+single observation rather than on the window.
+
+Deliberately not a flag. "Was this a trend or noise" needs a tolerance, and a
+tolerance is a number this project would be choosing — the mistake that nearly
+produced a false verdict on SN22. The column prints the readings and the sentence
+prints a count; a reader separates a four-read fall (netuid 24, 978 → 867 with an
+uptick) from a count that never settles (netuid 5) by looking at them.
+
+`Trend.paid_series` carries the sequence; a `Trend` built without one prints `—`
+rather than a straight line between its ends. 467 tests, `make status-check`
+clean.
+
 ## 0.9.18 — 2026-12-01
 
 ### The summary said 17 held their structure; six of them had none to hold

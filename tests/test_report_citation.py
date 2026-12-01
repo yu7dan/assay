@@ -114,7 +114,9 @@ def test_html_table_carries_the_row_blocks():
 def test_html_row_has_the_same_cell_count_as_its_header():
     page = render_report.render([make(24, "ms.computer")], as_of="2026-12-01")
     head = re.search(r"<thead><tr>(.*?)</tr></thead>", page, re.S).group(1)
-    assert head.count("<th>") == 11
+    # 12 since the paid count read by read joined the table; the point of the
+    # test is the row/header agreement below, the number only pins the shape.
+    assert head.count("<th>") == 12
     body = re.search(r"<tbody>(.*?)</tbody>", page, re.S).group(1)
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", body, re.S):
         assert row.count("<td") == head.count("<th>")

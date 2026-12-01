@@ -26,21 +26,21 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 
 ## Moving
 
-| netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | reading |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 24 | ms.computer | 5 | 2.0 | 9,611,770 → 9,626,311 | 978 → 867 | -111 | 0.7% → 3.2% | +2.5% | 0.7%–3.2% | fewer paid miners |
-| 22 | Desearch | 5 | 2.0 | 9,611,790 → 9,626,345 | 243 → 241 | -2 | 0.6% → 2.6% | +2.0% | 0.5%–2.6% | fewer paid miners |
-| 15 | ORO | 5 | 2.0 | 9,611,786 → 9,626,339 | 78 → 74 | -4 | 94.2% → 95.4% | +1.2% | 94.0%–95.4% | fewer paid miners |
-| 6 | Numinous | 5 | 2.0 | 9,611,780 → 9,626,330 | 162 → 151 | -11 | 7.2% → 7.8% | +0.6% | 7.2%–8.9% | fewer paid miners |
-| 5 | Hone | 5 | 2.0 | 9,611,780 → 9,626,329 | 242 → 240 | -2 | 0.7% → 0.7% | +0.0% | 0.7%–0.7% | fewer paid miners |
-| 13 | Data Universe | 5 | 2.0 | 9,611,785 → 9,626,338 | 241 → 238 | -3 | 0.5% → 0.5% | +0.0% | 0.5%–0.5% | fewer paid miners |
-| 14 | Cacheon | 5 | 2.0 | 9,611,786 → 9,626,338 | 0 → 2 | +2 | 0.0% → 89.0% | +89.0% | 0.0%–100.0% | mixed — more miners, but more concentrated |
-| 11 | TrajectoryRL | 5 | 2.0 | 9,611,783 → 9,626,334 | 0 → 2 | +2 | 0.0% → 57.6% | +57.6% | 0.0%–75.1% | mixed — more miners, but more concentrated |
-| 25 | UR | 5 | 2.0 | 9,611,791 → 9,626,346 | 9 → 11 | +2 | 25.4% → 70.1% | +44.7% | 25.4%–70.1% | mixed — more miners, but more concentrated |
-| 1 | Apex | 5 | 2.0 | 9,611,776 → 9,626,322 | 2 → 3 | +1 | 70.1% → 42.2% | -27.9% | 41.1%–70.1% | supply base widening |
-| 2 | DaniLabs | 5 | 2.0 | 9,611,776 → 9,626,323 | 3 → 10 | +7 | 33.6% → 12.4% | -21.1% | 12.4%–50.5% | supply base widening |
-| 19 | blockmachine | 5 | 2.0 | 9,611,787 → 9,626,340 | 34 → 35 | +1 | 19.8% → 16.6% | -3.2% | 16.6%–19.8% | supply base widening |
-| 28 | SayGM | 5 | 2.0 | 9,611,792 → 9,626,347 | 120 → 120 | +0 | 22.7% → 7.5% | -15.3% | 7.5%–45.4% | less concentrated |
+| netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | paid count, read by read | reading |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 24 | ms.computer | 5 | 2.0 | 9,611,770 → 9,626,311 | 978 → 867 | -111 | 0.7% → 3.2% | +2.5% | 0.7%–3.2% | 978 · 957 · 943 · 951 · 867 | fewer paid miners |
+| 22 | Desearch | 5 | 2.0 | 9,611,790 → 9,626,345 | 243 → 241 | -2 | 0.6% → 2.6% | +2.0% | 0.5%–2.6% | 243 · 242 · 244 · 244 · 241 | fewer paid miners |
+| 15 | ORO | 5 | 2.0 | 9,611,786 → 9,626,339 | 78 → 74 | -4 | 94.2% → 95.4% | +1.2% | 94.0%–95.4% | 78 · 81 · 73 · 75 · 74 | fewer paid miners |
+| 6 | Numinous | 5 | 2.0 | 9,611,780 → 9,626,330 | 162 → 151 | -11 | 7.2% → 7.8% | +0.6% | 7.2%–8.9% | 162 · 154 · 155 · 152 · 151 | fewer paid miners |
+| 5 | Hone | 5 | 2.0 | 9,611,780 → 9,626,329 | 242 → 240 | -2 | 0.7% → 0.7% | +0.0% | 0.7%–0.7% | 242 · 239 · 241 · 243 · 240 | fewer paid miners |
+| 13 | Data Universe | 5 | 2.0 | 9,611,785 → 9,626,338 | 241 → 238 | -3 | 0.5% → 0.5% | +0.0% | 0.5%–0.5% | 241 · 239 · 240 · 238 · 238 | fewer paid miners |
+| 14 | Cacheon | 5 | 2.0 | 9,611,786 → 9,626,338 | 0 → 2 | +2 | 0.0% → 89.0% | +89.0% | 0.0%–100.0% | 0 · 2 · 1 · 3 · 2 | mixed — more miners, but more concentrated |
+| 11 | TrajectoryRL | 5 | 2.0 | 9,611,783 → 9,626,334 | 0 → 2 | +2 | 0.0% → 57.6% | +57.6% | 0.0%–75.1% | 0 · 0 · 2 · 2 · 2 | mixed — more miners, but more concentrated |
+| 25 | UR | 5 | 2.0 | 9,611,791 → 9,626,346 | 9 → 11 | +2 | 25.4% → 70.1% | +44.7% | 25.4%–70.1% | 9 · 9 · 9 · 10 · 11 | mixed — more miners, but more concentrated |
+| 1 | Apex | 5 | 2.0 | 9,611,776 → 9,626,322 | 2 → 3 | +1 | 70.1% → 42.2% | -27.9% | 41.1%–70.1% | 2 · 2 · 2 · 3 · 3 | supply base widening |
+| 2 | DaniLabs | 5 | 2.0 | 9,611,776 → 9,626,323 | 3 → 10 | +7 | 33.6% → 12.4% | -21.1% | 12.4%–50.5% | 3 · 3 · 2 · 2 · 10 | supply base widening |
+| 19 | blockmachine | 5 | 2.0 | 9,611,787 → 9,626,340 | 34 → 35 | +1 | 19.8% → 16.6% | -3.2% | 16.6%–19.8% | 34 · 36 · 36 · 35 · 35 | supply base widening |
+| 28 | SayGM | 5 | 2.0 | 9,611,792 → 9,626,347 | 120 → 120 | +0 | 22.7% → 7.5% | -15.3% | 7.5%–45.4% | 120 · 120 · 114 · 113 · 120 | less concentrated |
 
 ## Unchanged
 
@@ -50,7 +50,7 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 
 **6 more paid no miner at all** — 0 UIDs earned on every read: 10 (Pareton), 20 (Witness), 21 (AdTAO), 23 (Trishool), 27 (Komms), 29 (hoτfloaτ). They are listed separately because stability is the wrong word for them: a subnet whose miner payout is zero on every read has no payout structure to hold, and the zero is the observation.
 
-Of the 30 subnets with enough history to read, 9 held their structure, 2 gained paid miners while the share held, 6 paid no miner on any read, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.
+Of the 30 subnets with enough history to read, 9 held their structure, 2 gained paid miners while the share held, 6 paid no miner on any read, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. For 7 of the 13 rows the final paid count appears in no earlier read, so the Δ there rests on one observation rather than on the window; the column beside it prints every read, which is what separates a fall across the window from two samples of a count that moves. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.
 
 ## How to read this
 
@@ -59,6 +59,8 @@ Of the 30 subnets with enough history to read, 9 held their structure, 2 gained 
 `top-1` and `Δ` are the first and last read. `top-1 over the window` is every read: the lowest and highest share seen, which is why it can be wider than the pair beside it. Where it is, the subnet's concentration moved in both directions during the window and the delta describes two endpoints rather than a trend.
 
 `blocks` is the chain height at those two reads, for that subnet. It is the pair to quote when citing a row: the values beside it were read from the state of the chain at that height, and Coverage's range is the whole panel's, not this subnet's. A side with no recorded block reads `—` rather than borrowing its neighbour's.
+
+`paid count, read by read` is the paid-set count at every read, oldest first — the same values the pair and its `Δ` are two of. It is there because a Δ is one number and does not say how many reads it is made of: `978 → 867` can be a fall that happened over four reads or the gap between two samples of a count that never repeats, and the row showed `-111` either way. Nothing is computed from it here — a reader compares it with the Δ beside it, and with the CSV below.
 
 **This is not investment advice and says nothing about price.** A narrowing supply base is not proof of a defect — the commodity may simply need fewer operators now. A widening one is not a reason to hold anything. Both are observations about structure.
 
@@ -94,5 +96,5 @@ Three things identify this page: the date in its title, the version in its foote
 
 The same table prints on its own with `assay history --csv-docs`, so a copy of the CSV does not have to travel with the page that cites it.
 
-_generated by assay-bittensor 0.9.18_
+_generated by assay-bittensor 0.9.19_
 

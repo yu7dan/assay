@@ -571,6 +571,16 @@ class Trend:
     block_then: int | None = None
     block_now: int | None = None
 
+    #: The paid-set count at every read, in order. The table prints two of them
+    #: (first and last) and their difference, which is the number a reader will
+    #: quote — and which says nothing about how many reads that difference is
+    #: made of. ``978 → 867`` can be a fall spread over four reads or the gap
+    #: between two samples of a count that never repeats; the page showed the
+    #: same ``-111`` either way, so the reads are printed instead of a verdict
+    #: about them. Not a summary metric: no threshold decides anything here, and
+    #: a reader can check every value against the CSV.
+    paid_series: tuple[int, ...] = ()
+
     @property
     def enough_points(self) -> bool:
         return self.points >= MIN_POINTS_FOR_TREND
@@ -588,6 +598,34 @@ class Trend:
         visibly a step, not a turn.
         """
         return f"{self.top1_min:.1%}–{self.top1_max:.1%}"
+
+    @property
+    def paid_trail(self) -> str:
+        """The paid count at every read, oldest first.
+
+        Purely measured: no rounding rule, no smoothing, no comparison. It is the
+        column that lets a reader tell a step from churn on a row whose Δ is the
+        same number in both cases, and it is checkable value by value against the
+        CSV without reading this source.
+        """
+        if not self.paid_series:
+            # A Trend built by hand (tests, older callers) carries no series;
+            # ``—`` says so instead of inventing a straight line between ends.
+            return "—"
+        return " · ".join(str(v) for v in self.paid_series)
+
+    @property
+    def paid_last_is_new(self) -> bool:
+        """True when the final paid count appears in no earlier read.
+
+        Not a judgement about noise — a steady fall also makes every value new.
+        It is a fact about the row: true means the Δ is anchored at a single
+        observation, false means the final value had already been seen before
+        the last read.
+        """
+        if len(self.paid_series) < 2:
+            return False
+        return self.paid_series[-1] not in self.paid_series[:-1]
 
     @property
     def block_span(self) -> str:
@@ -694,6 +732,7 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
         earning_max=max(paids),
         block_then=first.block,
         block_now=last.block,
+        paid_series=tuple(paids),
     )
 
 
@@ -1035,6 +1074,44 @@ def moved_spread(trends: Sequence[Trend]) -> str:
     half = len(shifts) // 2
     mid = shifts[half] if len(shifts) % 2 else (shifts[half - 1] + shifts[half]) / 2
     return f"by a median of {mid:g} UIDs, from {shifts[0]} to {shifts[-1]}"
+
+
+def unfresh_sentence(trends: Sequence[Trend]) -> str:
+    """How many rows end on a paid count no earlier read held.
+
+    The Moving table is a pair of values and their difference, and Coverage puts
+    the window at two days underneath it. Both are true; together they suggest a
+    change that took two days to happen. On this store most rows' final count
+    appeared for the first time in the last read, so the difference is one
+    observation wide there — a fact about the rows, counted rather than typed,
+    and one a reader citing a Δ needs before quoting it.
+
+    Says nothing when it would describe no row: an empty count is not a finding.
+    """
+    rated = [t for t in trends if t.enough_points and t.reading != STABLE_READING]
+    if not rated:
+        return ""
+    new = sum(1 for t in rated if t.paid_last_is_new)
+    if new == 0:
+        return (
+            f"Every one of the {len(rated)} rows ended on a paid count an earlier "
+            "read had already held."
+        )
+    if new == len(rated):
+        held = f"all {len(rated)}"
+    else:
+        held = f"{new} of the {len(rated)}"
+    # What it does not say is what such a row means. A count that takes a new
+    # value on every read can be a fall across the window (netuid 24 fell from
+    # 978 to 867 with one uptick) or a count that never settles (netuid 5 read
+    # 242, 239, 241, 243, 240). Both are true of rows here, so the sentence
+    # points at the reads and stops; the reader separates them.
+    return (
+        f"For {held} rows the final paid count appears in no earlier read, so the "
+        "Δ there rests on one observation rather than on the window; the column "
+        "beside it prints every read, which is what separates a fall across the "
+        "window from two samples of a count that moves."
+    )
 
 
 def chain_summary(*, store: Path | None = None) -> str:
@@ -1529,16 +1606,17 @@ def render_report(
         lines.append("## Moving")
         lines.append("")
         lines.append(
-            "| netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | reading |"
+            "| netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | paid count, read by read | reading |"
         )
-        lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
+        lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
         for t in moved:
             name = (t.name or "—").replace("|", "/")
             lines.append(
                 f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.block_span} "
                 f"| {t.earning_then} → "
                 f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
-                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.top1_range} | {t.reading} |"
+                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.top1_range} "
+                f"| {t.paid_trail} | {t.reading} |"
             )
         lines.append("")
     else:
@@ -1569,6 +1647,7 @@ def render_report(
             lines.append("")
 
     if moved:
+        _unfresh = unfresh_sentence(rated)
         lines.append(
             reading_breakdown_sentence(rated) + " Among the "
             f"{len(moved)} that moved, the paid-set count moved "
@@ -1580,6 +1659,11 @@ def render_report(
             # The rows in this table, not the widest series on the page: every
             # Moving row spans the panel's window, and the longest series on the
             # page belongs to a subnet in the section above.
+            # The window under this table is the table's, and the Δ in each row
+            # is the endpoints' — two claims that a reader can put together into
+            # a third that neither makes: that the change took the window. It
+            # did not, on most rows. The count of how many is measured.
+            + (_unfresh + " " if _unfresh else "")
             + (
                 f"Over {moved_days:.1f} days this is not a finding about the network; "
                 if moved_days
@@ -1618,6 +1702,16 @@ def render_report(
         "the state of the chain at that height, and Coverage's range is the whole "
         "panel's, not this subnet's. A side with no recorded block reads `—` "
         "rather than borrowing its neighbour's."
+    )
+    lines.append("")
+    lines.append(
+        "`paid count, read by read` is the paid-set count at every read, oldest "
+        "first — the same values the pair and its `Δ` are two of. It is there "
+        "because a Δ is one number and does not say how many reads it is made of: "
+        "`978 → 867` can be a fall that happened over four reads or the gap "
+        "between two samples of a count that never repeats, and the row showed "
+        "`-111` either way. Nothing is computed from it here — a reader compares "
+        "it with the Δ beside it, and with the CSV below."
     )
     lines.append("")
     lines.append(
