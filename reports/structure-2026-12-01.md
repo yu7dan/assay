@@ -34,29 +34,33 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 | 6 | Numinous | 5 | 2.0 | 9,611,780 → 9,626,330 | 162 → 151 | -11 | 7.2% → 7.8% | +0.6% | 7.2%–8.9% | 162 · 154 · 155 · 152 · 151 | fewer paid miners |
 | 5 | Hone | 5 | 2.0 | 9,611,780 → 9,626,329 | 242 → 240 | -2 | 0.7% → 0.7% | +0.0% | 0.7%–0.7% | 242 · 239 · 241 · 243 · 240 | fewer paid miners |
 | 13 | Data Universe | 5 | 2.0 | 9,611,785 → 9,626,338 | 241 → 238 | -3 | 0.5% → 0.5% | +0.0% | 0.5%–0.5% | 241 · 239 · 240 · 238 · 238 | fewer paid miners |
-| 14 | Cacheon | 5 | 2.0 | 9,611,786 → 9,626,338 | 0 → 2 | +2 | 0.0% → 89.0% | +89.0% | 0.0%–100.0% | 0 · 2 · 1 · 3 · 2 | mixed — more miners, but more concentrated |
-| 11 | TrajectoryRL | 5 | 2.0 | 9,611,783 → 9,626,334 | 0 → 2 | +2 | 0.0% → 57.6% | +57.6% | 0.0%–75.1% | 0 · 0 · 2 · 2 · 2 | mixed — more miners, but more concentrated |
 | 25 | UR | 5 | 2.0 | 9,611,791 → 9,626,346 | 9 → 11 | +2 | 25.4% → 70.1% | +44.7% | 25.4%–70.1% | 9 · 9 · 9 · 10 · 11 | mixed — more miners, but more concentrated |
 | 1 | Apex | 5 | 2.0 | 9,611,776 → 9,626,322 | 2 → 3 | +1 | 70.1% → 42.2% | -27.9% | 41.1%–70.1% | 2 · 2 · 2 · 3 · 3 | supply base widening |
 | 2 | DaniLabs | 5 | 2.0 | 9,611,776 → 9,626,323 | 3 → 10 | +7 | 33.6% → 12.4% | -21.1% | 12.4%–50.5% | 3 · 3 · 2 · 2 · 10 | supply base widening |
 | 19 | blockmachine | 5 | 2.0 | 9,611,787 → 9,626,340 | 34 → 35 | +1 | 19.8% → 16.6% | -3.2% | 16.6%–19.8% | 34 · 36 · 36 · 35 · 35 | supply base widening |
 | 28 | SayGM | 5 | 2.0 | 9,611,792 → 9,626,347 | 120 → 120 | +0 | 22.7% → 7.5% | -15.3% | 7.5%–45.4% | 120 · 120 · 114 · 113 · 120 | less concentrated |
+| 11 | TrajectoryRL | 5 | 2.0 | 9,611,783 → 9,626,334 | 0 → 2 | +2 | — → 57.6% | — | 57.6%–75.1% (3 of 5 reads) | 0 · 0 · 2 · 2 · 2 | more paid miners, no share to compare against |
+| 14 | Cacheon | 5 | 2.0 | 9,611,786 → 9,626,338 | 0 → 2 | +2 | — → 89.0% | — | 59.7%–89.0% (3 of 5 reads) | 0 · 2 · 1 · 3 · 2 | more paid miners, no share to compare against |
 
 ## Unchanged
 
-9 subnet(s) finished the window with the same paid count they started it with, and a top-1 share the reading calls no direction: 116 (Carbon), 8 (Vanta), 4 (Targon), 18 (Zeus), 3 (Teutonic), 9 (iota), 17 (404—GEN), 58 (Attune), 120 (Affine).
+6 subnet(s) finished the window with the same paid count they started it with, and a top-1 share the reading calls no direction: 116 (Carbon), 8 (Vanta), 4 (Targon), 18 (Zeus), 3 (Teutonic), 58 (Attune).
 
 2 subnet(s) gained paid miners while the share held inside that range — the count moved and the structure did not: 42 (CADmind) 5 → 6, 31 (rec4ll) 245 → 250. They are listed here rather than in the table above because the reading is about structure; the count is in the CSV.
 
+**3 paid exactly one miner on every read** — 9 (iota), 17 (404—GEN), 120 (Affine). A paid set of one has no concentration to hold: that single UID took the whole miner payout each time, which is what a set of one means rather than something the window measured. The registered count is in the CSV, and that is the number to read beside this one.
+
 **6 more paid no miner at all** — 0 UIDs earned on every read: 10 (Pareton), 20 (Witness), 21 (AdTAO), 23 (Trishool), 27 (Komms), 29 (hoτfloaτ). They are listed separately because stability is the wrong word for them: a subnet whose miner payout is zero on every read has no payout structure to hold, and the zero is the observation.
 
-Of the 30 subnets with enough history to read, 9 held their structure, 2 gained paid miners while the share held, 6 paid no miner on any read, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. For 7 of the 13 rows the final paid count appears in no earlier read, so the Δ there rests on one observation rather than on the window; the column beside it prints every read, which is what separates a fall across the window from two samples of a count that moves. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.
+Of the 30 subnets with enough history to read, 6 held their structure, 2 gained paid miners while the share held, 3 paid exactly one miner on every read, 6 paid no miner on any read, 6 paid fewer miners, 1 paid more miners into a more concentrated set, 2 paid more miners with no earlier share to compare against, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. For 7 of the 13 rows the final paid count appears in no earlier read, so the Δ there rests on one observation rather than on the window; the column beside it prints every read, which is what separates a fall across the window from two samples of a count that moves. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.
 
 ## How to read this
 
 `paid miners` is the number of UIDs that earned anything in the epoch observed. `top-1` is the largest single supplier's share of that paid set. A paid set shrinking while top-1 rises is the shape a subnet would have if it came to depend on one operator. The longest series here is netuid 8's 6 reads over 2.8 days, and that cannot show that it has.
 
 `top-1` and `Δ` are the first and last read. `top-1 over the window` is every read: the lowest and highest share seen, which is why it can be wider than the pair beside it. Where it is, the subnet's concentration moved in both directions during the window and the delta describes two endpoints rather than a trend.
+
+A share is only read off a paid set of **two or more miners**. With nobody paid the profile records 0.0 and with exactly one paid miner that miner holds 1.0 — both are arithmetic, not observations about concentration, so those reads print `—` and the window range says how many reads it was taken from. That is why a row can show a paid count that moved and no `Δ` for top-1: the count was measured at both ends and the share was not.
 
 `blocks` is the chain height at those two reads, for that subnet. It is the pair to quote when citing a row: the values beside it were read from the state of the chain at that height, and Coverage's range is the whole panel's, not this subnet's. A side with no recorded block reads `—` rather than borrowing its neighbour's.
 
@@ -89,12 +93,12 @@ Three things identify this page: the date in its title, the version in its foote
 | `earning_miners` | Registered miners whose incentive was above zero. |
 | `earning_fraction` | earning_miners / registered_miners. |
 | `earning_gini` | Gini of incentive across the paid miners only. 0 = those paid split it evenly; 1 = one of them took all of it. This is the column the scan ranks on. |
-| `top1_of_earning` | The largest paid miner's incentive / the sum over paid miners. A share of the paid set, not of total emission. |
+| `top1_of_earning` | The largest paid miner's incentive / the sum over paid miners. A share of the paid set, not of total emission. With `earning_miners` 0 or 1 the value is fixed by arithmetic — 0.0 and 1.0 respectively — so it is not a reading of concentration; the report prints those as — and the code that computes a range from this column drops them. |
 | `incentive_gini_all` | Gini across every registered miner, the idle majority included. Mostly structural — hundreds of registered UIDs earn nothing — so it is context, never a ranking signal. |
 | `earning_uids` | Space-separated UIDs of the miners that earned, ascending. |
 | `network` | Chain the read came from — `finney`, `test`, or whatever `--network` was given. Empty on rows written before 0.9.13, which did not record it; empty means not recorded, not "mainnet". |
 
 The same table prints on its own with `assay history --csv-docs`, so a copy of the CSV does not have to travel with the page that cites it.
 
-_generated by assay-bittensor 0.9.19_
+_generated by assay-bittensor 0.9.20_
 

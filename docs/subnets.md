@@ -168,9 +168,12 @@ is a number from whenever this was typed.
 
 That window is wide enough to read a direction and not wide enough to call it a
 trend — which is why the report never uses the word. Over it: 13 subnets moved;
-9 finished with the same paid count and the same share they started with; 2
-gained paid miners while the share held; and 6 paid no miner on any read. The
-dated artifacts are the point, and every printed figure comes out of the CSV:
+6 finished with the same paid count and a share the reading calls no direction;
+2 gained paid miners while the share held; 3 paid exactly one miner on every
+read; and 6 paid no miner on any read. The last two are broken out of the 6
+"held" because neither measured a structure: a paid set of one has a top-1 of
+1.0 by definition, and a paid set of zero has no top-1 at all. The dated
+artifacts are the point, and every printed figure comes out of the CSV:
 
 | file | what it is |
 |---|---|

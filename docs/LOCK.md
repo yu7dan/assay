@@ -25,9 +25,10 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 22:52
-SCOPE:  — (released: 0.9.19, the Moving table prints the paid count read by read,
-        and the summary counts the rows whose Δ rests on one observation)
+SINCE:  2026-12-01 23:52
+SCOPE:  — (released: 0.9.20, a top-1 share of a paid set of zero or one is no
+        longer printed as a measurement, and the subnets that only ever paid one
+        miner are no longer counted as holding their structure)
 ```
 
 ## Why a file and not a convention

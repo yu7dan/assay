@@ -38,6 +38,8 @@ from .history import (
     window_blocks,
     window_reach,
     longest_series,
+    share,
+    share_delta,
 )
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
@@ -48,6 +50,7 @@ READINGS: dict[str, tuple[str, str]] = {
     "fewer paid miners": ("fewer paid miners", "warn"),
     "more concentrated": ("more concentrated", "warn"),
     "mixed — more miners, but more concentrated": ("more miners, more concentrated", "warn"),
+    "more paid miners, no share to compare against": ("more miners, no share to compare", "flat"),
     "supply base widening": ("widening", "good"),
     "less concentrated": ("less concentrated", "good"),
     "stable over this window": ("unchanged", "flat"),
@@ -159,7 +162,13 @@ def _row(t: Trend) -> str:
     label, tone = READINGS.get(t.reading, (t.reading, "flat"))
     moved = not (t.reading == "stable over this window" and t.delta_earning == 0)
     delta_paid = f"{t.delta_earning:+d}" if t.delta_earning else "0"
-    delta_top1 = f"{t.delta_top1:+.1%}" if abs(t.delta_top1) >= 0.0005 else "0.0%"
+    if t.delta_top1_share is None:
+        # No share at one end of the window, so there is no change to round.
+        delta_top1 = "—"
+    else:
+        delta_top1 = (
+            f"{t.delta_top1_share:+.1%}" if abs(t.delta_top1_share) >= 0.0005 else "0.0%"
+        )
     return (
         f'<tr class="{"moved" if moved else ""}">'
         f'<td class="num">{t.netuid}</td>'
@@ -172,7 +181,7 @@ def _row(t: Trend) -> str:
         f'<td class="num">{_esc(t.block_span)}</td>'
         f'<td class="num">{t.earning_then} → {t.earning_now}</td>'
         f'<td class="num">{delta_paid}</td>'
-        f'<td class="num">{t.top1_then:.1%} → {t.top1_now:.1%}</td>'
+        f'<td class="num">{share(t.top1_then_share)} → {share(t.top1_now_share)}</td>'
         f'<td class="num">{delta_top1}</td>'
         # Every read, not two of them. Styled like a number because it is one;
         # a reader comparing it with the pair to its left can see the window
@@ -211,7 +220,14 @@ def render(
         "less concentrated": 6,
         STABLE_READING: 8,
     }
-    rated.sort(key=lambda t: (order.get(t.reading, 7), -abs(t.delta_top1)))
+    # A row with no comparable share sorts after the ones that have one, inside
+    # its reading group — never first, and never through abs(None).
+    rated.sort(
+        key=lambda t: (
+            order.get(t.reading, 7),
+            -abs(t.delta_top1_share) if t.delta_top1_share is not None else -1.0,
+        )
+    )
 
     def _moved(t: Trend) -> bool:
         # One criterion, and it is the reading's own: a subnet belongs in
@@ -404,6 +420,15 @@ def render(
             "seen, which is why it can be wider than the pair beside it. Where it is, "
             "the subnet's concentration moved in both directions during the window and "
             "the delta describes two endpoints rather than a trend.</p>"
+        )
+        add(
+            "<p>A share is only read off a paid set of <b>two or more miners</b>. "
+            "With nobody paid the profile records 0.0 and with exactly one paid "
+            "miner that miner holds 1.0 — both are arithmetic, not observations "
+            "about concentration, so those reads print <b>—</b> and the window "
+            "range says how many reads it was taken from. That is why a row can "
+            "show a paid count that moved and no Δ for top-1: the count was "
+            "measured at both ends and the share was not.</p>"
         )
         add(
             "<p><b>paid count, read by read</b> is the paid-set count at every read, "

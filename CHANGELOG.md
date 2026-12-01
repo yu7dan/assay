@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.9.20 — 2026-12-01
+
+### A share of a set of one is not a measurement
+
+`top1_of_earning` is the largest paid miner's share of the paid set, and below a
+paid set of two it is fixed before the chain is read: nobody paid gives 0/0,
+recorded as `0.0`; exactly one paid miner holds 1/1 by definition. The report
+used both as observations.
+
+Netuid 14 read `0 · 2 · 1 · 3 · 2` paid miners with top-1
+`0.0 · 0.599 · 1.0 · 0.597 · 0.890`, and the Moving table printed
+
+> | 14 | Cacheon | 0 → 2 | +2 | **0.0% → 89.0%** | +89.0% | **0.0%–100.0%** | mixed — more miners, but more concentrated |
+
+Three of those five reads could hold a share. The other two contributed the two
+ends of the range: `0.0%` from a read with no paid set and `100.0%` from a read
+with one. The range said maximum volatility across a window whose informative
+reads span `59.7%–89.0%`, and the reading called a set that grew from nobody
+"more concentrated" — the difference between no set and a set of two, described
+as a change in who captured what. Netuid 11 had the same shape from two zero
+reads.
+
+Netuid 9, 17 and 120 paid **exactly one** miner on every read, so their top-1 was
+`1.0` on every read. The Unchanged section counted all three under "held their
+structure", beside subnets whose structure was measured — a set of one has no
+concentration to hold, and "1.0" is what a set of one means.
+
+Now: `MIN_PAID_FOR_SHARE = 2` names where the quantity stops being forced by
+arithmetic. Not a tolerance — nothing here is chosen to separate a small change
+from a large one, because at zero and one there is no change to separate.
+
+- `Trend.top1_then_share` / `top1_now_share` are `None` at an end that paid
+  fewer than two miners, and `delta_top1_share` is `None` when either end is.
+- The window range skips those reads and prints how many it used:
+  `59.7%–89.0% (3 of 5 reads)`. Where no read could hold a share it prints `—`.
+- A count that moved with no comparable share gets its own reading:
+  **more paid miners, no share to compare against** — two rows on this store.
+  A falling count keeps **fewer paid miners**, because that count *was* measured
+  at both ends.
+- `stable_breakdown()` gained `one` (paid exactly one miner on every read) and
+  `uncompared` (an end with no share), so **3 paid exactly one miner on every
+  read** prints above the Unchanged list instead of three of them counting as
+  having held. The summary and the section still read one partition: 6 held,
+  2 gained, 3 paid exactly one, 6 paid nobody, 6 fewer, 1 more-and-more-
+  concentrated, 2 more-from-too-small, 3 widened, 1 less concentrated = 30.
+- `assay history --json` reports `null` for a share it could not read, plus
+  `"comparable": false`, rather than a `0.0` a consumer would average in.
+- Both renderers print the dash through one pair of formatters (`share`,
+  `share_delta`), so a `None` cannot become `0.0%` on one page and `—` on another.
+- `top1_of_earning`'s CSV legend states the rule, so a reader of the raw file
+  learns why some rows carry a value that is not a reading.
+
+483 tests.
+
 ## 0.9.19 — 2026-12-01
 
 ### The Δ was two reads and the page called it the window

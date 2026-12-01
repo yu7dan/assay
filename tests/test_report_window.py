@@ -120,6 +120,7 @@ def test_every_reading_the_report_can_print_has_a_summary_phrase():
         "fewer paid miners",
         "more concentrated",
         "mixed — more miners, but more concentrated",
+        "more paid miners, no share to compare against",
         "supply base widening",
         "less concentrated",
     }

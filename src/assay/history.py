@@ -45,6 +45,21 @@ DEFAULT_STORE = Path.home() / ".cache" / "assay" / "history"
 #: A trend needs two points. A *readable* trend needs this many.
 MIN_POINTS_FOR_TREND = 3
 
+#: How many miners must be paid before a top-1 share measures anything.
+#:
+#: Not a tolerance, and not a chosen constant — this is where the quantity
+#: stops being forced by arithmetic. ``top1_of_earning`` is the largest paid
+#: miner's share of the paid set, so at the two sizes below two it is fixed
+#: before the chain is read: with nobody paid the profile records 0.0, and with
+#: exactly one miner paid that miner holds 1.0 because there is nobody else.
+#: Both values are computed correctly and neither is an observation about
+#: concentration. A share is only read off a set of two or more.
+#:
+#: On 2026-12-01 the report printed ``0.0%–100.0%`` as netuid 14's "lowest and
+#: highest share seen" across five reads. Neither end was a share of anything:
+#: the low end was a read with zero paid miners, the high end a read with one.
+MIN_PAID_FOR_SHARE = 2
+
 
 @dataclass(frozen=True, slots=True)
 class Observation:
@@ -581,13 +596,86 @@ class Trend:
     #: a reader can check every value against the CSV.
     paid_series: tuple[int, ...] = ()
 
+    #: top-1 at every read, in the same order as ``paid_series``. Carried so the
+    #: range column can drop the reads where the share was forced by the set
+    #: size — a filter on the pair (paid, top-1) needs both, and the paid count
+    #: alone cannot say which end of the range came from a set of one.
+    top1_series: tuple[float, ...] = ()
+
     @property
     def enough_points(self) -> bool:
         return self.points >= MIN_POINTS_FOR_TREND
 
     @property
+    def top1_then_share(self) -> float | None:
+        """The first read's top-1, or ``None`` where no share could exist.
+
+        ``None`` is not a missing value: it is the answer, and the answer is
+        that this read had no set large enough to hold a share. Printing 0.0%
+        there would put a number on a subnet that paid nobody.
+        """
+        return self.top1_then if self.earning_then >= MIN_PAID_FOR_SHARE else None
+
+    @property
+    def top1_now_share(self) -> float | None:
+        """The last read's top-1, or ``None`` where no share could exist."""
+        return self.top1_now if self.earning_now >= MIN_PAID_FOR_SHARE else None
+
+    @property
+    def delta_top1_share(self) -> float | None:
+        """Movement in top-1, or ``None`` when either end had no share to move.
+
+        A delta needs two measurements. Where one end is a set of zero or one,
+        the difference describes the size of the set, not the concentration in
+        it — netuid 14 read 0.0% → 89.0% and the honest reading of that pair is
+        "there was nobody paid, then there were two".
+        """
+        then, now = self.top1_then_share, self.top1_now_share
+        if then is None or now is None:
+            return None
+        return now - then
+
+    @property
+    def shares_comparable(self) -> bool:
+        """True when both ends of the window could hold a top-1 share."""
+        return self.delta_top1_share is not None
+
+    @property
+    def top1_thin_reads(self) -> int:
+        """How many reads in the window paid fewer than ``MIN_PAID_FOR_SHARE``.
+
+        Counted, not judged: the range column says how many reads it was taken
+        from, and a reader can find the rest in the CSV.
+        """
+        if self.paid_series:
+            return sum(1 for n in self.paid_series if n < MIN_PAID_FOR_SHARE)
+        return sum(
+            1
+            for n in (self.earning_then, self.earning_now)
+            if n < MIN_PAID_FOR_SHARE
+        )
+
+    @property
+    def top1_comparable(self) -> list[float]:
+        """Every top-1 in the window that was read off a set of two or more."""
+        if self.top1_series and len(self.top1_series) == len(self.paid_series):
+            return [
+                v
+                for v, paid in zip(self.top1_series, self.paid_series)
+                if paid >= MIN_PAID_FOR_SHARE
+            ]
+        return [
+            v
+            for v, paid in (
+                (self.top1_then, self.earning_then),
+                (self.top1_now, self.earning_now),
+            )
+            if paid >= MIN_PAID_FOR_SHARE
+        ]
+
+    @property
     def top1_range(self) -> str:
-        """Low → high of top-1 across every read, as a checkable pair.
+        """Low → high of top-1 across every read that could hold a share.
 
         Deliberately not a flag. A "this subnet turned mid-window" boolean needs
         a tolerance to separate a 0.2-point overshoot from a 35-point swing, and
@@ -596,8 +684,21 @@ class Trend:
         measured numbers side by side need no such choice: 22.7% → 20.8% beside
         10.4%–45.4% is unmistakable, and 33.6% → 50.3% beside 33.6%–50.5% is
         visibly a step, not a turn.
+
+        Reads that paid fewer than two miners are excluded and the count is
+        printed, because their 0.0 or 1.0 is arithmetic: including them turned
+        netuid 14's three informative reads into a "0.0%–100.0%" that suggests a
+        swing no read contains.
         """
-        return f"{self.top1_min:.1%}–{self.top1_max:.1%}"
+        vals = self.top1_comparable
+        if not vals:
+            return "—"
+        span = f"{min(vals):.1%}–{max(vals):.1%}"
+        thin = self.top1_thin_reads
+        if not thin:
+            return span
+        total = len(self.paid_series) or 2
+        return f"{span} ({total - thin} of {total} reads)"
 
     @property
     def paid_trail(self) -> str:
@@ -683,8 +784,22 @@ class Trend:
 
         more_miners = self.delta_earning > 0
         fewer_miners = self.delta_earning < 0
-        more_concentrated = self.delta_top1 > 0.10
-        less_concentrated = self.delta_top1 < -0.02
+        delta_share = self.delta_top1_share
+
+        if delta_share is None:
+            # One end paid fewer than MIN_PAID_FOR_SHARE miners, so this window
+            # has a count it can compare and a share it cannot. The count claim
+            # survives on its own; a concentration direction would be the
+            # difference between "nobody was paid" and "one miner was paid",
+            # which is a fact about the sets, not about who captured what.
+            if more_miners:
+                return "more paid miners, no share to compare against"
+            if fewer_miners:
+                return "fewer paid miners"
+            return STABLE_READING
+
+        more_concentrated = delta_share > 0.10
+        less_concentrated = delta_share < -0.02
 
         if more_miners and more_concentrated:
             return "mixed — more miners, but more concentrated"
@@ -733,6 +848,7 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
         block_then=first.block,
         block_now=last.block,
         paid_series=tuple(paids),
+        top1_series=tuple(top1s),
     )
 
 
@@ -928,6 +1044,7 @@ READING_SUMMARY: tuple[tuple[str, str], ...] = (
     ("fewer paid miners", "paid fewer miners"),
     ("more concentrated", "became more concentrated"),
     ("mixed — more miners, but more concentrated", "paid more miners into a more concentrated set"),
+    ("more paid miners, no share to compare against", "paid more miners with no earlier share to compare against"),
     ("supply base widening", "widened"),
     ("less concentrated", "became less concentrated"),
 )
@@ -938,6 +1055,8 @@ READING_SUMMARY: tuple[tuple[str, str], ...] = (
 STABLE_SUMMARY: tuple[tuple[str, str], ...] = (
     ("held", "held their structure"),
     ("grew", "gained paid miners while the share held"),
+    ("uncompared", "had a window end with no share to compare"),
+    ("one", "paid exactly one miner on every read"),
     ("nobody", "paid no miner on any read"),
 )
 
@@ -957,10 +1076,26 @@ def stable_breakdown(trends: Sequence[Trend]) -> dict[str, list[Trend]]:
     Splitting here means the sentence and the section read one partition.
     """
     stable = [t for t in trends if t.reading == STABLE_READING]
-    buckets: dict[str, list[Trend]] = {"held": [], "grew": [], "nobody": []}
+    buckets: dict[str, list[Trend]] = {
+        "held": [],
+        "grew": [],
+        "uncompared": [],
+        "one": [],
+        "nobody": [],
+    }
     for t in stable:
         if t.paid_nobody:
             buckets["nobody"].append(t)
+        elif t.earning_min == 1 and t.earning_max == 1:
+            # Exactly one miner was paid on every read. Its top-1 is 1.0 by
+            # arithmetic, so nothing about concentration was measured and
+            # nothing about it can have "held". The observation is the set size.
+            buckets["one"].append(t)
+        elif not t.shares_comparable:
+            # The count did not move, but one end of the window paid fewer than
+            # two miners, so there is no share the reading could call a
+            # direction — "held their structure" claims one it never had.
+            buckets["uncompared"].append(t)
         elif t.delta_earning == 0:
             buckets["held"].append(t)
         else:
@@ -982,7 +1117,9 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
     the HTML page turns them into <b>. One wording, two pages.
     """
     buckets = stable_breakdown(trends)
-    held, grew, nobody = buckets["held"], buckets["grew"], buckets["nobody"]
+    held, grew = buckets["held"], buckets["grew"]
+    uncompared, one = buckets["uncompared"], buckets["one"]
+    nobody = buckets["nobody"]
 
     def _name(t: Trend) -> str:
         return f"{t.netuid} ({t.name or '—'})"
@@ -1003,6 +1140,25 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
             )
             + ". They are listed here rather than in the table above because the "
             "reading is about structure; the count is in the CSV."
+        )
+    if uncompared:
+        ends = "; ".join(
+            f"{_name(t)} paid {t.earning_then} then {t.earning_now}" for t in uncompared
+        )
+        out.append(
+            f"{len(uncompared)} subnet(s) moved their paid count by nothing, but at "
+            "least one end of their window paid fewer than two miners — a share of "
+            "a set that size is fixed before it is read, so there is no "
+            f"concentration for the reading to call a direction: {ends}."
+        )
+    if one:
+        out.append(
+            f"**{len(one)} paid exactly one miner on every read** — "
+            f"{', '.join(_name(t) for t in one)}. A paid set of one has no "
+            "concentration to hold: that single UID took the whole miner payout "
+            "each time, which is what a set of one means rather than something "
+            "the window measured. The registered count is in the CSV, and that "
+            "is the number to read beside this one."
         )
     if nobody:
         out.append(
@@ -1161,6 +1317,21 @@ def chain_summary(*, store: Path | None = None) -> str:
 # ---------------------------------------------------------------------------
 
 
+def share(v: float | None) -> str:
+    """A top-1 share for printing, or ``—`` where no share could exist.
+
+    Every renderer goes through this pair, so ``None`` cannot reach a format
+    string as 0.0% on one page and as an em dash on another — the same split
+    that let the HTML page print a row the markdown table had dropped.
+    """
+    return "—" if v is None else f"{v:.1%}"
+
+
+def share_delta(v: float | None) -> str:
+    """A signed change in top-1, or ``—`` when there was no share to change."""
+    return "—" if v is None else f"{v:+.1%}"
+
+
 def render_trend(t: Trend, *, color: bool = True) -> str:
     BOLD = "\033[1m"
     DIM = "\033[2m"
@@ -1188,8 +1359,10 @@ def render_trend(t: Trend, *, color: bool = True) -> str:
         "",
         f"  {'paid miners':<22} {t.earning_then:>5} → {t.earning_now:<5} "
         f"{arrow(t.delta_earning, good_down=False)}  {paint(f'{t.delta_earning:+d}', DIM)}",
-        f"  {'top-1 share':<22} {t.top1_then:>5.1%} → {t.top1_now:<5.1%} "
-        f"{arrow(t.delta_top1)}  {paint(f'{t.delta_top1:+.1%}', DIM)}",
+        f"  {'top-1 share':<22} {share(t.top1_then_share):>5} → "
+        f"{share(t.top1_now_share):<5} "
+        f"{'' if t.delta_top1_share is None else arrow(t.delta_top1_share)}  "
+        f"{paint(share_delta(t.delta_top1_share), DIM)}",
         f"  {'gini* (paid set)':<22} {t.gini_then:>5.3f} → {t.gini_now:<5.3f} "
         f"{arrow(t.delta_gini)}  {paint(f'{t.delta_gini:+.3f}', DIM)}",
         "",
@@ -1229,7 +1402,15 @@ def render_trend_json(t: Trend) -> str:
             "points": t.points,
             "span_days": round(t.span_days, 2),
             "paid_miners": {"then": t.earning_then, "now": t.earning_now, "delta": t.delta_earning},
-            "top1_share": {"then": round(t.top1_then, 4), "now": round(t.top1_now, 4), "delta": round(t.delta_top1, 4)},
+            # null, not 0.0, where the paid set was too small to hold a share.
+            # A consumer that adds these up should fail loudly on a read that
+            # paid nobody rather than average a zero into it.
+            "top1_share": {
+                "then": None if t.top1_then_share is None else round(t.top1_then_share, 4),
+                "now": None if t.top1_now_share is None else round(t.top1_now_share, 4),
+                "delta": None if t.delta_top1_share is None else round(t.delta_top1_share, 4),
+                "comparable": t.shares_comparable,
+            },
             "gini_paid": {"then": round(t.gini_then, 4), "now": round(t.gini_now, 4), "delta": round(t.delta_gini, 4)},
             "turnover": {"retained": t.retained_uids, "new": t.new_uids},
             "reading": t.reading,
@@ -1263,12 +1444,14 @@ def render_table(trends: Sequence[Trend], *, color: bool = True) -> str:
         name = (t.name or "—")[:16]
         lines.append(
             f"  {t.netuid:>6}  {name:<16} {t.points:>4} {t.span_days:>6.1f} "
-            f"{t.earning_now:>7} {t.delta_earning:>+6} {t.top1_now:>6.1%} "
-            f"{t.delta_top1:>+7.1%}  {DIM}{t.reading}{RESET}"
+            f"{t.earning_now:>7} {t.delta_earning:>+6} "
+            f"{share(t.top1_now_share):>6} {share_delta(t.delta_top1_share):>7}"
+            f"  {DIM}{t.reading}{RESET}"
             if color
             else f"  {t.netuid:>6}  {name:<16} {t.points:>4} {t.span_days:>6.1f} "
-            f"{t.earning_now:>7} {t.delta_earning:>+6} {t.top1_now:>6.1%} "
-            f"{t.delta_top1:>+7.1%}  {t.reading}"
+            f"{t.earning_now:>7} {t.delta_earning:>+6} "
+            f"{share(t.top1_now_share):>6} {share_delta(t.delta_top1_share):>7}"
+            f"  {t.reading}"
         )
     lines.append("  " + "─" * 98)
     lines += [
@@ -1328,7 +1511,10 @@ CSV_COLUMN_DOCS: tuple[tuple[str, str], ...] = (
     (
         "top1_of_earning",
         "The largest paid miner's incentive / the sum over paid miners. A share "
-        "of the paid set, not of total emission.",
+        "of the paid set, not of total emission. With `earning_miners` 0 or 1 "
+        "the value is fixed by arithmetic — 0.0 and 1.0 respectively — so it is "
+        "not a reading of concentration; the report prints those as — and the "
+        "code that computes a range from this column drops them.",
     ),
     (
         "incentive_gini_all",
@@ -1482,7 +1668,15 @@ def render_report(
         "less concentrated": 6,
         "stable over this window": 7,
     }
-    rated.sort(key=lambda t: (reading_order.get(t.reading, 9), -abs(t.delta_top1)))
+    # Rows without a comparable share sort after the ones that have one, inside
+    # their reading group. -1 as the magnitude keeps the "no share" rows last
+    # instead of letting a None reach abs() and take the whole page down.
+    rated.sort(
+        key=lambda t: (
+            reading_order.get(t.reading, 9),
+            -abs(t.delta_top1_share) if t.delta_top1_share is not None else -1.0,
+        )
+    )
 
     lines: list[str] = []
     lines.append(f"# Subnet structure report — {as_of}")
@@ -1614,8 +1808,10 @@ def render_report(
             lines.append(
                 f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.block_span} "
                 f"| {t.earning_then} → "
-                f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
-                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.top1_range} "
+                f"{t.earning_now} | {t.delta_earning:+d} | "
+                f"{share(t.top1_then_share)} → "
+                f"{share(t.top1_now_share)} | {share_delta(t.delta_top1_share)} "
+                f"| {t.top1_range} "
                 f"| {t.paid_trail} | {t.reading} |"
             )
         lines.append("")
@@ -1694,6 +1890,16 @@ def render_report(
         "wider than the pair beside it. Where it is, the subnet's concentration "
         "moved in both directions during the window and the delta describes two "
         "endpoints rather than a trend."
+    )
+    lines.append("")
+    lines.append(
+        "A share is only read off a paid set of **two or more miners**. With "
+        "nobody paid the profile records 0.0 and with exactly one paid miner that "
+        "miner holds 1.0 — both are arithmetic, not observations about "
+        "concentration, so those reads print `—` and the window range says how "
+        "many reads it was taken from. That is why a row can show a paid count "
+        "that moved and no `Δ` for top-1: the count was measured at both ends and "
+        "the share was not."
     )
     lines.append("")
     lines.append(
