@@ -201,7 +201,9 @@ def _build_parser() -> argparse.ArgumentParser:
                       help="write a dated markdown report to --out (default: reports/<date>.md)")
     hist.add_argument("--html", action="store_true",
                       help="write a standalone HTML report to --out (default: reports/<date>.html)")
-    hist.add_argument("--out", help="where to write the report")
+    hist.add_argument("--csv", action="store_true",
+                      help="write every recorded observation as CSV (the evidence under the report)")
+    hist.add_argument("--out", help="where to write the report or the CSV")
     hist.add_argument("--format", "-f", choices=["table", "json"], default="table")
     hist.add_argument("--no-color", action="store_true")
 
@@ -1121,6 +1123,18 @@ def cmd_history(args: argparse.Namespace) -> int:
     # the report has to account for them or its coverage figure is wrong by
     # exactly the omission it claims not to make.
     thin = hist_mod.unranked(store=store)
+
+    if args.csv:
+        text = hist_mod.render_csv(store=store)
+        if args.out:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(text, encoding="utf-8")
+            rows = text.count("\n") - 1
+            print(f"wrote {out_path} ({rows} observations)", file=sys.stderr)
+        else:
+            print(text, end="")
+        return 0
 
     if not trends and not (args.report or args.html):
         held = [n for n in targets if hist_mod.load(n, store=store)]

@@ -372,3 +372,35 @@ def test_report_table_states_how_many_points_each_trend_rests_on(tmp_path):
     text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
     assert "| netuid | subnet | pts | days |" in text
     assert "| 64 | TestSubnet | 4 |" in text
+
+
+# ---------------------------------------------------------------------------
+# the series itself
+# ---------------------------------------------------------------------------
+
+
+def test_csv_exports_every_observation_with_a_readable_timestamp(tmp_path):
+    """The report is an interpretation; the CSV has to be the evidence. A row a
+    reader cannot date is not evidence."""
+    H.record(
+        [obs(64, ts=1795881881.0, name="Chutes"), obs(64, ts=1795971881.0, name="Chutes")],
+        store=tmp_path, min_interval=0,
+    )
+    H.record([obs(8, ts=1795881881.0, name="Vanta")], store=tmp_path, min_interval=0)
+    text = H.render_csv(store=tmp_path)
+    rows = [r for r in text.splitlines() if r]
+    assert rows[0].startswith("netuid,observed_at_utc,block,name")
+    assert len(rows) == 4  # header + 3 observations
+    assert "2026-11-28T16:04Z" in text
+    assert "1795881881" not in text  # epoch floats are not a citation
+
+
+def test_csv_survives_a_name_that_would_break_the_columns(tmp_path):
+    import csv
+
+    H.record([obs(64, ts=0.0, name='Odd, "quoted" name')], store=tmp_path, min_interval=0)
+    text = H.render_csv(store=tmp_path)
+    rows = list(csv.DictReader(text.splitlines()))
+    assert len(rows) == 1
+    assert rows[0]["name"] == 'Odd, "quoted" name'
+    assert set(rows[0]) == set(H.CSV_COLUMNS)

@@ -319,7 +319,17 @@ def render(
     add(
         '<p class="note">The recorded series is a set of JSONL files, one line per '
         "observation, and the numbers on this page are computed from them — not typed "
-        "in by hand.</p>"
+        "in by hand. The whole series exports as one CSV, one row per chain read:</p>"
+    )
+    add(
+        "<p><code>assay history --csv --out "
+        + _esc(f"series-{as_of}.csv")
+        + "</code></p>"
+    )
+    add(
+        '<p class="note">The readings in the table are derived; the CSV is the '
+        "measurements they are derived from, so a reader can redo the arithmetic "
+        "without trusting this page.</p>"
     )
 
     add("<footer>")

@@ -390,6 +390,9 @@ supply base.
 ```bash
 assay history --record --top 24     # append an observation
 assay history --netuid 64           # read the line back
+assay history --all --report        # dated markdown over every subnet
+assay history --all --html          # the same as one standalone page
+assay history --all --csv           # the rows those are computed from
 ```
 
 ```

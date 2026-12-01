@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.9.5 — 2026-12-01
+
+### The series exports as one CSV, so the report can be checked
+
+The page states its coverage, dates its window and names its subnets. It still
+could not be *checked*: the numbers on it are computed from a JSONL store in one
+person's `~/.cache` that nobody else has. A measurement nobody can recompute is
+an assertion.
+
+`assay history --csv` writes the whole store as one file — a row per chain read:
+
+```
+netuid,observed_at_utc,block,name,registered_miners,validators,earning_miners,
+earning_fraction,earning_gini,top1_of_earning,incentive_gini_all,earning_uids
+1,2026-11-29T09:43Z,9611776,Apex,245,11,2,0.008163,0.200778,0.700778,0.993476,53 67
+```
+
+Timestamps are UTC ISO-8601 rather than epoch floats: a column that needs a
+converter to read is a column only this program can check. `earning_uids` lists
+the paid UIDs, so `earning_miners` and `top1_of_earning` are both recomputable
+from the same row rather than taken on faith.
+
+- The 122 rows behind today's report are published beside it, and the site
+  serves them: `reports/series-2026-12-01.csv`, listed under "the raw series".
+- Both renderers state the command, so the file is reproducible rather than an
+  artefact of whoever ran it.
+
+
 ## 0.9.4 — 2026-12-01
 
 ### The coverage count was missing exactly the case it existed to disclose
