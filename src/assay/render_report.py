@@ -146,13 +146,6 @@ def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
-def _counts(trends: Sequence[Trend]) -> dict[str, int]:
-    out: dict[str, int] = {}
-    for t in trends:
-        out[t.reading] = out.get(t.reading, 0) + 1
-    return out
-
-
 def _row(t: Trend) -> str:
     label, tone = READINGS.get(t.reading, (t.reading, "flat"))
     moved = not (t.reading == "stable over this window" and t.delta_earning == 0)
@@ -211,7 +204,6 @@ def render(
 
     moved = [t for t in rated if _moved(t)]
     flat = [t for t in rated if not _moved(t)]
-    counts = _counts(rated)
 
     if rated:
         span_lo = min(t.span_days for t in rated)

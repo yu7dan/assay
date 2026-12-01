@@ -698,7 +698,7 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
     One heading used to cover three unlike cases, and the sentence under it said
     all of them moved by nothing measurable. That was false twice over on
     2026-12-01: 42 went 5 paid miners to 6 and 31 went 245 to 250, both inside
-    the reading concentration thresholds, so both counted as stable - and both
+    the reading concentration thresholds, so both counted as stable — and both
     had a changed count printed in the CSV. A heading is a claim about every
     row under it, so the cases that differ get their own sentence.
 
