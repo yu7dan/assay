@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.30 — 2026-12-02
+
+### The scan reads the whole network now: 130 of 130
+
+The retry after the pooled pass made one serial attempt per missing subnet and
+then gave up, so a subnet that failed late sat inside the endpoint's rate-limit
+window when the serial pass reached it and stayed unread. On the 12-02 pass that
+was eleven subnets — the report said `119 of 130` and called the eleven
+"rate-limited", which was honest but not the whole network.
+
+Three retry rounds now, each slower than the last (2s per read, then 6s, then
+15s, with the window allowed to drain between rounds). The 12-02 pass reads
+**130 of 130, zero unread**, 65 with a usable sample.
+
+The counter was wrong in a second way, caught by `test_a_read_that_fails_twice_is_counted`:
+`work()` counts every failure, so three rounds reported one unreachable subnet
+as three. The report says how many subnets were lost, not how many attempts were
+made, so the tally is rebuilt from the set still missing after the final round.
+
+Coverage changes what the numbers say, not just how many: median paid miners
+holds at 24, usable samples rose 61 → 65, and subnets where one miner takes over
+half the emission rose 12 → 13.
+
 ## 0.9.29 — 2026-12-02
 
 ### The new tests typed a date, and CI's clock disagreed

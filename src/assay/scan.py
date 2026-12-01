@@ -250,15 +250,45 @@ def scan(
     # pass had been losing a quarter of them to `ChainUnavailable` — which is the
     # same rate limiting arriving as a timeout rather than as a 429, and which the
     # first version skipped because it only retried one label.
+    #
+    # One serial pass still leaves the last few behind: the limit is counted over
+    # a window, so a subnet that failed late in the pooled run may still be inside
+    # that window when the serial pass reaches it. Each retry round waits longer
+    # than the last — 2s, then 6s, then 15s — which is what brings the count to
+    # zero rather than to "eleven unread" on a report that says it read the
+    # network.
+    RETRY_PAUSES = (2.0, 6.0, 15.0)
     if abandoned:
         for kind in list(failures):
             failures.pop(kind, None)
-        for netuid in sorted(abandoned):
-            time.sleep(1.2)
-            done += 0
-            profile = work(netuid)
-            if profile is not None:
-                profiles.append(profile)
+
+        remaining = sorted(abandoned)
+        for round_index, pause in enumerate(RETRY_PAUSES):
+            if not remaining:
+                break
+            if round_index:
+                # let the rate-limit window drain before trying again
+                time.sleep(pause * 2)
+            still: list[int] = []
+            for netuid in remaining:
+                time.sleep(pause)
+                profile = work(netuid)
+                if profile is not None:
+                    profiles.append(profile)
+                else:
+                    still.append(netuid)
+            remaining = still
+
+        # `work()` counts every failure, so three rounds would report a single
+        # unreachable subnet as three. What the report says must be how many
+        # subnets were lost, not how many attempts were made, so the counter is
+        # rebuilt from the set that is still missing after the last round.
+        abandoned = remaining
+        if abandoned:
+            for kind in list(failures):
+                failures.pop(kind, None)
+            for _ in abandoned:
+                failures["unread"] = failures.get("unread", 0) + 1
 
     profiles.sort(key=lambda p: p.sort_key)
     LAST_FAILURES.clear()

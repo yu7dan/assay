@@ -75,7 +75,7 @@ When an earlier read's direction was overturned, it says that too. That is what 
 
 </td>
 <td width="54%">
-  <a href="https://assay-bittensor.vercel.app/reports"><picture><source srcset="docs/assets/readme/assay-network.webp" type="image/webp"><img src="docs/assets/readme/assay-network.poster.jpg" alt="Coverage and payout concentration across the subnets reached by one scan: 119 of 130 read, median 24 paid miners, 12 subnets where one miner takes over half" width="100%" /></picture></a>
+  <a href="https://assay-bittensor.vercel.app/reports"><picture><source srcset="docs/assets/readme/assay-network.webp" type="image/webp"><img src="docs/assets/readme/assay-network.poster.jpg" alt="Coverage and payout concentration across the whole network: 130 of 130 subnets read, median 24 paid miners, 13 subnets where one miner takes over half" width="100%" /></picture></a>
 </td>
 </tr>
 </table>
@@ -119,7 +119,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.29<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.30<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -182,7 +182,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.29 · 527 tests · 152 chain reads · 31 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.30 · 527 tests · 152 chain reads · 31 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
