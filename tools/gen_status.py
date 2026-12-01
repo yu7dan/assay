@@ -10,6 +10,10 @@ running the three reference mechanisms.
     python tools/gen_status.py           # rewrite the generated blocks
     python tools/gen_status.py --check   # exit 1 if the page is out of date
 
+The README's test badge is regenerated from the same count. It said "216 passing"
+at v0.9.9, when pytest collected 403 — a hand-typed number on the page a judge or
+a PyPI visitor reads first, drifting exactly the way this script exists to stop.
+
 Only the text between the two marker pairs is touched, so prose can be edited
 freely without being clobbered.
 """
@@ -28,11 +32,17 @@ PAGE = ROOT / "docs" / "STATUS.md"
 STATS_OPEN, STATS_CLOSE = "<!-- gen:stats -->", "<!-- /gen:stats -->"
 TIERS_OPEN, TIERS_CLOSE = "<!-- gen:tiers -->", "<!-- /gen:tiers -->"
 TIER_MECHS = ("naive_flat", "quality_only", "hardened")
+README = ROOT / "README.md"
+#: The shields.io badge carrying the case count, e.g. `badge/tests-403%20passing`.
+BADGE = re.compile(r"(badge/tests-)(\d+)(%20passing)")
 
 
 def package_version() -> str:
     text = (ROOT / "src" / "assay" / "__init__.py").read_text()
     return re.search(r'__version__ = "([^"]+)"', text).group(1)
+
+
+_TEST_COUNT: int | None = None
 
 
 def test_count() -> int:
@@ -42,6 +52,9 @@ def test_count() -> int:
     definition and several cases (it said 269 where pytest said 279), so the
     page would have quoted a number nobody could reproduce.
     """
+    global _TEST_COUNT
+    if _TEST_COUNT is not None:
+        return _TEST_COUNT
     try:
         out = subprocess.run(
             [sys.executable, "-m", "pytest", "--collect-only", "-q", str(ROOT / "tests")],
@@ -50,11 +63,13 @@ def test_count() -> int:
         blob = out.stdout + out.stderr
         match = re.search(r"(\d+) tests? collected", blob)
         if match:
-            return int(match.group(1))
+            _TEST_COUNT = int(match.group(1))
+            return _TEST_COUNT
         # older pytest prints one "path: N" line per file and no grand total
         per_file = re.findall(r"^\S+\.py: (\d+)$", blob, re.MULTILINE)
         if per_file:
-            return sum(int(n) for n in per_file)
+            _TEST_COUNT = sum(int(n) for n in per_file)
+            return _TEST_COUNT
     except (OSError, subprocess.TimeoutExpired):
         pass
     total = 0
@@ -66,6 +81,7 @@ def test_count() -> int:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name.startswith("test_")
         )
+    _TEST_COUNT = total
     return total
 
 
@@ -146,16 +162,38 @@ def render() -> str:
     return text
 
 
+def render_readme() -> str:
+    """The README with its test badge carrying the collected count, not a memory."""
+    text = README.read_text()
+    if not BADGE.search(text):
+        raise SystemExit(f"test badge not found in {README}")
+    return BADGE.sub(lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1)
+
+
 def main(argv: list[str]) -> int:
     fresh = render()
+    readme = render_readme()
     if "--check" in argv:
-        if fresh != PAGE.read_text():
-            print("docs/STATUS.md is out of date: run python tools/gen_status.py")
+        stale = [
+            path.relative_to(ROOT)
+            for path, want in ((PAGE, fresh), (README, readme))
+            if path.read_text() != want
+        ]
+        if stale:
+            print(
+                "out of date: "
+                + ", ".join(str(p) for p in stale)
+                + " — run python tools/gen_status.py"
+            )
             return 1
-        print("docs/STATUS.md matches the tree")
+        print("docs/STATUS.md and the README badge match the tree")
         return 0
+
     PAGE.write_text(fresh)
     print(f"rewrote {PAGE.relative_to(ROOT)}")
+    if readme != README.read_text():
+        README.write_text(readme)
+        print(f"rewrote {README.relative_to(ROOT)} (test badge)")
     return 0
 
 

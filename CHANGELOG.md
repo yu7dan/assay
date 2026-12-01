@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.10 — 2026-12-01
+
+### The page explained a move it had not measured
+
+The paragraph under the table said that moving subnets are "usually small enough
+that a single operator joining or leaving accounts for it". It was written when
+the store held four points, and it stopped being true as soon as the store had a
+subnet that lost 27 paid miners — netuid 24, 978 → 951 in the 2026-12-01 report.
+No row denied it; the sentence simply asserted a cause for every move, and only
+some of the moves were that shape.
+
+An explanation the rows do not support is the same defect as a number the rows do
+not support, so the sentence is now a count: how many subnets held, how many
+moved, and the median / min / max size of the paid-set change among those that
+did, computed from the same `Trend` objects the table is built from. The reading
+still refuses to say what the change means — a paid set of three and a paid set
+of nine hundred are different denominators, and the page points at the counts
+rather than guessing.
+
+One test: a 1-UID and a 27-UID move on one page must print "from 1 to 27", and the
+old sentence must not appear.
+
 ## 0.9.9 — 2026-12-01
 
 ### The report says which subnets it records, and why those

@@ -9,12 +9,12 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-216%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-404%20passing-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**[assay-bittensor.vercel.app](https://assay-bittensor.vercel.app)** — docs, live scan output, and the full evidence trail
+**[assay-bittensor.vercel.app](https://assay-bittensor.vercel.app)** — docs, live scan output, the dated history reports, and the full evidence trail
 
 **[▶ Watch the 3-minute demo](docs/video/assay-demo.mp4)** — every line of terminal output is real stdout, rendered to film (no screen recording, no stock footage)
 
@@ -382,37 +382,50 @@ make real    # all three, side by side
 
 ## A snapshot answers "what". Only history answers "which way".
 
-`assay scan` tells you sixteen subnets have thin supply today. It cannot tell you
-whether netuid 64 paid **18 miners three weeks ago and 11 now** — and that change
-is the difference between a subnet having a bad week and a subnet losing its
-supply base.
+`assay scan` tells you what supply looks like today. It cannot tell you whether a
+subnet paid **more miners last week and fewer now** — and that change is the
+difference between a subnet having a bad week and a subnet losing its supply base.
 
 ```bash
-assay history --record --top 24     # append an observation
-assay history --netuid 64           # read the line back
-assay history --all --report        # dated markdown over every subnet
-assay history --all --html          # the same as one standalone page
-assay history --all --csv           # the rows those are computed from
+assay history --record --top 30            # append one observation per subnet
+assay history --netuid 2                   # read that subnet's line back
+assay history --all --report               # dated markdown over every subnet
+assay history --all --html                 # the same as one standalone page
+assay history --all --csv --out series.csv # the rows those are computed from
 ```
 
+Real output, from the store this project records twice a day:
+
 ```
-  assay history · netuid 64  Chutes
+  assay history · netuid 2  DaniLabs
   ────────────────────────────────────────────────────────────────────────────
-  4 observations over 21.0 days
+  4 observations over 1.5 days
 
-  paid miners               18 → 11    ↓  -7
-  top-1 share             8.7% → 24.1% ↑  +15.4%
-  gini* (paid set)       0.240 → 0.440 ↑  +0.200
+  paid miners                3 → 2     ↓  -1
+  top-1 share            33.6% → 50.3% ↑  +16.7%
+  gini* (paid set)       0.004 → 0.003 ↓  -0.001
 
-  paid set turnover      3 kept, 8 new
+  paid set turnover      2 kept, 0 new
   ────────────────────────────────────────────────────────────────────────────
   supply base narrowing on both measures
 ```
+
+**The dated reports are published:
+[assay-bittensor.vercel.app/reports](https://assay-bittensor.vercel.app/reports).**
+The 2026-12-01 page covers 122 chain reads across 31 subnets — 2.3 days at the
+widest — and the CSV sits beside it, so a reading can be checked against the rows
+it was computed from.
 
 Storage is one append-only JSONL file per subnet — no database, no service,
 `tail`-able and greppable. **A trend is only reported from three observations
 onward**; two points describe a straight line between two points, not a
 direction, and the report says so instead of drawing one.
+
+The window is 2.3 days, which is short, and the page says so in those words: the
+columns are readings over that window, not findings about the network. That is
+also why the recorder runs on a schedule rather than on demand — a read that was
+not taken at the time cannot be taken later, and each dated report is frozen at
+the day it names, so a reference to one stays true.
 
 > A widening supply base is not a recommendation to hold anything. A narrowing
 > one is not proof of a broken mechanism — the commodity may simply need fewer

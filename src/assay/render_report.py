@@ -317,13 +317,33 @@ def render(
             "of that paid set. A paid set shrinking while top-1 rises is the shape that "
             "precedes a subnet depending on one operator.</p>"
         )
-        add(
-            f'<p class="note">{narrow} subnet(s) narrowed and {wide} widened over this '
-            "window. Most subnets do not move in a day and a half, and those that do are "
-            "usually small enough that a single operator joining or leaving accounts for "
-            "it. The report becomes informative as the window lengthens; it is not "
-            "informative yet.</p>"
-        )
+        # The previous sentence here said the subnets that move are "usually small
+        # enough that a single operator joining or leaving accounts for it". The
+        # store says otherwise: of the 15 subnets that moved on 2026-12-01 the
+        # paid set shifted by up to 27 UIDs, which is not one operator. An
+        # explanation the rows do not support is the same defect as a number the
+        # rows do not support, so the spread is counted and stated instead.
+        shifts = sorted(abs(t.delta_earning) for t in moved)
+        if shifts:
+            mid = shifts[len(shifts) // 2] if len(shifts) % 2 else (
+                shifts[len(shifts) // 2 - 1] + shifts[len(shifts) // 2]
+            ) / 2
+            spread = (
+                f"by a median of {mid:g} UIDs, from {shifts[0]} to {shifts[-1]}"
+                if len(shifts) > 1
+                else f"by {shifts[0]} UID{'' if shifts[0] == 1 else 's'}"
+            )
+            add(
+                f'<p class="note">{narrow} subnet(s) narrowed and {wide} widened over '
+                f"this window. {len(flat)} of {len(rated)} subnets held their structure. "
+                f"Among the {len(moved)} that moved, the paid-set count moved {spread} — "
+                "a zero there means the count held while the concentration shifted. How "
+                "much that means depends on the size of the paid set — one miner joining "
+                "a set of three is a different event from one miner joining a set of nine "
+                "hundred — so the counts sit in the table beside the reading. Over a day "
+                "and a half this is not a finding about the network; it becomes one as the "
+                "window lengthens.</p>"
+            )
         add(
             "<p><b>This is not investment advice and says nothing about price.</b> A "
             "narrowing supply base is not proof of a defect — the commodity may simply "

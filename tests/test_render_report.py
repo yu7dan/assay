@@ -92,6 +92,21 @@ def test_it_does_not_claim_a_finding_from_a_short_window():
     assert "not a finding about the network" in html or "not informative yet" in html
 
 
+def test_the_spread_of_a_move_is_counted_not_explained_away():
+    """A paid set that shrinks by 27 is not one operator leaving.
+
+    The page used to say that moving subnets are usually small enough for a
+    single operator joining or leaving to account for it. On the 2026-12-01 store
+    that was false — one subnet lost 27 paid miners — so the claim is replaced by
+    the spread, counted from the same rows the table is built from.
+    """
+    big = make(24, "ms.computer", earning_then=978, earning_now=951,
+               top1_then=0.007, top1_now=0.021)
+    html = page([narrow(), big])
+    assert "from 1 to 27" in html
+    assert "single operator joining or leaving" not in html
+
+
 def test_the_page_is_self_contained():
     """No network loads: the file has to work offline, and in ten years."""
     html = page([make()])
