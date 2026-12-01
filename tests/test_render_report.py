@@ -1,0 +1,112 @@
+"""Tests for the standalone HTML report.
+
+The page is for a reader who has never heard of the project, so the things that
+matter are the ones a stranger would notice: does it say what it measured, do the
+numbers agree with each other, and does it say what it does not claim.
+
+Every fixture is built from real deltas rather than a forced label, because the
+label is derived — pinning it would test the test instead of the reporter.
+"""
+from __future__ import annotations
+
+from assay.history import Trend
+from assay import render_report
+
+
+def make(netuid=1, name="Test", *, earning_then=10, earning_now=10,
+         top1_then=0.20, top1_now=0.20, points=4, span=1.5) -> Trend:
+    return Trend(
+        netuid=netuid, name=name, points=points, span_days=span,
+        first_ts=0.0, last_ts=span * 86400,
+        earning_now=earning_now, earning_then=earning_then,
+        top1_now=top1_now, top1_then=top1_then,
+        gini_now=0.3, gini_then=0.3, retained_uids=8, new_uids=1,
+    )
+
+
+def narrow(netuid=2, name="DaniLabs") -> Trend:
+    """Paid set shrinks and top-1 rises past the threshold."""
+    return make(netuid, name, earning_then=3, earning_now=2,
+                top1_then=0.336, top1_now=0.503)
+
+
+def thin(netuid=9, name="Thin") -> Trend:
+    return make(netuid, name, points=2, span=0.5)
+
+
+def page(trends, as_of="2026-12-01") -> str:
+    return render_report.render(trends, as_of=as_of)
+
+
+def moving_section(html: str) -> str:
+    start = html.find("<h2>What changed")
+    end = html.find("<h2>How to read")
+    return html[start:end] if start >= 0 and end > start else ""
+
+
+# --------------------------------------------------------------------------
+
+
+def test_a_stable_subnet_is_not_in_the_moving_table():
+    """A table headed "What changed" once contained unchanged rows, because the
+    head count and the rows were computed by two different predicates."""
+    assert "<tr class=" not in moving_section(page([make()]))
+
+
+def test_a_moving_subnet_is_in_the_table():
+    body = moving_section(page([narrow()]))
+    assert "DaniLabs" in body
+    assert "narrowing, both measures" in body
+
+
+def test_the_head_count_matches_the_rows():
+    trends = [narrow(2, "A"), make(3, "B"), make(4, "C")]
+    html = page(trends)
+    assert "<b>1</b><span>moved measurably</span>" in html
+    assert moving_section(html).count("<tr class=") == 1
+
+
+def test_it_states_the_window_and_the_coverage():
+    html = page([make()])
+    assert "1.5 days" in html or "1.5–1.5" in html
+    assert "subnets with a readable direction" in html
+
+
+def test_it_counts_subnets_it_cannot_report_on():
+    html = page([make(), thin()])
+    assert "<b>1</b><span>still below three observations</span>" in html
+
+
+def test_a_thin_subnet_is_not_in_the_table():
+    assert "Thin" not in moving_section(page([thin()]))
+
+
+def test_it_says_it_is_not_advice():
+    html = page([narrow()])
+    assert "not investment advice" in html
+    assert "says nothing about price" in html
+
+
+def test_it_does_not_claim_a_finding_from_a_short_window():
+    html = page([narrow()])
+    assert "not a finding about the network" in html or "not informative yet" in html
+
+
+def test_the_page_is_self_contained():
+    """No network loads: the file has to work offline, and in ten years."""
+    html = page([make()])
+    assert "<link" not in html
+    assert 'src="http' not in html
+    assert "@import" not in html
+
+
+def test_it_escapes_a_hostile_subnet_name():
+    html = page([narrow(7, '<script>alert("x")</script>')])
+    assert "<script>alert" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_an_empty_report_still_produces_a_page():
+    html = page([])
+    assert "<!doctype html>" in html
+    assert "Nothing to report yet" in html

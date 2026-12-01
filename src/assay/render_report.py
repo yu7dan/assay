@@ -1,0 +1,309 @@
+"""Render a history report as a standalone page.
+
+The markdown report is for a repository: it renders on GitHub and can be read in
+a terminal. This is for a person who has never heard of the project — it has to
+explain what was measured, what the columns mean, and what the numbers do *not*
+say, without anyone standing next to it.
+
+Deliberately one file, no build step, no framework. A page that needs a toolchain
+to regenerate will stop being regenerated. This one is `assay history --html` and
+a path.
+
+Type is set in the system stack and the palette is the furnace mark's: charcoal,
+paper, one orange. Nothing here loads from a network, so the file works offline
+and in ten years.
+"""
+from __future__ import annotations
+
+import html
+from typing import Sequence
+
+from .history import Trend
+
+#: Reading → (label, tone). The tone drives the colour, and the label is what a
+#: reader sees. Kept short: a table cell is not a paragraph.
+READINGS: dict[str, tuple[str, str]] = {
+    "supply base narrowing on both measures": ("narrowing, both measures", "bad"),
+    "supply base narrowing": ("narrowing", "bad"),
+    "fewer paid miners": ("fewer paid miners", "warn"),
+    "more concentrated": ("more concentrated", "warn"),
+    "mixed — more miners, but more concentrated": ("more miners, more concentrated", "warn"),
+    "supply base widening": ("widening", "good"),
+    "less concentrated": ("less concentrated", "good"),
+    "stable over this window": ("unchanged", "flat"),
+}
+
+CSS = """
+:root {
+  --ink: #17172a;
+  --paper: #fdfcfa;
+  --rule: #e6e2da;
+  --muted: #6f6c66;
+  --accent: #e44a0a;
+  --bad: #b3261e;
+  --warn: #8a6100;
+  --good: #1c6b3c;
+  --flat: #6f6c66;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 56px 24px 96px; }
+header { border-bottom: 2px solid var(--ink); padding-bottom: 24px; margin-bottom: 40px; }
+.eyebrow {
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+}
+h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 16px; }
+h2 { font-size: 22px; letter-spacing: -.02em; margin: 56px 0 6px; }
+h2:first-of-type { margin-top: 40px; }
+.lede { font-size: 18px; color: #3d3b45; margin: 0; max-width: 60ch; }
+.note { color: var(--muted); font-size: 14px; margin: 10px 0 0; max-width: 68ch; }
+code {
+  font: .88em ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #f1eee8; padding: .08em .34em; border-radius: 3px;
+}
+.stats { display: flex; flex-wrap: wrap; gap: 40px; margin: 32px 0 8px; padding: 0; list-style: none; }
+.stats li { min-width: 132px; }
+.stats b { display: block; font-size: 34px; line-height: 1; letter-spacing: -.03em; }
+.stats span { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+th {
+  font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--ink); white-space: nowrap;
+}
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.moved td { background: #fdf6f2; }
+.tag {
+  display: inline-block; font: 10px/1.7 ui-monospace, monospace;
+  letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 2px;
+  white-space: nowrap;
+}
+.tag.bad { background: #fbe9e7; color: var(--bad); }
+.tag.warn { background: #fdf3dc; color: var(--warn); }
+.tag.good { background: #e8f4ec; color: var(--good); }
+.tag.flat { background: #f0eee9; color: var(--flat); }
+.scroll { overflow-x: auto; }
+footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+footer p { max-width: 68ch; }
+a { color: var(--accent); }
+@media (max-width: 560px) {
+  .wrap { padding: 32px 18px 64px; }
+  .stats { gap: 24px; }
+  .stats b { font-size: 26px; }
+  th, td { padding: 8px 6px; font-size: 13px; }
+}
+"""
+
+
+def _esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def _counts(trends: Sequence[Trend]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for t in trends:
+        out[t.reading] = out.get(t.reading, 0) + 1
+    return out
+
+
+def _row(t: Trend) -> str:
+    label, tone = READINGS.get(t.reading, (t.reading, "flat"))
+    moved = not (t.reading == "stable over this window" and t.delta_earning == 0)
+    delta_paid = f"{t.delta_earning:+d}" if t.delta_earning else "0"
+    delta_top1 = f"{t.delta_top1:+.1%}" if abs(t.delta_top1) >= 0.0005 else "0.0%"
+    return (
+        f'<tr class="{"moved" if moved else ""}">'
+        f'<td class="num">{t.netuid}</td>'
+        f"<td>{_esc(t.name or '—')}</td>"
+        f'<td class="num">{t.span_days:.1f}</td>'
+        f'<td class="num">{t.earning_then} → {t.earning_now}</td>'
+        f'<td class="num">{delta_paid}</td>'
+        f'<td class="num">{t.top1_then:.1%} → {t.top1_now:.1%}</td>'
+        f'<td class="num">{delta_top1}</td>'
+        f'<td><span class="tag {tone}">{_esc(label)}</span></td>'
+        "</tr>"
+    )
+
+
+def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None) -> str:
+    """The whole page, as one string."""
+    rated = [t for t in trends if t.enough_points]
+    pending = [t for t in trends if not t.enough_points]
+
+    order = {
+        "supply base narrowing on both measures": 0,
+        "supply base narrowing": 1,
+        "fewer paid miners": 2,
+        "more concentrated": 3,
+        "mixed — more miners, but more concentrated": 4,
+        "supply base widening": 5,
+        "less concentrated": 6,
+        "stable over this window": 8,
+    }
+    rated.sort(key=lambda t: (order.get(t.reading, 7), -abs(t.delta_top1)))
+
+    def _moved(t: Trend) -> bool:
+        # One criterion, and it is the reading's own: a subnet belongs in
+        # "What changed" exactly when the label says something happened. Writing
+        # a second predicate here produced a table headed "What changed" that
+        # contained unchanged rows.
+        return t.reading != "stable over this window"
+
+    moved = [t for t in rated if _moved(t)]
+    flat = [t for t in rated if not _moved(t)]
+    counts = _counts(rated)
+
+    if rated:
+        span_lo = min(t.span_days for t in rated)
+        span_hi = max(t.span_days for t in rated)
+        window = f"{span_lo:.1f}–{span_hi:.1f} days" if abs(span_hi - span_lo) > 0.05 else f"{span_hi:.1f} days"
+    else:
+        window = "—"
+
+    narrow = sum(
+        v for k, v in counts.items()
+        if k.startswith("supply base narrowing") or k == "more concentrated"
+    )
+    wide = sum(
+        v for k, v in counts.items()
+        if k.startswith("supply base widening") or k == "less concentrated"
+    )
+
+    parts: list[str] = []
+    add = parts.append
+
+    add("<!doctype html>")
+    add('<html lang="en"><head><meta charset="utf-8">')
+    add('<meta name="viewport" content="width=device-width,initial-scale=1">')
+    add(f"<title>Subnet structure report — {_esc(as_of)}</title>")
+    add(
+        '<meta name="description" content="What changed in the paid miner set of '
+        f'the {len(rated)} largest Bittensor subnets over {_esc(window)}.">'
+    )
+    add(f"<style>{CSS}</style></head><body><div class=\"wrap\">")
+
+    add("<header>")
+    add('<p class="eyebrow">assay · subnet structure</p>')
+    add(f"<h1>Subnet structure report — {_esc(as_of)}</h1>")
+    add(
+        '<p class="lede">A subnet pays miners according to rules its owner wrote in code. '
+        "Those rules decide not only who gets paid but how many operators there are to pay. "
+        "This records that shape, twice a day, and reports what changed since the first "
+        "observation.</p>"
+    )
+    add(
+        '<p class="note">Every figure below is a measurement taken from the chain. '
+        "Nothing here is modelled, estimated or forecast.</p>"
+    )
+    add("</header>")
+
+    add("<h2>Coverage</h2>")
+    add('<ul class="stats">')
+    add(f"<li><b>{len(rated)}</b><span>subnets with a readable direction</span></li>")
+    add(f"<li><b>{_esc(window)}</b><span>observation window</span></li>")
+    add(f"<li><b>{len(moved)}</b><span>moved measurably</span></li>")
+    add(f"<li><b>{len(flat)}</b><span>unchanged</span></li>")
+    add(f"<li><b>{len(pending)}</b><span>still below three observations</span></li>")
+    add("</ul>")
+    add(
+        '<p class="note">A direction needs three observations spaced across days. '
+        f"Subnets below that threshold are counted here and excluded from the table — "
+        "never dropped, because a report that shows only its good cases misstates its "
+        "own coverage.</p>"
+    )
+
+    if not rated:
+        add("<h2>Nothing to report yet</h2>")
+        add(
+            '<p class="note">No subnet has three observations. The recorder runs twice a '
+            "day; this page fills in on its own.</p>"
+        )
+    else:
+        add("<h2>What changed</h2>")
+        add(
+            f'<p class="note">{len(moved)} of {len(rated)} subnets moved measurably over '
+            f"{_esc(window)}. Sorted by how much the reading asks for attention, not by "
+            "size.</p>"
+        )
+        if moved:
+            add('<div class="scroll"><table>')
+            add(
+                "<thead><tr><th>netuid</th><th>subnet</th><th>days</th>"
+                "<th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th>"
+                "<th>reading</th></tr></thead><tbody>"
+            )
+            for t in moved:
+                add(_row(t))
+            add("</tbody></table></div>")
+        else:
+            add(
+                '<p class="note">Nothing moved. Every subnet with enough history held its '
+                "structure unchanged across this window. That is an honest reading of a "
+                "short window, not a finding about the network.</p>"
+            )
+
+        if flat:
+            add("<h2>Unchanged</h2>")
+            add(
+                f'<p class="note">{len(flat)} subnet(s) held their structure: '
+                + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in flat[:14]))
+                + ("" if len(flat) <= 14 else f", and {len(flat) - 14} more")
+                + ".</p>"
+            )
+
+        add("<h2>How to read this</h2>")
+        add(
+            "<p><b>paid miners</b> is the number of UIDs that earned anything in the "
+            "epoch observed. <b>top-1 share</b> is the largest single supplier's fraction "
+            "of that paid set. A paid set shrinking while top-1 rises is the shape that "
+            "precedes a subnet depending on one operator.</p>"
+        )
+        add(
+            f'<p class="note">{narrow} subnet(s) narrowed and {wide} widened over this '
+            "window. Most subnets do not move in a day and a half, and those that do are "
+            "usually small enough that a single operator joining or leaving accounts for "
+            "it. The report becomes informative as the window lengthens; it is not "
+            "informative yet.</p>"
+        )
+        add(
+            "<p><b>This is not investment advice and says nothing about price.</b> A "
+            "narrowing supply base is not proof of a defect — the commodity may simply "
+            "need fewer operators now. A widening one is not a reason to hold anything. "
+            "Both are observations about structure, and a structure can be healthy or "
+            "unhealthy for reasons this does not measure.</p>"
+        )
+
+    add("<h2>Reproducing it</h2>")
+    add(
+        "<p>The tool is <code>assay-bittensor</code> on PyPI, MIT licensed. Each "
+        "observation is a chain read:</p>"
+    )
+    add(
+        "<p><code>assay history --record --top 30</code> &nbsp;·&nbsp; "
+        "<code>assay history --all --report</code> &nbsp;·&nbsp; "
+        "<code>assay history --all --html</code></p>"
+    )
+    add(
+        '<p class="note">The recorded series is a set of JSONL files, one line per '
+        "observation, and the numbers on this page are computed from them — not typed "
+        "in by hand.</p>"
+    )
+
+    add("<footer>")
+    add(
+        "<p>Generated by <code>assay history</code>"
+        + (f" on {_esc(generated)}" if generated else "")
+        + ". Observation times are the recorder's, not a market's.</p>"
+    )
+    add("</footer>")
+    add("</div></body></html>")
+    return "\n".join(parts)

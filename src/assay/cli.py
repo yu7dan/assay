@@ -199,6 +199,8 @@ def _build_parser() -> argparse.ArgumentParser:
     hist.add_argument("--store", help="override the history directory")
     hist.add_argument("--report", action="store_true",
                       help="write a dated markdown report to --out (default: reports/<date>.md)")
+    hist.add_argument("--html", action="store_true",
+                      help="write a standalone HTML report to --out (default: reports/<date>.html)")
     hist.add_argument("--out", help="where to write the report")
     hist.add_argument("--format", "-f", choices=["table", "json"], default="table")
     hist.add_argument("--no-color", action="store_true")
@@ -1112,13 +1114,24 @@ def cmd_history(args: argparse.Namespace) -> int:
         )
         return 0
 
-    if args.report:
+    if args.report or args.html:
         import datetime as _dt
 
         today = _dt.date.today().isoformat()
-        out = Path(args.out) if args.out else Path("reports") / f"{today}.md"
+        as_page = bool(args.html)
+        suffix = "html" if as_page else "md"
+
+        out = Path(args.out) if args.out else Path("reports") / f"{today}.{suffix}"
         out.parent.mkdir(parents=True, exist_ok=True)
-        text = hist_mod.render_report([t for t in trends], as_of=today, color=False)
+
+        if as_page:
+            from . import render_report as page_mod
+
+            generated = _dt.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
+            text = page_mod.render(trends, as_of=today, generated=generated)
+        else:
+            text = hist_mod.render_report(list(trends), as_of=today, color=False)
+
         out.write_text(text + "\n", encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)
         return 0

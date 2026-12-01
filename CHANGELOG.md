@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.9.2 — 2026-12-01
+
+### The first report with something in it
+
+The recorder has been running unattended since 0.8.2. Thirty subnets now carry
+four or five observations across 1.5–2.3 days, which is the first window wide
+enough to read:
+
+```
+30 subnets with a readable direction
+11 moved measurably
+19 unchanged
+ 0 below the threshold
+```
+
+The one that asks for attention is netuid 2 (DaniLabs): the paid set went 3 → 2
+while top-1 share went 33.6% → 50.3%. Both measures narrowing at once is the
+shape this tool exists to find. It is also three miners becoming two, which is
+not a finding — the report says so in its own words rather than dressing up a
+small number.
+
+### `--html`: a page that explains itself
+
+`assay history --html` writes a standalone file. No build step, no framework, no
+network loads — it opens offline and still opens in ten years. The markdown
+report is for a repository; this is for someone who has never heard of the
+project and has nobody standing next to them to explain the columns.
+
+### A table that contradicted its own heading
+
+The first render put four `unchanged` rows inside a table headed "What changed".
+The head count and the row list were computed by two different predicates, and
+one of them re-derived the thing `Trend.reading` already decides. There is now
+one criterion — the label — and a test asserts the row count equals the count in
+the coverage strip.
+
+Tests 337 → 348.
+
 ## 0.9.1 — 2026-12-01
 
 ### The question that needs no data model

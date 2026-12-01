@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subnet structure report — 2026-12-01</title>
+<meta name="description" content="What changed in the paid miner set of the 30 largest Bittensor subnets over 1.5–2.3 days.">
+<style>
+:root {
+  --ink: #17172a;
+  --paper: #fdfcfa;
+  --rule: #e6e2da;
+  --muted: #6f6c66;
+  --accent: #e44a0a;
+  --bad: #b3261e;
+  --warn: #8a6100;
+  --good: #1c6b3c;
+  --flat: #6f6c66;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-feature-settings: "tnum" 1;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 56px 24px 96px; }
+header { border-bottom: 2px solid var(--ink); padding-bottom: 24px; margin-bottom: 40px; }
+.eyebrow {
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+}
+h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 16px; }
+h2 { font-size: 22px; letter-spacing: -.02em; margin: 56px 0 6px; }
+h2:first-of-type { margin-top: 40px; }
+.lede { font-size: 18px; color: #3d3b45; margin: 0; max-width: 60ch; }
+.note { color: var(--muted); font-size: 14px; margin: 10px 0 0; max-width: 68ch; }
+code {
+  font: .88em ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #f1eee8; padding: .08em .34em; border-radius: 3px;
+}
+.stats { display: flex; flex-wrap: wrap; gap: 40px; margin: 32px 0 8px; padding: 0; list-style: none; }
+.stats li { min-width: 132px; }
+.stats b { display: block; font-size: 34px; line-height: 1; letter-spacing: -.03em; }
+.stats span { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); }
+th {
+  font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--ink); white-space: nowrap;
+}
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.moved td { background: #fdf6f2; }
+.tag {
+  display: inline-block; font: 10px/1.7 ui-monospace, monospace;
+  letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 2px;
+  white-space: nowrap;
+}
+.tag.bad { background: #fbe9e7; color: var(--bad); }
+.tag.warn { background: #fdf3dc; color: var(--warn); }
+.tag.good { background: #e8f4ec; color: var(--good); }
+.tag.flat { background: #f0eee9; color: var(--flat); }
+.scroll { overflow-x: auto; }
+footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; }
+footer p { max-width: 68ch; }
+a { color: var(--accent); }
+@media (max-width: 560px) {
+  .wrap { padding: 32px 18px 64px; }
+  .stats { gap: 24px; }
+  .stats b { font-size: 26px; }
+  th, td { padding: 8px 6px; font-size: 13px; }
+}
+</style></head><body><div class="wrap">
+<header>
+<p class="eyebrow">assay · subnet structure</p>
+<h1>Subnet structure report — 2026-12-01</h1>
+<p class="lede">A subnet pays miners according to rules its owner wrote in code. Those rules decide not only who gets paid but how many operators there are to pay. This records that shape, twice a day, and reports what changed since the first observation.</p>
+<p class="note">Every figure below is a measurement taken from the chain. Nothing here is modelled, estimated or forecast.</p>
+</header>
+<h2>Coverage</h2>
+<ul class="stats">
+<li><b>30</b><span>subnets with a readable direction</span></li>
+<li><b>1.5–2.3 days</b><span>observation window</span></li>
+<li><b>11</b><span>moved measurably</span></li>
+<li><b>19</b><span>unchanged</span></li>
+<li><b>0</b><span>still below three observations</span></li>
+</ul>
+<p class="note">A direction needs three observations spaced across days. Subnets below that threshold are counted here and excluded from the table — never dropped, because a report that shows only its good cases misstates its own coverage.</p>
+<h2>What changed</h2>
+<p class="note">11 of 30 subnets moved measurably over 1.5–2.3 days. Sorted by how much the reading asks for attention, not by size.</p>
+<div class="scroll"><table>
+<thead><tr><th>netuid</th><th>subnet</th><th>days</th><th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th><th>reading</th></tr></thead><tbody>
+<tr class="moved"><td class="num">2</td><td>DaniLabs</td><td class="num">1.5</td><td class="num">3 → 2</td><td class="num">-1</td><td class="num">33.6% → 50.3%</td><td class="num">+16.7%</td><td><span class="tag bad">narrowing, both measures</span></td></tr>
+<tr class="moved"><td class="num">28</td><td>SayGM</td><td class="num">1.5</td><td class="num">120 → 113</td><td class="num">-7</td><td class="num">22.7% → 20.8%</td><td class="num">-1.9%</td><td><span class="tag warn">fewer paid miners</span></td></tr>
+<tr class="moved"><td class="num">6</td><td>Numinous</td><td class="num">1.5</td><td class="num">162 → 152</td><td class="num">-10</td><td class="num">7.2% → 8.9%</td><td class="num">+1.8%</td><td><span class="tag warn">fewer paid miners</span></td></tr>
+<tr class="moved"><td class="num">24</td><td>ms.computer</td><td class="num">1.5</td><td class="num">978 → 951</td><td class="num">-27</td><td class="num">0.7% → 2.1%</td><td class="num">+1.4%</td><td><span class="tag warn">fewer paid miners</span></td></tr>
+<tr class="moved"><td class="num">15</td><td>ORO</td><td class="num">1.5</td><td class="num">78 → 75</td><td class="num">-3</td><td class="num">94.2% → 95.1%</td><td class="num">+0.9%</td><td><span class="tag warn">fewer paid miners</span></td></tr>
+<tr class="moved"><td class="num">13</td><td>Data Universe</td><td class="num">1.5</td><td class="num">241 → 238</td><td class="num">-3</td><td class="num">0.5% → 0.5%</td><td class="num">0.0%</td><td><span class="tag warn">fewer paid miners</span></td></tr>
+<tr class="moved"><td class="num">11</td><td>TrajectoryRL</td><td class="num">1.5</td><td class="num">0 → 2</td><td class="num">+2</td><td class="num">0.0% → 66.7%</td><td class="num">+66.7%</td><td><span class="tag warn">more miners, more concentrated</span></td></tr>
+<tr class="moved"><td class="num">14</td><td>Cacheon</td><td class="num">1.5</td><td class="num">0 → 3</td><td class="num">+3</td><td class="num">0.0% → 59.7%</td><td class="num">+59.7%</td><td><span class="tag warn">more miners, more concentrated</span></td></tr>
+<tr class="moved"><td class="num">1</td><td>Apex</td><td class="num">1.5</td><td class="num">2 → 3</td><td class="num">+1</td><td class="num">70.1% → 41.1%</td><td class="num">-29.0%</td><td><span class="tag good">widening</span></td></tr>
+<tr class="moved"><td class="num">19</td><td>blockmachine</td><td class="num">1.5</td><td class="num">34 → 35</td><td class="num">+1</td><td class="num">19.8% → 16.6%</td><td class="num">-3.2%</td><td><span class="tag good">widening</span></td></tr>
+<tr class="moved"><td class="num">18</td><td>Zeus</td><td class="num">1.5</td><td class="num">33 → 33</td><td class="num">0</td><td class="num">41.6% → 36.4%</td><td class="num">-5.2%</td><td><span class="tag good">less concentrated</span></td></tr>
+</tbody></table></div>
+<h2>Unchanged</h2>
+<p class="note">19 subnet(s) held their structure: 116 (Carbon), 8 (Vanta), 22 (Desearch), 25 (UR), 31 (rec4ll), 5 (Hone), 3 (Teutonic), 4 (Targon), 9 (iota), 10 (Pareton), 17 (404—GEN), 20 (Witness), 21 (AdTAO), 23 (Trishool), and 5 more.</p>
+<h2>How to read this</h2>
+<p><b>paid miners</b> is the number of UIDs that earned anything in the epoch observed. <b>top-1 share</b> is the largest single supplier's fraction of that paid set. A paid set shrinking while top-1 rises is the shape that precedes a subnet depending on one operator.</p>
+<p class="note">1 subnet(s) narrowed and 3 widened over this window. Most subnets do not move in a day and a half, and those that do are usually small enough that a single operator joining or leaving accounts for it. The report becomes informative as the window lengthens; it is not informative yet.</p>
+<p><b>This is not investment advice and says nothing about price.</b> A narrowing supply base is not proof of a defect — the commodity may simply need fewer operators now. A widening one is not a reason to hold anything. Both are observations about structure, and a structure can be healthy or unhealthy for reasons this does not measure.</p>
+<h2>Reproducing it</h2>
+<p>The tool is <code>assay-bittensor</code> on PyPI, MIT licensed. Each observation is a chain read:</p>
+<p><code>assay history --record --top 30</code> &nbsp;·&nbsp; <code>assay history --all --report</code> &nbsp;·&nbsp; <code>assay history --all --html</code></p>
+<p class="note">The recorded series is a set of JSONL files, one line per observation, and the numbers on this page are computed from them — not typed in by hand.</p>
+<footer>
+<p>Generated by <code>assay history</code> on 2026-12-01 09:25. Observation times are the recorder's, not a market's.</p>
+</footer>
+</div></body></html>
