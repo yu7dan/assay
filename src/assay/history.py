@@ -272,6 +272,61 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
 
 
 # ---------------------------------------------------------------------------
+# what the store holds, including the subnets the report cannot rate
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Unranked:
+    """A subnet with recorded observations, but not enough to draw a direction.
+
+    This exists because the first version of the report counted only the subnets
+    that made it into ``trend()`` and announced "0 subnets still below three
+    observations" while the store held a subnet with one. The count was off by
+    exactly the case it was meant to disclose. A coverage figure that omits its
+    own omissions is worse than no coverage figure: it reads as a complete
+    sample.
+    """
+
+    netuid: int
+    name: str
+    points: int
+    first_ts: float
+    last_ts: float
+
+
+def unranked(*, store: Path | None = None) -> list[Unranked]:
+    """Subnets recorded in the store that ``trend()`` refuses to rate (fewer than 2 points)."""
+    store = store or DEFAULT_STORE
+    out: list[Unranked] = []
+    for netuid in available_netuids(store=store):
+        series = load(netuid, store=store)
+        if len(series) >= 2:
+            continue
+        if not series:
+            continue
+        one = series[0]
+        out.append(
+            Unranked(
+                netuid=netuid,
+                name=one.name,
+                points=len(series),
+                first_ts=one.ts,
+                last_ts=series[-1].ts,
+            )
+        )
+    out.sort(key=lambda u: (u.points, u.netuid))
+    return out
+
+
+def _iso_utc(ts: float) -> str:
+    """A timestamp a stranger can check against the chain, not "1.5 days"."""
+    import datetime as _dt
+
+    return _dt.datetime.fromtimestamp(ts, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+# ---------------------------------------------------------------------------
 # rendering
 # ---------------------------------------------------------------------------
 
@@ -400,7 +455,13 @@ def render_table(trends: Sequence[Trend], *, color: bool = True) -> str:
 # ---------------------------------------------------------------------------
 
 
-def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) -> str:
+def render_report(
+    trends: Sequence[Trend],
+    *,
+    as_of: str,
+    color: bool = True,
+    thin: Sequence[Unranked] = (),
+) -> str:
     """A dated markdown report: what moved since the first observation.
 
     This is the artefact the project has never had — a file with a date on it
@@ -450,12 +511,19 @@ def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) ->
     lines.append("")
 
     if not rated:
+        below = len(pending) + len(thin)
         lines.append("## Coverage")
         lines.append("")
         lines.append(f"- **0** subnets with enough history to report a direction")
+        _noun = "subnet" if below == 1 else "subnets"
         lines.append(
-            f"- **{len(pending)}** subnets still below three observations"
+            f"- **{below}** {_noun} still below three observations"
         )
+        if thin:
+            lines.append(
+                "- recorded so far: "
+                + ", ".join(f"{u.netuid} ({u.name or '—' or '—'}, {u.points} point)" for u in thin)
+            )
         lines.append("")
         lines.append(
             "A trend needs three points spaced across days. Until any subnet has "
@@ -465,14 +533,33 @@ def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) ->
         lines.append("")
         return "\n".join(lines)
 
+    below = len(pending) + len(thin)
+    total_nets = len(rated) + below
+    total_reads = (
+        sum(t.points for t in rated)
+        + sum(t.points for t in pending)
+        + sum(u.points for u in thin)
+    )
+    first_ts = min([t.first_ts for t in rated] + [u.first_ts for u in thin])
+    last_ts = max([t.last_ts for t in rated] + [u.last_ts for u in thin])
+
     lines.append("## Coverage")
     lines.append("")
+    lines.append(f"- **{total_nets}** subnets recorded")
     lines.append(f"- **{len(rated)}** subnets with enough history to report a direction")
-    lines.append(f"- **{len(pending)}** subnets still below three observations")
+    thin_names = [f"{u.netuid} ({u.name or '—'}, {u.points} point)" for u in thin]
+    two_point = [t.netuid for t in pending]
+    detail = ""
+    if thin_names or two_point:
+        bits = thin_names + [f"{n} (2 points)" for n in two_point]
+        detail = ": " + ", ".join(bits)
+    _noun = "subnet" if below == 1 else "subnets"
+    lines.append(f"- **{below}** {_noun} still below three observations{detail}")
     lines.append(
-        f"- report window: {min(t.span_days for t in rated):.1f}–"
-        f"{max(t.span_days for t in rated):.1f} days"
+        f"- observation window: {_iso_utc(first_ts)} → {_iso_utc(last_ts)}"
+        f" ({max(t.span_days for t in rated):.1f} days at the widest)"
     )
+    lines.append(f"- **{total_reads}** chain reads, one per line of the JSONL store")
     lines.append("")
 
     moved = [
@@ -483,12 +570,12 @@ def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) ->
     if moved:
         lines.append("## Moving")
         lines.append("")
-        lines.append("| netuid | subnet | days | paid miners | Δ | top-1 | Δ | reading |")
-        lines.append("|---|---|---|---|---|---|---|---|")
+        lines.append("| netuid | subnet | pts | days | paid miners | Δ | top-1 | Δ | reading |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
         for t in moved:
             name = (t.name or "—").replace("|", "/")
             lines.append(
-                f"| {t.netuid} | {name} | {t.span_days:.1f} | {t.earning_then} → "
+                f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.earning_then} → "
                 f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
                 f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.reading} |"
             )
@@ -510,8 +597,8 @@ def render_report(trends: Sequence[Trend], *, as_of: str, color: bool = True) ->
         lines.append("")
         lines.append(
             f"{len(stable)} subnet(s) moved by nothing measurable over this window: "
-            + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in stable[:12])
-            + ("." if len(stable) <= 12 else f", and {len(stable) - 12} more.")
+            + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in stable)
+            + "."
         )
         lines.append("")
 

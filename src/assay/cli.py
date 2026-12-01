@@ -1117,8 +1117,12 @@ def cmd_history(args: argparse.Namespace) -> int:
         return 0 if args.record else 2
 
     trends = [t for t in (hist_mod.trend(n, store=store) for n in targets) if t is not None]
+    # Subnets the trend layer refuses to rate. They are still in the store, so
+    # the report has to account for them or its coverage figure is wrong by
+    # exactly the omission it claims not to make.
+    thin = hist_mod.unranked(store=store)
 
-    if not trends:
+    if not trends and not (args.report or args.html):
         held = [n for n in targets if hist_mod.load(n, store=store)]
         print(
             f"  {len(held)} subnet(s) have only one observation — a trend needs at least two.\n"
@@ -1141,9 +1145,9 @@ def cmd_history(args: argparse.Namespace) -> int:
             from . import render_report as page_mod
 
             generated = _dt.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-            text = page_mod.render(trends, as_of=today, generated=generated)
+            text = page_mod.render(trends, as_of=today, generated=generated, thin=thin)
         else:
-            text = hist_mod.render_report(list(trends), as_of=today, color=False)
+            text = hist_mod.render_report(list(trends), as_of=today, color=False, thin=thin)
 
         out.write_text(text + "\n", encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)

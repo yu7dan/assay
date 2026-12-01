@@ -314,3 +314,61 @@ def test_report_is_valid_markdown_with_a_date(tmp_path):
     )
     text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-11-30", color=False)
     assert text.startswith("# Subnet structure report — 2026-11-30")
+
+
+def test_unranked_lists_the_subnets_trend_refuses(tmp_path):
+    """A single observation is not a trend, but it is still in the store, and the
+    report's coverage figure is only honest if it accounts for it."""
+    H.record([obs(8, ts=0.0, name="Vanta")], store=tmp_path, min_interval=0)
+    H.record(
+        [obs(64, ts=0.0, name="Chutes"), obs(64, ts=86400.0, name="Chutes"),
+         obs(64, ts=86400.0 * 2, name="Chutes")],
+        store=tmp_path, min_interval=0,
+    )
+    thin = H.unranked(store=tmp_path)
+    assert [u.netuid for u in thin] == [8]
+    assert thin[0].name == "Vanta"
+    assert thin[0].points == 1
+
+
+def test_report_counts_a_single_observation_subnet(tmp_path):
+    """The bug this test exists for: the generated page announced "0 subnets
+    still below three observations" while the store held one with a single read.
+    The count was off by exactly the case it was there to disclose."""
+    H.record(
+        [obs(64, ts=0.0), obs(64, ts=86400.0), obs(64, ts=86400.0 * 2)],
+        store=tmp_path, min_interval=0,
+    )
+    H.record([obs(8, ts=0.0, name="Vanta")], store=tmp_path, min_interval=0)
+    trends = [t for t in (H.trend(n, store=tmp_path) for n in (8, 64)) if t is not None]
+    text = H.render_report(
+        trends, as_of="2026-12-01", color=False, thin=H.unranked(store=tmp_path)
+    )
+    assert "**2** subnets recorded" in text
+    assert "**1** subnets with enough history" in text
+    assert "**1** subnet still below three observations: 8 (Vanta, 1 point)" in text
+    assert "**0** subnets still below" not in text
+
+
+def test_report_states_the_window_in_absolute_time(tmp_path):
+    """\"1.5–2.3 days\" is not a citation. Two ISO timestamps are."""
+    H.record(
+        [obs(64, ts=1795881881.0), obs(64, ts=1795971881.0), obs(64, ts=1796076978.0)],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
+    assert "observation window: 2026-11-28T16:04Z → 2026-11-30T22:16Z" in text
+    assert "**3** chain reads" in text
+
+
+def test_report_table_states_how_many_points_each_trend_rests_on(tmp_path):
+    H.record(
+        [obs(ts=0.0, earning=20, top1=0.10, uids=tuple(range(1, 21))),
+         obs(ts=86400.0, earning=12, top1=0.30, uids=tuple(range(1, 13))),
+         obs(ts=86400.0 * 2, earning=12, top1=0.30, uids=tuple(range(1, 13))),
+         obs(ts=86400.0 * 3, earning=6, top1=0.60, uids=tuple(range(1, 7)))],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
+    assert "| netuid | subnet | pts | days |" in text
+    assert "| 64 | TestSubnet | 4 |" in text

@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.9.4 — 2026-12-01
+
+### The coverage count was missing exactly the case it existed to disclose
+
+The report carried a line reading `0 subnets still below three observations`
+while the store held subnet 64 (Chutes) with a single read. It was not a typo:
+the renderer built its coverage numbers from `trend()`, and `trend()` returns
+`None` when a subnet has fewer than two points — so the one subnet that could not
+be rated was the one subnet the count could not see.
+
+A coverage figure that omits its own omissions is worse than no coverage figure,
+because it reads as a complete sample. The page's own text promised "never
+dropped". Now:
+
+```
+before:  30 subnets, 0 below three observations
+after:   31 subnets recorded · 30 with a direction
+         1 below three observations: 64 (Chutes, 1 point)
+         observation window: 2026-11-28T16:04Z → 2026-11-30T22:16Z
+         122 chain reads, one per line of the JSONL store
+```
+
+- `assay.history.unranked()` returns the subnets `trend()` refuses to rate, with
+  their names, point counts and timestamps.
+- Both report renderers take them, count them, and name them.
+- `assay history --report` with nothing rateable still writes a page instead of
+  printing to stderr and exiting: an empty report that states its coverage is a
+  result.
+
+### The report is now dated in absolute time
+
+"1.5–2.3 days" is not something a reader can check. The coverage block now
+carries the first and last observation as UTC timestamps, and the table carries
+a `pts` column, so every row says how many reads its delta rests on. A delta
+between two reads and a delta between five are not the same claim.
+
+### The unchanged list names every subnet
+
+It used to end in "and 3 more". If you came to the page to check your own
+netuid, a hidden group is the worst place for it to be.
+
+
 ## 0.9.3 — 2026-12-01
 
 ### The scan was reporting its own failures as the shape of the network

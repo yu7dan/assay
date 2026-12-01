@@ -110,3 +110,27 @@ def test_an_empty_report_still_produces_a_page():
     html = page([])
     assert "<!doctype html>" in html
     assert "Nothing to report yet" in html
+
+
+def test_a_subnet_with_one_observation_is_counted_not_dropped():
+    """The store held a subnet with a single read and the page said "0 still
+    below three observations". A page that omits its own omissions reads as a
+    complete sample, which is the worst thing a coverage figure can do."""
+    from assay.history import Unranked
+
+    once = Unranked(netuid=64, name="Chutes", points=1, first_ts=0.0, last_ts=0.0)
+    html = render_report.render([narrow()], as_of="2026-12-01", thin=[once])
+    assert "<b>1</b><span>still below three observations</span>" in html
+    assert "64 (Chutes, 1 point)" in html
+
+
+def test_the_page_names_the_window_in_absolute_time():
+    """A reader who wants to cite this needs a timestamp, not "1.5 days"."""
+    html = render_report.render([narrow()], as_of="2026-12-01")
+    assert "First observation 1970-01-01T00:00Z" in html
+    assert "chain reads" in html
+
+
+def test_the_table_says_how_many_points_it_rests_on():
+    html = render_report.render([narrow()], as_of="2026-12-01")
+    assert "<th>points</th>" in html

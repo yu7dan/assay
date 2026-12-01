@@ -18,7 +18,7 @@ from __future__ import annotations
 import html
 from typing import Sequence
 
-from .history import Trend
+from .history import Trend, Unranked, _iso_utc
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
 #: reader sees. Kept short: a table cell is not a paragraph.
@@ -124,6 +124,7 @@ def _row(t: Trend) -> str:
         f'<tr class="{"moved" if moved else ""}">'
         f'<td class="num">{t.netuid}</td>'
         f"<td>{_esc(t.name or '—')}</td>"
+        f'<td class="num">{t.points}</td>'
         f'<td class="num">{t.span_days:.1f}</td>'
         f'<td class="num">{t.earning_then} → {t.earning_now}</td>'
         f'<td class="num">{delta_paid}</td>'
@@ -134,7 +135,13 @@ def _row(t: Trend) -> str:
     )
 
 
-def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None) -> str:
+def render(
+    trends: Sequence[Trend],
+    *,
+    as_of: str,
+    generated: str | None = None,
+    thin: Sequence[Unranked] = (),
+) -> str:
     """The whole page, as one string."""
     rated = [t for t in trends if t.enough_points]
     pending = [t for t in trends if not t.enough_points]
@@ -212,7 +219,7 @@ def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None)
     add(f"<li><b>{_esc(window)}</b><span>observation window</span></li>")
     add(f"<li><b>{len(moved)}</b><span>moved measurably</span></li>")
     add(f"<li><b>{len(flat)}</b><span>unchanged</span></li>")
-    add(f"<li><b>{len(pending)}</b><span>still below three observations</span></li>")
+    add(f"<li><b>{len(pending) + len(thin)}</b><span>still below three observations</span></li>")
     add("</ul>")
     add(
         '<p class="note">A direction needs three observations spaced across days. '
@@ -220,6 +227,24 @@ def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None)
         "never dropped, because a report that shows only its good cases misstates its "
         "own coverage.</p>"
     )
+    if rated or thin:
+        first = min([t.first_ts for t in rated] + [u.first_ts for u in thin])
+        last = max([t.last_ts for t in rated] + [u.last_ts for u in thin])
+        reads = (
+            sum(t.points for t in trends) + sum(u.points for u in thin)
+        )
+        add(
+            f'<p class="note">First observation {_esc(_iso_utc(first))}, last '
+            f"{_esc(_iso_utc(last))} — <b>{reads}</b> chain reads in "
+            f"<b>{len(rated) + len(pending) + len(thin)}</b> subnets. Those two "
+            "timestamps are the window any comparison on this page refers to.</p>"
+        )
+    if thin:
+        add(
+            f'<p class="note">Recorded but not yet rateable: '
+            + _esc(", ".join(f"{u.netuid} ({u.name or '—'}, {u.points} point)" for u in thin))
+            + ".</p>"
+        )
 
     if not rated:
         add("<h2>Nothing to report yet</h2>")
@@ -237,7 +262,7 @@ def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None)
         if moved:
             add('<div class="scroll"><table>')
             add(
-                "<thead><tr><th>netuid</th><th>subnet</th><th>days</th>"
+                "<thead><tr><th>netuid</th><th>subnet</th><th>points</th><th>days</th>"
                 "<th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th>"
                 "<th>reading</th></tr></thead><tbody>"
             )
@@ -255,8 +280,7 @@ def render(trends: Sequence[Trend], *, as_of: str, generated: str | None = None)
             add("<h2>Unchanged</h2>")
             add(
                 f'<p class="note">{len(flat)} subnet(s) held their structure: '
-                + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in flat[:14]))
-                + ("" if len(flat) <= 14 else f", and {len(flat) - 14} more")
+                + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in flat))
                 + ".</p>"
             )
 
