@@ -506,6 +506,14 @@ host and HTTP/1.1 finishes in 3 (`git -c http.version=HTTP/1.1 push`).
 `git clone` times out entirely — fetch single files from
 `raw.githubusercontent.com` instead, which is instant.**
 
+**Refined 2026-12-02: most of those hangs are a credential prompt, not the
+network.** A push with `-c http.version=HTTP/1.1 -c http.proxy=…7897` hung past
+180 s while `curl` reached `api.github.com` on both routes in under a second.
+The one thing that changed was `GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/true` —
+same proxy, same HTTP version — and it completed in 2 s. A background run has no
+tty, so git waits forever on a prompt nobody can answer and the hang reads as a
+dead network. Use the env vars first: it either pushes or prints the real error.
+
 ### 5 — SN22 reproduced, and it mostly holds
 `examples/real/sn22_paid_volume.py` models `desearch-ai/subnet-22`: weight is
 `perc * share_i / sum(shares)` over *verified rows* per pool, behind a binary
