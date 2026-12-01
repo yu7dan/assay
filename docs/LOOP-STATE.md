@@ -262,7 +262,7 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.30 |
+| Version | v0.9.31 |
 | Tests | 527 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |

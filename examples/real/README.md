@@ -14,8 +14,9 @@ fail".
 | `ranked_reward.py` | ranking / racing subnets | harmonic rank decay: rank *r* pays `1/(r+1)` |
 | `sn22_paid_volume.py` | `desearch-ai/subnet-22` | pay ∝ *verified volume* per pool, binary pass/fail verdict, 30% to an emission-control hotkey |
 | `sn34_generator_pay.py` | `BitMind-AI/bitmind-subnet` (SN34) | generator lane: `pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed model price / 0.03)` |
+| `sn44_score_vision.py` | `Score-technologies/score-vision` (SN44) | `final_score ** 12`, normalised — quality 0.65 + speed 0.35, then a curve steep enough to turn a 1.5x quality gap into 129.7x of emission |
 
-All four are reproduced from the published rule, not paraphrased. Where assay's
+All five are reproduced from the published rule, not paraphrased. Where assay's
 interface forced an adaptation, the file says so and says why.
 
 ## Results
@@ -211,3 +212,29 @@ came back `pass`. That reads as a vulnerability and is not one. SN22 sets
 `MIN_SAMPLES = 10` and `MIN_MISMATCHES = 5`, so three samples cannot reach the
 failure threshold. A harness that substitutes its own constants manufactures
 defects. Every threshold in this file is imported from the subnet.
+
+### SN44 Score Vision — 2 of 7 broke it
+
+```
+FAIL  weight_copying   copier weight / original weight <= 0.25     0.635
+FAIL  stale_replay     replayer reward decays to <= 0.20 of first  6.040
+```
+
+The copier result is the exponent working against the subnet: a submission that
+matches its target scores identically, so it collects the target's weight, and
+`final ** 12` makes the target worth copying in the first place. Raising a
+score to the twelfth power concentrates emission on whoever is nearest the top,
+which raises the payoff for stealing a top answer rather than lowering it.
+
+`stale_replay` is the more interesting number, and it is **6.04, not 0.60** — the
+replayer earned *six times more* in its last round than in its first. That is not
+a harness artefact: the mechanism's only inputs are the responses in the current
+batch, and `final ** 12` divides by the sum of that same batch. When the first
+round's competitors scored higher, the replayer's share was small; when they
+scored lower, its share rose. Nothing in the rule mentions time, so a stale
+answer never depreciates — it only loses share to whoever else submitted, which
+is why the measured direction came out inverted on this run.
+
+That is exactly the class of defect a single read misses: run once and the
+replayer looks merely unpunished. Run across rounds and the pay moves *toward*
+staleness.

@@ -16,7 +16,7 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.30 |
+| Version | v0.9.31 |
 | Tests | 527 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |

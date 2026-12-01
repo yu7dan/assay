@@ -381,6 +381,7 @@ def test_own_reference_mechanisms_are_found():
         "ranked_reward.py",
         "sn22_paid_volume.py",
         "sn34_generator_pay.py",
+        "sn44_score_vision.py",
         "subnet_template.py",
     }
     assert not found.ambiguous

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.31 — 2026-12-02
+
+### A fifth real adapter: SN44, where the exponent is the mechanism
+
+`examples/real/sn44_score_vision.py` reproduces `Score-technologies/score-vision`
+as it stands: quality 0.65 + speed 0.35, raised to `3 * ALPHA` = **12**, then
+normalised. Two of the seven break it.
+
+`weight_copying 0.635` — the copier collects 63.5% of its target's weight. The
+exponent is what makes it worth doing: `0.90 ** 12` is 0.2824 of the sum while
+`0.60 ** 12` is 0.0022, so a 1.5x quality gap becomes 129.7x of emission, and
+stealing a top answer is worth more than the honest spread.
+
+`stale_replay 6.04` — the replayer earned *six times more* in its last round than
+its first. That is not an artefact. The rule's only inputs are the current
+batch's responses, and it divides by that batch's own sum, so a stale answer
+never depreciates; it only loses or gains share as the other miners' scores move.
+Run once it looks merely unpunished, run across rounds the pay moves toward
+staleness.
+
+Everything in the docstring is the subnet's published rule, with the two
+adaptations assay's interface forced named where they are made. The thresholds
+come from `validator/config.py`, not from the harness.
+
 ## 0.9.30 — 2026-12-02
 
 ### The scan reads the whole network now: 130 of 130

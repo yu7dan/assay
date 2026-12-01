@@ -119,7 +119,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.30<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.31<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -182,7 +182,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.30 · 527 tests · 152 chain reads · 31 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.31 · 527 tests · 152 chain reads · 31 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
