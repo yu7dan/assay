@@ -7,13 +7,20 @@ and are kept only so the output of an earlier version can still be inspected.
 **Start here: [structure-2026-12-01.md](structure-2026-12-01.md)** — the current
 report, and the one the site publishes.
 
+## Citing a number from one of these
+
+The date in a filename names a **day**, not a frozen file — the report is
+regenerated as that day's reads arrive. What fixes a number is the block it was
+read at (stated under Coverage, and per row in the CSV) plus the version in the
+footer. Quote both.
+
 ## 2026-12-01
 
 | file | what it is |
 |---|---|
-| `structure-2026-12-01.md` / `.html` | **current.** 31 subnets recorded, 30 with a direction, 1 below three observations (netuid 64, Chutes, one point). |
-| `series-2026-12-01.csv` | the observations the report is computed from — one row per chain read. |
-| `series-2026-12-01.columns.md` | what each column of that CSV means. |
+| `structure-2026-12-01.md` / `.html` | **current.** 31 subnets recorded, 30 with a direction, 1 below three observations (netuid 64, Chutes, one point). Window: 2026-11-28T16:04Z → 2026-11-30T22:16Z, blocks 9,604,793 → 9,622,742. |
+| `series-2026-12-01.csv` | the observations the report is computed from — one row per chain read, 122 rows. The `network` column is empty on all of them: the store did not record it before 0.9.13, and it was not backfilled. |
+| `series-2026-12-01.columns.md` | what each column of that CSV means — 13 columns. |
 | `network-2026-12-01.html` | a different measurement: one read of the whole network, not the time series. |
 | `2026-12-01.md` / `.html` | **superseded** — written by 0.9.2 and wrong on one point: it says *0 subnets still below three observations* while the store held netuid 64 with one. The coverage count was fixed in 0.9.4. Both are kept unedited; read them as a record of what that version printed, not as coverage of this date. |
 

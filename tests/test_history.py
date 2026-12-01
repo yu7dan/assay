@@ -25,11 +25,14 @@ def obs(
     gini: float = 0.30,
     uids: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
     name: str = "TestSubnet",
+    block: int | None = 100,
+    network: str = "",
 ) -> H.Observation:
     return H.Observation(
         netuid=netuid,
         ts=ts,
-        block=100,
+        block=block,
+        network=network,
         name=name,
         registered_miners=200,
         validators=10,
@@ -359,6 +362,118 @@ def test_report_states_the_window_in_absolute_time(tmp_path):
     text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
     assert "observation window: 2026-11-28T16:04Z → 2026-11-30T22:16Z" in text
     assert "**3** chain reads" in text
+
+
+def test_report_states_the_window_in_blocks_not_only_in_clock_time(tmp_path):
+    """A timestamp is when this machine thought the read happened. A block is
+    the chain state that was read, and a reader with a node can return to it —
+    which is the difference between a citation and a claim."""
+    H.record(
+        [obs(ts=1795881881.0, block=9_604_793),
+         obs(ts=1795971881.0, block=9_611_776),
+         obs(ts=1796076978.0, block=9_622_742)],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
+    assert "block window: 9,604,793 → 9,622,742" in text
+    # Both ends of the single series reported one, and the report says so
+    # rather than leaving a reader to assume every read had one.
+    assert "at both ends of every series" in text
+
+
+def test_report_says_when_the_node_returned_no_block(tmp_path):
+    """A window narrowed by missing heights must look narrowed, not complete."""
+    H.record(
+        [obs(64, ts=0.0, block=9_000_000),
+         obs(64, ts=12 * HOUR, block=None),
+         obs(64, ts=24 * HOUR, block=None)],
+        store=tmp_path, min_interval=0,
+    )
+    text = H.render_report([H.trend(64, store=tmp_path)], as_of="2026-12-01", color=False)
+    assert "block window: 9,000,000 → 9,000,000" in text
+    assert "1 of 2 series ends" in text
+
+
+def test_the_window_in_blocks_covers_an_unranked_subnet(tmp_path):
+    """netuid 64 with one point is still the first read in the store. Counting
+    only rateable subnets would move the window's start forward and misdate it."""
+    H.record([obs(64, ts=0.0, block=9_604_793)], store=tmp_path, min_interval=0)
+    H.record(
+        [obs(1, ts=48 * HOUR, block=9_622_000),
+         obs(1, ts=60 * HOUR, block=9_622_742),
+         obs(1, ts=72 * HOUR, block=9_623_000)],
+        store=tmp_path, min_interval=0,
+    )
+    trends = [H.trend(1, store=tmp_path)]
+    thin = H.unranked(store=tmp_path)
+    lo, hi, with_block, ends = H.window_blocks(trends, thin)
+    assert (lo, hi) == (9_604_793, 9_623_000)
+    assert with_block == ends == 4
+    text = H.render_report(trends, as_of="2026-12-01", color=False, thin=thin)
+    assert "9,604,793 → 9,623,000" in text
+
+
+def test_chain_summary_admits_what_the_store_does_not_record(tmp_path):
+    """Every row in the live store predates the field. The report must not paper
+    over that with the recorder's default — the file cannot prove it."""
+    H.record([obs(64, ts=0.0), obs(64, ts=12 * HOUR)], store=tmp_path, min_interval=0)
+    note = H.chain_summary(store=tmp_path)
+    assert "not recorded for any of the 2 reads" in note
+    assert "finney" in note  # named as the recorder's default, with the caveat
+    assert "cannot prove" in note
+
+
+def test_chain_summary_names_one_chain_when_the_store_recorded_it(tmp_path):
+    H.record(
+        [obs(64, ts=0.0, network="finney"), obs(64, ts=12 * HOUR, network="finney")],
+        store=tmp_path, min_interval=0,
+    )
+    assert H.chain_summary(store=tmp_path) == "`finney` on all 2 reads"
+
+
+def test_chain_summary_counts_the_rows_that_predate_the_field(tmp_path):
+    H.record(
+        [obs(64, ts=0.0), obs(64, ts=12 * HOUR, network="finney")],
+        store=tmp_path, min_interval=0,
+    )
+    note = H.chain_summary(store=tmp_path)
+    assert "`finney` on 1 of 2 reads" in note
+    assert "predate the field" in note
+
+
+def test_chain_summary_calls_a_mixed_store_what_it_is(tmp_path):
+    """Two chains in one series: the block heights are not comparable, and a
+    report that quietly averaged them would be describing a network that does
+    not exist."""
+    H.record(
+        [obs(64, ts=0.0, network="finney"), obs(64, ts=12 * HOUR, network="test")],
+        store=tmp_path, min_interval=0,
+    )
+    note = H.chain_summary(store=tmp_path)
+    assert "not one series" in note
+
+
+def test_network_survives_a_round_trip_through_the_store(tmp_path):
+    H.record([obs(64, ts=0.0, network="test")], store=tmp_path, min_interval=0)
+    assert H.load(64, store=tmp_path)[0].network == "test"
+    # And an old line without the key loads as "not recorded", not as mainnet.
+    (tmp_path / "netuid-099.jsonl").write_text(
+        json.dumps({"netuid": 99, "ts": 1.0, "block": 5, "name": "X",
+                    "registered_miners": 1, "validators": 1, "earning_miners": 0,
+                    "earning_fraction": 0.0, "earning_gini": 0.0,
+                    "top1_of_earning": 0.0, "incentive_gini_all": 0.0}) + "\n"
+    )
+    assert H.load(99, store=tmp_path)[0].network == ""
+
+
+def test_the_csv_export_carries_the_chain(tmp_path):
+    H.record([obs(64, ts=0.0, network="finney")], store=tmp_path, min_interval=0)
+    import csv
+
+    rows = list(csv.DictReader(H.render_csv(store=tmp_path).splitlines()))
+    assert rows[0]["network"] == "finney"
+    assert "network" in H.CSV_COLUMNS
+    assert "network" in [name for name, _ in H.CSV_COLUMN_DOCS]
 
 
 def test_report_table_states_how_many_points_each_trend_rests_on(tmp_path):

@@ -1231,6 +1231,11 @@ def cmd_history(args: argparse.Namespace) -> int:
         # steadily, which no single run can say.
         panel_info = hist_mod.panel(store=store)
 
+        # Which chain these rows came from, as far as the store records it. A
+        # block height without the chain in front of it does not identify a
+        # state, so the citation needs both or neither.
+        chain_note = hist_mod.chain_summary(store=store)
+
         if as_page:
             from . import render_report as page_mod
 
@@ -1241,6 +1246,7 @@ def cmd_history(args: argparse.Namespace) -> int:
                 generated=generated,
                 thin=thin,
                 panel_info=panel_info,
+                chain=chain_note,
             )
         else:
             text = hist_mod.render_report(
@@ -1249,6 +1255,7 @@ def cmd_history(args: argparse.Namespace) -> int:
                 color=False,
                 thin=thin,
                 panel_info=panel_info,
+                chain=chain_note,
             )
 
         out.write_text(text + "\n", encoding="utf-8")

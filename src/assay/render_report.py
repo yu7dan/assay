@@ -26,6 +26,7 @@ from .history import (
     Unranked,
     _iso_utc,
     panel_paragraphs,
+    window_blocks,
 )
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
@@ -168,6 +169,7 @@ def render(
     generated: str | None = None,
     thin: Sequence[Unranked] = (),
     panel_info: Panel | None = None,
+    chain: str | None = None,
 ) -> str:
     """The whole page, as one string."""
     rated = [t for t in trends if t.enough_points]
@@ -260,11 +262,30 @@ def render(
         reads = (
             sum(t.points for t in trends) + sum(u.points for u in thin)
         )
+        block_lo, block_hi, with_block, ends = window_blocks(rated + pending, thin)
+        if block_lo is not None and block_hi is not None:
+            _ends = (
+                "at both ends of every series"
+                if with_block == ends
+                else f"at {with_block} of {ends} series ends — the node returned no block for the rest"
+            )
+            blocks = (
+                f" The same window in blocks: <b>{block_lo:,} → {block_hi:,}</b>, "
+                f"{_esc(_ends)}. A timestamp is when this machine's clock said the "
+                "read happened; a block is the state that was read, and anyone with "
+                "a node can return to it."
+            )
+        else:
+            blocks = " No read in the store reported a block height, so the window is fixed by time alone."
         add(
             f'<p class="note">First observation {_esc(_iso_utc(first))}, last '
             f"{_esc(_iso_utc(last))} — <b>{reads}</b> chain reads in "
             f"<b>{len(rated) + len(pending) + len(thin)}</b> subnets. Those two "
-            "timestamps are the window any comparison on this page refers to.</p>"
+            f"timestamps are the window any comparison on this page refers to.{blocks}</p>"
+        )
+    if chain is not None:
+        add(
+            f'<p class="note">Chain: {_code_spans(chain)}.</p>'
         )
     if panel_info is not None and panel_info.n_passes:
         add(

@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.9.13 — 2026-12-01
+
+### The window was dated by a clock, and the chain has a better one
+
+The report stated its observation window as two timestamps and stopped there.
+A timestamp says when this machine thought the read happened; it is not
+checkable by anyone else. Every observation also carries the block height it was
+read at, which *is* checkable — a reader with a node returns to that block and
+sees the same metagraph. The CSV has had the `block` column since 0.9.6 and no
+page ever used it.
+
+Coverage now states both: `block window: 9,604,793 → 9,622,742`. The first and
+last height come from the ends of each series, and the page says how many ends
+reported one — when a read came back without a block, the window in blocks is
+narrower than the window in time and that has to look narrower. The unranked
+subnets count toward the window too: netuid 64's single read is the first read
+in the store, and a window computed only from rateable subnets would start
+later than the store does.
+
+### The rows did not record which chain they came from
+
+`Observation` had no network. Every row in the live store predates the field, so
+a citation could say "block 9,604,793" and leave a reader to guess between
+finney and test — the same height exists on both and names different states.
+Reads now record `snapshot.network`, the CSV gains a `network` column with its
+legend entry, and the report prints what the store can actually prove:
+
+> chain: not recorded for any of the 122 reads — the store kept no network until
+> 0.9.13. The recorder runs `assay history --record --top 30` without
+> `--network`, so those passes read the CLI default (`finney`); the file cannot
+> prove it
+
+The 122 existing rows were not backfilled. They are the record, and the record
+does not contain it. What the page can name it names; what it cannot, it says it
+cannot. A store that mixes networks now says so in as many words, because two
+chains in one series are not one series.
+
+### The report says what a citation can name
+
+The page states the three things that identify it — date, version, block range —
+and what each one is worth: the date names a day and is rewritten as that day's
+reads arrive, so a citation of a number should name the block or the CSV.
+
+429 tests.
+
 ## 0.9.12 — 2026-12-01
 
 ### The delta described two reads, and the heading described two different subnets

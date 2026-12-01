@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -64,6 +65,18 @@ class Observation:
     #: uids that earned, sorted — lets the report compute turnover
     earning_uids: tuple[int, ...] = ()
 
+    #: Which chain the read came from — ``finney``, ``test``, or whatever the
+    #: caller passed to ``--network``.
+    #:
+    #: Empty means "not recorded", not "unknown, therefore mainnet". Rows
+    #: written before 0.9.13 have no such key, and a block number on its own
+    #: names a state on *some* chain: 9,604,793 exists on finney and on test
+    #: independently. A citation that says "block 9,604,793" without the chain
+    #: in front of it asks the reader to trust which one we meant. So the field
+    #: is admitted as missing rather than backfilled — the store is the record,
+    #: and it did not record it.
+    network: str = ""
+
     @classmethod
     def from_snapshot(cls, snapshot: MetagraphSnapshot) -> "Observation":
         profile: SubnetProfile = profile_from_snapshot(snapshot)
@@ -72,6 +85,7 @@ class Observation:
             netuid=snapshot.netuid,
             ts=time.time(),
             block=snapshot.block,
+            network=getattr(snapshot, "network", "") or "",
             name=snapshot.name,
             registered_miners=profile.registered_miners,
             validators=profile.validators,
@@ -98,6 +112,7 @@ class Observation:
             top1_of_earning=float(d["top1_of_earning"]),
             incentive_gini_all=float(d.get("incentive_gini_all", 0.0)),
             earning_uids=tuple(int(u) for u in d.get("earning_uids", [])),
+            network=str(d.get("network", "") or ""),
         )
 
 
@@ -441,6 +456,14 @@ class Trend:
     earning_min: int
     earning_max: int
 
+    #: The block heights at the two ends, when the node reported them. A
+    #: timestamp says when this machine's clock thought the read happened; a
+    #: block number says which state of the chain was read, and anyone with a
+    #: node can return to it. The report states its window in both, because only
+    #: one of the two is checkable by a stranger.
+    block_then: int | None = None
+    block_now: int | None = None
+
     @property
     def enough_points(self) -> bool:
         return self.points >= MIN_POINTS_FOR_TREND
@@ -541,6 +564,8 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
         top1_max=max(top1s),
         earning_min=min(paids),
         earning_max=max(paids),
+        block_then=first.block,
+        block_now=last.block,
     )
 
 
@@ -566,6 +591,10 @@ class Unranked:
     points: int
     first_ts: float
     last_ts: float
+    #: The block this subnet was read at. An unranked subnet still occupies a
+    #: block in the window the report states, so leaving it out would narrow the
+    #: window to the rateable subnets and misdate the first read in the store.
+    block: int | None = None
 
 
 def unranked(*, store: Path | None = None) -> list[Unranked]:
@@ -586,6 +615,7 @@ def unranked(*, store: Path | None = None) -> list[Unranked]:
                 points=len(series),
                 first_ts=one.ts,
                 last_ts=series[-1].ts,
+                block=one.block,
             )
         )
     out.sort(key=lambda u: (u.points, u.netuid))
@@ -597,6 +627,75 @@ def _iso_utc(ts: float) -> str:
     import datetime as _dt
 
     return _dt.datetime.fromtimestamp(ts, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+def window_blocks(
+    trends: Sequence[Trend], thin: Sequence[Unranked] = ()
+) -> tuple[int | None, int | None, int, int]:
+    """The first and last block height the window covers.
+
+    Returns ``(first, last, endpoints_with_block, endpoints_total)``. The last
+    pair is reported rather than hidden: when the node did not return a block,
+    the window in blocks is narrower than the window in time, and a page that
+    printed only the two numbers would be claiming coverage it does not have.
+
+    Only the ends of each series are available here (two heights per subnet),
+    which is what the window needs. The CSV carries the height of every read.
+    """
+    blocks: list[int] = []
+    total = 0
+    for t in trends:
+        total += 2
+        blocks.extend(b for b in (t.block_then, t.block_now) if b is not None)
+    for u in thin:
+        total += 2
+        if u.block is not None:
+            blocks.extend((u.block, u.block))
+    if not blocks:
+        return None, None, 0, total
+    return min(blocks), max(blocks), len(blocks), total
+
+
+def chain_summary(*, store: Path | None = None) -> str:
+    """Which chain the reads came from, as far as the store can prove.
+
+    Rows written before 0.9.13 carry no network. Saying "finney" for those would
+    be right about the recorder and wrong about the record: a citation should
+    name what the file says, and this string says the file does not say.
+
+    The recorder's command is quoted for the reader who wants to know what the
+    unrecorded passes actually read — but it is named as the recorder's default,
+    not asserted as fact about the rows.
+    """
+    store = store or DEFAULT_STORE
+    counts: Counter[str] = Counter()
+    total = 0
+    for netuid in available_netuids(store=store):
+        for obs in load(netuid, store=store):
+            total += 1
+            if obs.network:
+                counts[obs.network] += 1
+    if total == 0:
+        return "no reads in the store"
+    if not counts:
+        return (
+            f"not recorded for any of the {total} reads — the store kept no "
+            "network until 0.9.13. The recorder runs `assay history --record "
+            "--top 30` without `--network`, so those passes read the CLI default "
+            "(`finney`); the file cannot prove it"
+        )
+    missing = total - sum(counts.values())
+    if len(counts) == 1:
+        (net, n), = counts.items()
+        if missing == 0:
+            return f"`{net}` on all {n} reads"
+        return f"`{net}` on {n} of {total} reads; the other {missing} predate the field"
+    listed = ", ".join(f"`{net}` on {n}" for net, n in counts.most_common())
+    more = f", {missing} predate the field" if missing else ""
+    return (
+        f"{listed}{more} — **these rows are not one series**; a block height on "
+        "one chain is a different state from the same height on another"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -741,6 +840,7 @@ CSV_COLUMNS = (
     "top1_of_earning",
     "incentive_gini_all",
     "earning_uids",
+    "network",
 )
 
 #: What each column means, in the order the export writes them.
@@ -781,6 +881,12 @@ CSV_COLUMN_DOCS: tuple[tuple[str, str], ...] = (
     (
         "earning_uids",
         "Space-separated UIDs of the miners that earned, ascending.",
+    ),
+    (
+        "network",
+        "Chain the read came from — `finney`, `test`, or whatever `--network` "
+        "was given. Empty on rows written before 0.9.13, which did not record "
+        "it; empty means not recorded, not \"mainnet\".",
     ),
 )
 
@@ -851,6 +957,7 @@ def render_csv(
                 f"{o.top1_of_earning:.6f}",
                 f"{o.incentive_gini_all:.6f}",
                 " ".join(str(u) for u in o.earning_uids),
+                o.network,
             ]
             out.append(",".join(_csv_cell(c) for c in row))
     return "\n".join(out) + "\n"
@@ -874,6 +981,7 @@ def render_report(
     color: bool = True,
     thin: Sequence[Unranked] = (),
     panel_info: Panel | None = None,
+    chain: str | None = None,
 ) -> str:
     """A dated markdown report: what moved since the first observation.
 
@@ -972,6 +1080,18 @@ def render_report(
         f"- observation window: {_iso_utc(first_ts)} → {_iso_utc(last_ts)}"
         f" ({max(t.span_days for t in rated):.1f} days at the widest)"
     )
+    block_lo, block_hi, with_block, ends = window_blocks(rated + list(pending), thin)
+    if block_lo is not None and block_hi is not None:
+        _ends = (
+            "at both ends of every series"
+            if with_block == ends
+            else f"at {with_block} of {ends} series ends — the node returned no block for the rest"
+        )
+        lines.append(f"- block window: {block_lo:,} → {block_hi:,}, {_ends}")
+    else:
+        lines.append("- block window: no read in the store reported a block height")
+    if chain is not None:
+        lines.append(f"- chain: {chain}")
     lines.append(f"- **{total_reads}** chain reads, one per line of the JSONL store")
     if panel_info is not None and panel_info.n_passes:
         ad_hoc = panel_info.n_passes - panel_info.n_full_passes
@@ -1084,6 +1204,15 @@ def render_report(
     lines.append(
         "The columns are the measurements themselves, not the readings above. The "
         "readings are derived; the CSV is what a reader can check them against."
+    )
+    lines.append("")
+    lines.append(
+        "Three things identify this page: the date in its title, the version in its "
+        "footer, and the block range under Coverage. The date names the day, not a "
+        "frozen file — re-running the report later the same day rewrites it with the "
+        "reads that have since arrived, over a window that ends at a later block. A "
+        "citation of a number here should name the block it was read at, or the CSV "
+        "beside it."
     )
     lines.append("")
     lines.append("### What each column is")
