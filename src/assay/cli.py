@@ -109,6 +109,24 @@ def _build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--refresh", action="store_true", help="ignore the metagraph cache")
     scan.add_argument("--no-color", action="store_true")
 
+    health = sub.add_parser(
+        "health",
+        help="what a new miner faces, subnet by subnet: slots, payout, stage",
+    )
+    health.add_argument(
+        "--stage",
+        help="only show one lifecycle stage (new, launched, open, nearly-full, listed, held, void)",
+    )
+    health.add_argument(
+        "--only-enterable",
+        action="store_true",
+        help="only subnets a new miner can register into and be paid on",
+    )
+    health.add_argument("--netuid", type=int, help="one subnet")
+    health.add_argument("--format", "-f", choices=["table", "json", "markdown"], default="table")
+    health.add_argument("--out", "-o", help="write the report to a file")
+    health.add_argument("--no-color", action="store_true")
+
     fid = sub.add_parser(
         "fidelity",
         help="verify the harness's weights-into-rewards model against the chain",
@@ -1406,6 +1424,108 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def cmd_health(args: argparse.Namespace) -> int:
+    """What a new miner faces, one row per subnet.
+
+    Every column is a chain read; the stage is a reading of those columns, not a
+    score, and the thresholds that produce it are named in `assay.health`. A
+    subnet appears even when it cannot be entered, because "full but paying" and
+    "nobody paid" are different answers to the same question.
+    """
+    from . import registry as registry_mod
+    from .health import STAGE_LABELS, explain_stage
+
+    states = registry_mod.build()
+    if args.netuid is not None:
+        states = [s for s in states if s.netuid == args.netuid]
+    if args.stage:
+        states = [s for s in states if s.stage is not None and s.stage.value == args.stage]
+    if args.only_enterable:
+        states = [s for s in states if s.is_enterable]
+
+    if not states:
+        print("no subnet matched", file=sys.stderr)
+        return 2
+
+    counts = registry_mod.stage_counts(registry_mod.build())
+
+    if args.format == "json":
+        payload = {
+            "as_of_scan": registry_mod.load_scan()[1],
+            "counts": counts,
+            "subnets": [
+                {
+                    "netuid": s.netuid,
+                    "name": s.name,
+                    "stage": s.stage.value if s.stage else None,
+                    "state": s.state.value,
+                    "free_slots": s.free_slots,
+                    "max_slots": s.max_slots,
+                    "registered": s.registered,
+                    "paid_miners": s.paid_miners,
+                    "top1_share": s.top1_share,
+                    "emission": s.emission,
+                    "burn_tao": s.burn_tao,
+                    "age_days": round(s.age_days, 1) if s.age_days is not None else None,
+                    "sampled": s.sampled,
+                    "enterable": s.is_enterable,
+                }
+                for s in states
+            ],
+        }
+        text = json.dumps(payload, indent=1)
+    elif args.format == "markdown":
+        head = (
+            "| subnet | stage | free | paid | top-1 | burn (TAO) | age (d) |\n"
+            "|---|---|---|---|---|---|---|\n"
+        )
+        rows = [
+            "| SN{n} {name} | {stage} | {free} | {paid} | {top1} | {burn} | {age} |".format(
+                n=s.netuid,
+                name=s.name,
+                stage=STAGE_LABELS.get(s.stage, "?") if s.stage else "?",
+                free=s.free_slots if s.free_slots is not None else "—",
+                paid=s.paid_miners if s.paid_miners is not None else "—",
+                top1=f"{s.top1_share:.0%}" if s.top1_share is not None else "—",
+                burn=f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—",
+                age=f"{s.age_days:.0f}" if s.age_days is not None else "—",
+            )
+            for s in states
+        ]
+        text = head + "\n".join(rows)
+    else:
+        summary = ", ".join(
+            f"{name} {n}" for name, n in sorted(counts.items(), key=lambda kv: -kv[1])
+        )
+        lines = [f"assay health  ·  {len(states)} subnet(s)  ·  {summary}", ""]
+        lines.append(
+            f"  {'subnet':<26} {'stage':<14} {'free':>6} {'paid':>5} {'top-1':>6} {'burn':>10} {'age':>6}"
+        )
+        lines.append("  " + "-" * 84)
+        for s in states:
+            stage = STAGE_LABELS.get(s.stage, "?") if s.stage else "?"
+            top1 = f"{s.top1_share:.0%}" if s.top1_share is not None else "—"
+            burn = f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—"
+            age = f"{s.age_days:.0f}d" if s.age_days is not None else "—"
+            free = s.free_slots if s.free_slots is not None else "—"
+            paid = s.paid_miners if s.paid_miners is not None else "—"
+            lines.append(
+                f"  {'SN' + str(s.netuid) + ' ' + s.name[:20]:<26} {stage:<14} "
+                f"{str(free):>6} {str(paid):>5} {top1:>6} {burn:>10} {age:>6}"
+            )
+        if len(states) == 1 and states[0].stage is not None:
+            lines += ["", "  " + explain_stage(states[0].stage)]
+        text = "\n".join(lines)
+
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        print(text)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -1418,6 +1538,7 @@ def main(argv: list[str] | None = None) -> int:
         "rate": cmd_rate,
         "check": cmd_check,
         "scan": cmd_scan,
+        "health": cmd_health,
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,
         "report": cmd_report,

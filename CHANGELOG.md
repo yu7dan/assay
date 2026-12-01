@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.9.32 — 2026-12-02
+
+### `assay health`: what a new miner actually faces
+
+A new command and a new module, both answering one question the rest of the tool
+did not: given 130 subnets and one person who wants to mine, which of them can
+that person actually enter and be paid on?
+
+The answer on the 2026-12-02 pass is uncomfortable and worth stating plainly:
+
+| stage | subnets | what it means |
+|---|---|---|
+| open | 6 | free slots, two or more paid, no miner over half |
+| nearly full | 1 | fewer than 10% of slots free |
+| listed | 63 | full, and paying |
+| held | 13 | exactly one miner paid |
+| void | 47 | nobody paid |
+
+**Forty-seven of 130 subnets paid no miner at all**, and 43 of those were still
+emitting to validator permits. Thirteen more paid exactly one miner. Six are
+enterable by someone new today.
+
+### The flag that was answering the wrong question
+
+`scan` marks a subnet `sample_reliable = earning_miners >= 3`, which is right for
+"can a concentration statistic be computed" and wrong for "is anyone being
+paid". `health` deliberately does not consult it: a paid count of one is a
+finding, not a bad sample. Reusing that flag would have hidden 60 subnets behind
+a word that means something else.
+
+### Two readings, one set of facts
+
+`State` says what a newcomer faces (enterable, held, void). `Stage` says where
+the subnet is in its life (new, launched, open, nearly full, listed, held, void).
+Both come from the same four chain facts and both are deterministic, so two
+people looking at the same chain reach the same answer.
+
+No score. A score invites its own optimisation — an owner tunes the subnet until
+the number moves and the number stops meaning anything — and nothing here can be
+tuned: slots free, miners paid, the largest miner's share, and the block the
+subnet was registered at are all chain facts.
+
+Age needed a backfill: the chain exposes no bulk read for a subnet's creation
+block, and a `metagraph()` per subnet costs twenty seconds, so
+`tools/fetch_ages.py` fills `registered_at` once and keeps it. An age a day old
+is still the right age.
+
+23 tests, including the boundaries that decide a live subnet's label: exactly
+half is not concentrated, one free seat is not room, and an unknown age falls
+back to `void` rather than `new`.
+
 ## 0.9.33 — 2026-12-02
 
 ### A read that returned nothing was recorded as a subnet that pays nobody

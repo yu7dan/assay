@@ -88,8 +88,8 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->542<!-- /gen:tests -->, Python 3.10 – 3.13 |
-| **Commands** | <!-- gen:commands -->12<!-- /gen:commands --> |
+| **Tests** | <!-- gen:tests -->565<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
 | **Conformance** | `btauth/1` golden vectors match byte for byte |
@@ -182,7 +182,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.33 · 542 tests · 182 chain reads · 32 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.33 · 565 tests · 182 chain reads · 32 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -198,7 +198,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->542<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->565<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```
