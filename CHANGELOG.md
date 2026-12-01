@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.9.21 — 2026-12-01
+
+### The file that warns about stale numbers had fourteen releases of them
+
+`docs/LOOP-STATE.md` opens with:
+
+> If a claim here is stale, the next iteration will act on a lie, so it is
+> corrected immediately rather than appended to.
+
+Under that paragraph was a hand-typed table: **v0.9.9, 403 tests, "31 subnets,
+122 chain reads, 4 full passes of 30"**. The tree was at 0.9.19, the suite at
+467, and the committed CSV held 152 reads across 31 subnets in 5 passes. Every
+one of those rows was wrong, in the file whose job is to be right about exactly
+that, and none of them could fail a check because none of them were checked.
+
+`tools/gen_status.py` now owns a `gen:live` block there, spliced from
+`__init__.py`, the collected test count, and the committed
+`reports/series-<date>.csv` — **not** from `~/.cache/assay/history`, because a
+check that reads the recorder's store passes on this machine and fails on a
+stranger's. `make status-check` now covers three files instead of two, and
+`tests/test_loop_state_numbers.py` pins the markers, the version inside the
+block, and the absence of the three numbers that had rotted.
+
+Same round: the site's `lib/facts.json` still said 0.9.19 / 467 tests, so
+`/data` and `/docs` cited a version two releases behind the report page beside
+them, which reads its own footer from the report file. Synced and deployed.
+
+487 tests.
+
 ## 0.9.20 — 2026-12-01
 
 ### A share of a set of one is not a measurement

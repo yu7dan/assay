@@ -25,10 +25,10 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 23:52
+SINCE:  2026-12-02 00:02
 SCOPE:  — (released: 0.9.20, a top-1 share of a paid set of zero or one is no
-        longer printed as a measurement, and the subnets that only ever paid one
-        miner are no longer counted as holding their structure)
+        longer printed as a measurement; 0.9.21, the loop's own standing table
+        is generated instead of typed — it had been fourteen releases stale)
 ```
 
 ## Why a file and not a convention

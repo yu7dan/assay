@@ -31,6 +31,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "STATUS.md"
 STATS_OPEN, STATS_CLOSE = "<!-- gen:stats -->", "<!-- /gen:stats -->"
 TIERS_OPEN, TIERS_CLOSE = "<!-- gen:tiers -->", "<!-- /gen:tiers -->"
+#: The loop's working memory. It opens by claiming that a stale number here makes
+#: the next iteration act on a lie, and then carried a hand-typed standing table
+#: that went fourteen releases stale — version 0.9.9, 403 tests, "122 chain reads,
+#: 4 full passes" — while the store held 152 reads across 5. Deriving those cells
+#: from the tree and from the committed CSV removes the class; the rows that are
+#: judgement rather than count stay hand-written.
+LOOP = ROOT / "docs" / "LOOP-STATE.md"
+LIVE_OPEN, LIVE_CLOSE = "<!-- gen:live -->", "<!-- /gen:live -->"
 TIER_MECHS = ("naive_flat", "quality_only", "hardened")
 README = ROOT / "README.md"
 #: The shields.io badge carrying the case count, e.g. `badge/tests-403%20passing`.
@@ -145,6 +153,35 @@ def build_tiers() -> str:
     return "\n".join(lines) + "\n\n" + caption
 
 
+def build_live() -> str:
+    """The standing numbers, from the CSV that ships in this repo.
+
+    Not from `~/.cache/assay/history`: a check that reads the recorder's store
+    passes on this machine and fails everywhere else, which is the failure this
+    project keeps fixing. `reports/series-<date>.csv` is committed evidence, so
+    the count is the same for a stranger.
+    """
+    series = sorted((ROOT / "reports").glob("series-*.csv"))
+    if not series:
+        raise SystemExit("no reports/series-*.csv to count")
+    newest = series[-1]
+    rows = newest.read_text().splitlines()[1:]
+    rows = [r for r in rows if r.strip()]
+    subnets = {r.split(",")[0] for r in rows}
+    return "\n".join(
+        [
+            "| | |",
+            "|---|---|",
+            f"| Version | v{package_version()} |",
+            f"| Tests | {test_count()} passing |",
+            f"| Commands | {len(commands())} |",
+            "| Docs pages | `docs/STATUS.md` — generated, not typed |",
+            f"| Evidence | `reports/{newest.name}` — {len(rows)} chain reads, "
+            f"{len(subnets)} subnets |",
+        ]
+    )
+
+
 def splice(text: str, open_marker: str, close_marker: str, body: str) -> str:
     pattern = re.compile(
         re.escape(open_marker) + r".*?" + re.escape(close_marker), re.DOTALL
@@ -162,6 +199,11 @@ def render() -> str:
     return text
 
 
+def render_loop() -> str:
+    """docs/LOOP-STATE.md with its standing table derived, prose untouched."""
+    return splice(LOOP.read_text(), LIVE_OPEN, LIVE_CLOSE, build_live())
+
+
 def render_readme() -> str:
     """The README with its test badge carrying the collected count, not a memory."""
     text = README.read_text()
@@ -173,11 +215,16 @@ def render_readme() -> str:
 def main(argv: list[str]) -> int:
     fresh = render()
     readme = render_readme()
+    loop = render_loop() if LIVE_OPEN in LOOP.read_text() else None
     if "--check" in argv:
         stale = [
             path.relative_to(ROOT)
-            for path, want in ((PAGE, fresh), (README, readme))
-            if path.read_text() != want
+            for path, want in (
+                (PAGE, fresh),
+                (README, readme),
+                (LOOP, loop),
+            )
+            if want is not None and path.read_text() != want
         ]
         if stale:
             print(
@@ -186,11 +233,14 @@ def main(argv: list[str]) -> int:
                 + " — run python tools/gen_status.py"
             )
             return 1
-        print("docs/STATUS.md and the README badge match the tree")
+        print("docs/STATUS.md, the README badge and the loop's live block match")
         return 0
 
     PAGE.write_text(fresh)
     print(f"rewrote {PAGE.relative_to(ROOT)}")
+    if loop is not None and loop != LOOP.read_text():
+        LOOP.write_text(loop)
+        print(f"rewrote {LOOP.relative_to(ROOT)} (live block)")
     if readme != README.read_text():
         README.write_text(readme)
         print(f"rewrote {README.relative_to(ROOT)} (test badge)")

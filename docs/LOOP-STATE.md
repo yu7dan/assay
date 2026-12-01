@@ -5,7 +5,23 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 22:52 (0.9.19 — the Moving table's Δ is two reads and the
+Last updated: 2026-12-01 23:40 (0.9.20 — the report printed a top-1 share for paid
+sets of zero and one, where the number is fixed before the chain is read: nobody
+paid records 0.0 and a single paid miner holds 1.0 by definition. Netuid 14 read
+`0 · 2 · 1 · 3 · 2` paid miners and the table showed `0.0%–100.0%` as its range —
+one end from a read with no set, the other from a read with one — with the pair
+labelled "more concentrated". Three of the five reads could hold a share and they
+span 59.7%–89.0%. `MIN_PAID_FOR_SHARE = 2` names the boundary;
+`top1_then_share`/`top1_now_share` are `None` below it, the range drops those
+reads and says `(3 of 5 reads)`, and the reading becomes "more paid miners, no
+share to compare against". Netuids 9, 17 and 120 paid exactly one miner on every
+read and were counted as having *held their structure*; `stable_breakdown` now
+splits them out, so the summary reads 6 held / 2 gained / 3 one miner / 6 nobody
+and matches the section under it. 483 tests, status-check clean, released and
+verified from PyPI; site facts synced 0.9.19 → 0.9.20 and the live report shows
+the new range.)
+
+Previous header (2026-12-01 22:52, 0.9.19 — the Moving table's Δ is two reads and the
 page printed it under a two-day window, which composes into a claim neither line
 makes. The store's rows say otherwise: netuid 5 read 242 · 239 · 241 · 243 · 240,
 a count that never repeated, and netuid 24 read 978 · 867 with an uptick between
@@ -150,24 +166,37 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.9.9** — the report stamps the version that wrote
-  it and names the rule that chose the subnets. 0.9.8 added the version stamp
+- PyPI: `assay-bittensor` — the version that is live is the one in the generated
+  block below, not a number typed here. The report stamps the version that wrote
+  it (added in 0.9.8) and names the rule that chose the subnets.
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
 
 ## Where it actually stands
 
+The counts are derived, not typed — `make status` rewrites the block below from
+`__init__.py`, the collected tests, and the committed CSV; `make status-check`
+fails when it drifts. This table said 0.9.9 / 403 tests / "122 chain reads, 4 full
+passes" for fourteen releases, which is the exact failure the paragraph above
+this file opens with.
+
+<!-- gen:live -->
 | | |
 |---|---|
-| tests | 403 passing (4-version CI matrix) |
-| commands | 12 |
-| docs pages | see `docs/STATUS.md` — generated, not typed |
+| Version | v0.9.21 |
+| Tests | 487 passing |
+| Commands | 12 |
+| Docs pages | `docs/STATUS.md` — generated, not typed |
+| Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |
+<!-- /gen:live -->
+
+The rows below are judgement and status, not counts:
+
+| | |
+|---|---|
 | demo film | 3:30, rendered from real stdout |
-| history observations | 31 subnets, **122 chain reads**, 4 full passes of 30 + 1 ad-hoc record, 2026-11-28T16:04Z → 2026-11-30T22:16Z |
-| history verdicts | 15 of 30 rateable moved, 15 unchanged; netuid 2 narrowing on both measures (counted from the 2026-12-01 report, not from memory) |
 | recorder | `io.as2ay.history`, 06:10 and 18:10 daily; fleet snapshot 07:20 |
-| **PyPI** | **0.9.9, tag `v0.9.9`. 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
