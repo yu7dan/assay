@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.9.22 — 2026-12-01
+
+### The two pages rounded the same row differently
+
+0.9.20 put the top-1 delta behind one formatter per page and left the rounding
+rule in each caller. They drifted on the first run: netuid 5's window (242 · 239
+· 241 · 243 · 240, top-1 flat at 0.7%) printed **`+0.0%`** in the markdown report
+and **`0.0%`** in the HTML page, from the same store, for a value that is not a
+direction either way. `share_delta()` holds the rule now — `0.0%` under half a
+tenth of a point, signed above it, `—` where no share could exist — and both
+renderers call it. A test asserts the two pages print the same string for the
+same row.
+
+Same round, two documents that were lying about their own state:
+
+- `docs/LOOP-STATE.md`'s **Next up** still opened with "`assay history` has never
+  produced a trend … lower the gate to two points". True on 2026-11-30, wrong
+  since 2026-12-01: the store holds 5 passes over 2.0 days and every subnet
+  renders. A to-do list is an instruction sheet — a closed item left standing
+  spends an iteration. Rewritten to the four things actually open, with the
+  threshold rule restated where a future scaffold-filler will read it.
+- The same file said `make status-check` "covers STATUS.md only", which stopped
+  being true in 0.9.21. It covers three files; `lib/facts.json` and the README
+  prose are still hand-synced, and that is now written down where it will be
+  read.
+
+488 tests.
+
 ## 0.9.21 — 2026-12-01
 
 ### The file that warns about stale numbers had fourteen releases of them

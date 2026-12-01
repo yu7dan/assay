@@ -228,3 +228,24 @@ def test_a_window_end_with_no_share_is_not_called_held():
     assert [x.netuid for x in buckets["uncompared"]] == [77]
     assert not buckets["held"]
     assert "no share to compare" in reading_breakdown_sentence([t])
+
+
+def test_the_two_pages_round_a_delta_the_same_way():
+    """The same store printed "+0.0%" in markdown and "0.0%" in HTML.
+
+    A delta under half a tenth of a point is not a direction, and both renderers
+    now say so with the same string — the rounding rule lives in `share_delta`,
+    not in each writer.
+    """
+    flat = make(
+        netuid=5,
+        series=(242, 239, 241, 243, 240),
+        top1s=(0.007, 0.0071, 0.0069, 0.007, 0.0070),
+    )
+    md = render_markdown([flat], as_of="2026-12-01")
+    html = render_report.render([flat], as_of="2026-12-01")
+    assert share_delta(flat.delta_top1_share) == "0.0%"
+    assert "+0.0%" not in md
+    assert "+0.0%" not in html
+    assert "| 0.0% |" in md
+    assert ">0.0%<" in html

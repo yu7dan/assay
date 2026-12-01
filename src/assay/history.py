@@ -1328,8 +1328,17 @@ def share(v: float | None) -> str:
 
 
 def share_delta(v: float | None) -> str:
-    """A signed change in top-1, or ``—`` when there was no share to change."""
-    return "—" if v is None else f"{v:+.1%}"
+    """A signed change in top-1, or ``—`` when there was no share to change.
+
+    The rounding rule lives here rather than in each renderer. Two call sites
+    wrote it separately and drifted: the markdown table printed ``+0.0%`` for a
+    delta under half a tenth of a point while the HTML page printed ``0.0%`` —
+    the same store, the same row, two strings, in a release whose whole subject
+    was that a value must not differ between the two pages.
+    """
+    if v is None:
+        return "—"
+    return f"{v:+.1%}" if abs(v) >= 0.0005 else "0.0%"
 
 
 def render_trend(t: Trend, *, color: bool = True) -> str:

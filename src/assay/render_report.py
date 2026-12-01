@@ -162,13 +162,9 @@ def _row(t: Trend) -> str:
     label, tone = READINGS.get(t.reading, (t.reading, "flat"))
     moved = not (t.reading == "stable over this window" and t.delta_earning == 0)
     delta_paid = f"{t.delta_earning:+d}" if t.delta_earning else "0"
-    if t.delta_top1_share is None:
-        # No share at one end of the window, so there is no change to round.
-        delta_top1 = "—"
-    else:
-        delta_top1 = (
-            f"{t.delta_top1_share:+.1%}" if abs(t.delta_top1_share) >= 0.0005 else "0.0%"
-        )
+    # One formatter for both pages: the rounding rule lived in two places for a
+    # release and the same row read "+0.0%" here and "0.0%" in the markdown.
+    delta_top1 = share_delta(t.delta_top1_share)
     return (
         f'<tr class="{"moved" if moved else ""}">'
         f'<td class="num">{t.netuid}</td>'

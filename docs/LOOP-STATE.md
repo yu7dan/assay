@@ -184,8 +184,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.21 |
-| Tests | 487 passing |
+| Version | v0.9.22 |
+| Tests | 488 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |
@@ -256,39 +256,35 @@ nobody has done so.
 
 ## Next up (ordered, replace when done)
 
-0. **`assay history` has never produced a trend, and that is a product defect,
-   not a patience problem.** It refuses to report below three observations; the
-   store has one per subnet (two for one), so the flagship claim — *is this
-   subnet's supply base widening or narrowing* — has never rendered. The loop
-   cannot wait days per point. Decide what to do instead, and pick one: (a) lower
-   the gate to two points and label the output a direction, not a trend; (b) make
-   the first `--record` say when the next one unlocks and why; (c) drop the
-   claim from the site until it is true. Cheapest honest fix first: read
-   `history.py`, then make `assay history` print, for a one-point subnet, what it
-   is holding and when it becomes reportable — a tool that silently shows nothing
-   looks broken, which is what "0 real users" partly means.
-1. **Fill one real scaffold.** Still the missing last mile, and now the only
-   one left: the scaffold is reachable from a single file, carries the real
-   signature, and ships a payload decoder. Nobody has yet filled one for a
-   **named** subnet and reported the verdict. Get the real rule from
+Item 0 here used to say `assay history` had never produced a trend, and told the
+next iteration to lower the gate to two points. That was true on 2026-11-30 and
+wrong by 2026-12-01: the store now holds 5 full passes over 2.0 days and the
+report renders every subnet. A to-do list is an instruction sheet, so a closed
+item left standing is a wasted iteration — same defect as a stale number.
+
+1. **Fill one real scaffold, on a named subnet — still the missing last mile.**
+   The scaffold carries the real signature and a payload decoder; what nobody has
+   done is fill it for a subnet by name and report the verdict. Get the rule from
    `raw.githubusercontent.com` (SN1 `macrocosm-os/apex`, SN8
-   `taoshidev/vanta-network`), run `check <that file>`, fill the TODOs from its
-   own source, and put the verdict in `examples/real/`.
-   *Iteration 14 cleared the mechanical friction on a synthetic 5-arg rule: 3
-   TODOs, `bytes` payload, `assay run` then produced all 7 verdicts. What is
-   left is real semantics, not plumbing.*
-2. **Add a fifth real adapter** (`examples/real/`) — five is a category.
-   `macrocosm-os/apex` (SN1) and `taoshidev/vanta-network` (SN8) both fetch.
-   Worth doing one that *groups by coldkey somewhere*, since that is now the
-   thing the library rewards.
-4. ~~`docs/STATUS.md` is stale~~ — done in 15, and now generated. Watch for the
-   same failure in `README.md` and the site: any hand-typed number is a future
-   lie. `make status-check` covers STATUS.md only.
-5. **Look at the site on a phone.** Never checked at 390px; the sybil page grew a
-   paragraph today.
-6. Verify a clean-machine install including the `[chain]` extra.
-7. Get `action.yml` onto the GitHub Marketplace (needs a release with it in the
-   root plus ticking the listing; check whether that needs the user).
+   `taoshidev/vanta-network`), run `check <file>`, fill the TODOs from its own
+   source — **thresholds from that source, never from the harness** — and put the
+   verdict in `examples/real/` with the block it was read at.
+2. **Add a fifth real adapter** (`examples/real/`) — five is a category. Prefer
+   one that groups by coldkey somewhere, since that is what the library rewards
+   after 0.7.9.
+3. **Look at the site on a phone.** Never checked at 390px. The report page grew
+   two tables and a paragraph in the last two rounds.
+4. **Verify a clean-machine install including the `[chain]` extra.** Every
+   verification so far installs the wheel and exercises the offline commands; the
+   recorder path needs `bittensor` and has not been run from a published version
+   on a machine without it.
+5. **Get `action.yml` onto the GitHub Marketplace** — needs a release with it in
+   the root plus ticking the listing; check whether that needs the user.
+6. **Watch for hand-typed numbers.** `make status-check` now covers
+   `docs/STATUS.md`, the README test badge, and this file's live block. It does
+   not cover the site's `lib/facts.json` (sync it by hand from `docs/STATUS.md`
+   after every release — 0.9.20 shipped with it two releases behind) or the prose
+   in `README.md`. Any number typed by hand is a future lie.
 
 **Network notes for the next iteration** (learned the hard way): `api.github.com`
 and `raw.githubusercontent.com` both work but are flaky — a fetch timed out once
