@@ -1,6 +1,39 @@
 # Changelog
 
-## 0.9.23 — 2026-12-02
+## 0.9.24 — 2026-12-02
+
+### The status page listed five kinds of evidence and never mentioned the panel
+
+`docs/STATUS.md` ran **A, B, C, D, D, E** — a duplicated letter, and five
+sections that all measure the harness. Not one line about the 30 subnets that
+have been read twice a day since 2026-11-28. The page a reader opens to find out
+where the project stands was silent about the only asset here that cannot be
+reconstructed from the code: the readings taken when they were taken.
+
+It is **Evidence G** now, counted between `gen:series` markers from
+`reports/series-<date>.csv` — the same file readers download — and never from
+`~/.cache/assay/history`, which would be right on this machine and wrong on
+anyone else's. Reads, subnets, passes, window, days, block range: each cell is
+the CSV's, and the report named in it is credited to the version in its own
+footer rather than to `__init__.py`, because a page was written by the release
+that generated it. The panel also appears as one row in the stats table at the
+top, where a reader meets it before any section heading.
+
+Two counting mistakes were made while building it, and both are pinned:
+passes counted over distinct timestamps produce 28-minute "passes" from a
+30-subnet pass (the CSV records to the minute), and a store-wide pass count of 6
+disagrees with the report's "5 full passes" unless the two earlier reads are
+counted apart. `full_passes · full_size + stray_reads == reads` is now a test.
+
+Also on that page: **E** (conformance) was labelled D, so two sections carried one
+letter; both are renumbered and a test fails if the letters ever repeat or fall
+out of order. Evidence F carried literal backslashes in front of every backtick
+and a pair of stray quotation marks around a paragraph — the section about
+`assay check` rendered as escaped text.
+
+Seven tests in `tests/test_status_series.py`.
+
+# 0.9.23 — 2026-12-02
 
 ### The status table a reader calibrates by was 25 releases old
 

@@ -16,10 +16,11 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.23 |
-| Tests | 493 passing |
+| Version | v0.9.24 |
+| Tests | 500 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
+| Panel | 31 subnets · 152 chain reads since 2026-11-28 · `assay history` |
 <!-- /gen:stats -->
 
 | Runtime deps | none (bittensor is an optional extra) |
@@ -136,25 +137,66 @@ evaluator noise (TVD between σ=0.10 and σ=0.25 runs) is 0.000 for `naive_flat`
 0.110 for median-of-3, 0.184 for a single sample. Real, but not strong enough
 to gate across all mechanism shapes.
 
-## Evidence D — btauth/1 conformance
+## Evidence E — btauth/1 conformance
 
 `assay conformance` verifies the v11 signed-request format against the golden
 vectors published in the docs, including the pinned ed25519 signature checked
 byte-for-byte. Correctness there is not a matter of opinion.
 
-## Evidence E — a real subnet rule, from one file
+## Evidence F — a real subnet rule, from one file
 
-\`assay check\` takes a repository *or a single \`.py\` file\`, imports the module,
+`assay check` takes a repository *or a single `.py` file`, imports the module,
 ranks the function that computes weight, and runs all seven adversaries against
-it. Four real subnets are reproduced verbatim in \`examples/real/\`: the official
+it. Four real subnets are reproduced verbatim in `examples/real/`: the official
 template pattern, ranked decay, SN22 (paid volume) and SN34 (generator pay).
 
 Each reproduction states the formula in the subnet's own terms and says what is
 *not* modelled. The SN34 one found a harness bug rather than a subnet bug: for two
-releases \`sybil_farm\` submitted eight identical payloads, so content dedupe
+releases `sybil_farm` submitted eight identical payloads, so content dedupe
 answered it for free and three adapters were passing a sybil check by accident.
 Fixing the adversary moved SN34 0.020 → 0.545 and SN22 0.000 → 0.422, both now
 failing for the right reason.
+
+## Evidence G — the panel, read more than once
+
+Evidence B is one afternoon. This is the same kind of reading taken again and
+again on a fixed panel, which is the only way to tell a structure from a
+snapshot of one:
+
+<!-- gen:series -->
+| | |
+|---|---|
+| Panel | **31** subnets recorded, 30 with three or more reads, 1 still below that |
+| Reads | **152** chain reads in 6 recording passes — 5 covering the whole 30-subnet panel, 2 earlier reads outside it |
+| Window | 2026-11-28T16:04Z → 2026-12-01T10:17Z (2.8 days) |
+| Blocks | 9,604,793 → 9,626,349 |
+| Newest report | `reports/structure-2026-12-01.md`, with its `.html` — written by v0.9.22 |
+| The rows | `reports/series-2026-12-01.csv` — every cell above counted from it |
+<!-- /gen:series -->
+
+The panel is `assay history --record --top 30` — the registered subnets with the
+most neurons on the chain, root excluded, chosen by size and not by anything this
+project finds interesting. A subnet that drops out of that set stops being read
+and stays in the store, because a panel that silently deletes its dropouts is not
+a longitudinal record. The recorder runs twice a day from `launchd` and appends
+one JSONL line per read; `assay history --report` and `--html` render the window,
+`--csv` writes the rows the page is computed from.
+
+Three rules the page follows, because a longitudinal claim is easy to overstate:
+
+- **A move is the first read against the last, and nothing is extrapolated.**
+  Two points are not a trend: a direction needs three observations spaced across
+  days, and the report prints how many of the window's rows actually have that.
+- **A share needs a set to be a share of.** `top-1` is the largest paid miner's
+  slice of the paid set, so below two paid miners it is arithmetic — 0.0 with
+  nobody paid, 1.0 with exactly one — and the report prints `—` rather than read
+  a concentration off it.
+- **A subnet that paid nobody is not a subnet that held.** Zero on every read is
+  the observation; it is counted apart from the subnets whose structure held.
+
+What the window is not: 30 subnets out of the network, days long, and silent on
+price. It is a record of who was paid and how unevenly, taken at a block anyone
+with a node can return to.
 
 ## What's built
 

@@ -25,10 +25,12 @@ freely without being clobbered.
 from __future__ import annotations
 
 import ast
+import csv
 import json
 import re
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +62,16 @@ README_STATUS_CLOSE = "<!-- /gen:readme-status -->"
 #: The CI matrix is the evidence for the supported range, so it is the thing
 #: read. `pyproject.toml` only claims `>=3.10`; the matrix is what actually runs.
 CI = ROOT / ".github" / "workflows" / "assay.yml"
+
+#: docs/STATUS.md ran A, B, C, D, D, E — five sections of harness evidence, a
+#: duplicated letter, and not one sentence about the panel. The series is the
+#: only thing here that cannot be copied out of the code, and the page that says
+#: where the project stands never mentioned it existed. Counted from the
+#: committed CSV so the section cannot drift from the rows it describes.
+SERIES_OPEN, SERIES_CLOSE = "<!-- gen:series -->", "<!-- /gen:series -->"
+#: A recording pass is a run of reads minutes apart; consecutive passes are about
+#: twelve hours apart. Derived from the CSV's own timestamps, not remembered.
+PASS_GAP_MINUTES = 120
 
 
 def package_version() -> str:
@@ -140,6 +152,132 @@ def python_range() -> str | None:
     return lo if lo == hi else f"{lo}–{hi}"
 
 
+def _newest_report(pattern: str) -> Path | None:
+    found = sorted((ROOT / "reports").glob(pattern))
+    return found[-1] if found else None
+
+
+def series_shape() -> dict | None:
+    """The panel as the committed CSV holds it: reads, subnets, window, passes.
+
+    Read from `reports/series-<date>.csv`, never from `~/.cache/assay/history`:
+    a count taken from the recorder's store is right on this machine and wrong
+    on a stranger's, which is the failure this project keeps fixing. The CSV
+    ships in the repo, so the same file gives everyone the same number.
+
+    Returns None when there is no export, so a caller can leave the section out
+    instead of printing zeros.
+    """
+    path = _newest_report("series-*.csv")
+    if path is None:
+        return None
+    with path.open(newline="") as handle:
+        rows = [row for row in csv.DictReader(handle) if row.get("netuid")]
+    if not rows:
+        return None
+
+    per_subnet: dict[str, int] = {}
+    stamps: list[datetime] = []
+    blocks: list[int] = []
+    for row in rows:
+        per_subnet[row["netuid"]] = per_subnet.get(row["netuid"], 0) + 1
+        try:
+            stamps.append(datetime.strptime(row.get("observed_at_utc", ""), "%Y-%m-%dT%H:%MZ"))
+        except ValueError:
+            continue  # an unreadable stamp still leaves a read; it just cannot date it
+        block = row.get("block", "")
+        if block.isdigit():
+            blocks.append(int(block))
+    if not stamps:
+        return None
+
+    # Passes are counted over rows, not over distinct timestamps: the CSV records
+    # to the minute, so a 30-subnet pass holds 28 different minutes and counting
+    # the minutes would invent four missing reads.
+    ordered = sorted(stamps)
+    sized: list[int] = []
+    previous: datetime | None = None
+    for when in ordered:
+        if previous is not None and (when - previous).total_seconds() <= PASS_GAP_MINUTES * 60:
+            sized[-1] += 1
+        else:
+            sized.append(1)
+        previous = when
+    # The threshold is the package's own, imported rather than retyped: a page
+    # that says "enough history to read" has to mean what the report means.
+    from assay.history import MIN_POINTS_FOR_TREND
+
+    readable = sum(1 for count in per_subnet.values() if count >= MIN_POINTS_FOR_TREND)
+    return {
+        "csv": path,
+        "reads": len(rows),
+        "subnets": len(per_subnet),
+        "readable": readable,
+        "thin": len(per_subnet) - readable,
+        "first": ordered[0],
+        "last": ordered[-1],
+        "days": round((ordered[-1] - ordered[0]).total_seconds() / 86_400, 1),
+        "block_first": min(blocks) if blocks else None,
+        "block_last": max(blocks) if blocks else None,
+        "passes": len(sized),
+        "full_passes": sum(1 for size in sized if size == max(sized)),
+        "full_size": max(sized),
+        "stray_reads": sum(size for size in sized if size < max(sized)),
+    }
+
+
+def build_series() -> str:
+    """The panel, as a table: how much of the network has been read, and when.
+
+    Every cell is counted from the CSV beside it. The report's version is read
+    off the report's own footer — the page was written by the release that
+    generated it, which is not necessarily the release this tree is at.
+    """
+    shape = series_shape()
+    if shape is None:
+        raise SystemExit("no reports/series-*.csv to describe")
+    stamp = lambda when: when.strftime("%Y-%m-%dT%H:%MZ")  # noqa: E731 — one-liner
+
+    # The store holds every read, including any taken before the panel was set —
+    # the report counts those apart from the full passes, so this does too.
+    # "6 passes" beside a report that says "5 full passes" is the disagreement
+    # this page exists to end, not one to introduce.
+    reads = f"**{shape['reads']}** chain reads in {shape['passes']} recording passes"
+    if shape["full_passes"] and shape["stray_reads"]:
+        reads += (
+            f" — {shape['full_passes']} covering the whole {shape['full_size']}-subnet"
+            f" panel, {shape['stray_reads']} earlier reads outside it"
+        )
+
+    cells = [
+        ("Panel", f"**{shape['subnets']}** subnets recorded, {shape['readable']} with "
+                  f"three or more reads, {shape['thin']} still below that"),
+        ("Reads", reads),
+        ("Window", f"{stamp(shape['first'])} → {stamp(shape['last'])} ({shape['days']} days)"),
+    ]
+    if shape["block_first"] is not None:
+        cells.append(
+            ("Blocks", f"{shape['block_first']:,} → {shape['block_last']:,}")
+        )
+
+    report = _newest_report("structure-*.md")
+    if report is not None:
+        written = re.search(r"assay-bittensor (\d+\.\d+\.\d+)", report.read_text())
+        html = report.with_suffix(".html").exists()
+        cells.append(
+            (
+                "Newest report",
+                f"`reports/{report.name}`" + (", with its `.html`" if html else "")
+                + (f" — written by v{written.group(1)}" if written else ""),
+            )
+        )
+    cells.append(("The rows", f"`reports/{shape['csv'].name}` — every cell above counted from it"))
+
+    lines = ["| | |", "|---|---|"]
+    lines += [f"| {key} | {value} |" for key, value in cells]
+    return "\n".join(lines)
+
+
 def build_readme_status() -> str:
     """README's status table: the three numbers a reader checks first."""
     version = package_version()
@@ -187,6 +325,17 @@ def build_stats() -> str:
         ("Commands", " · ".join(f"`{c}`" for c in commands())),
         ("Docs pages", str(docs_pages())),
     ]
+    # The series belongs in the first table a reader meets, not only in a section
+    # further down: it is the one asset here nobody can reproduce from the code.
+    shape = series_shape()
+    if shape is not None:
+        cells.append(
+            (
+                "Panel",
+                f"{shape['subnets']} subnets · {shape['reads']} chain reads "
+                f"since {shape['first']:%Y-%m-%d} · `assay history`",
+            )
+        )
     lines = ["| | |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in cells]
     return "\n".join(lines)
@@ -252,6 +401,7 @@ def splice(
 def render() -> str:
     text = PAGE.read_text()
     text = splice(text, STATS_OPEN, STATS_CLOSE, build_stats())
+    text = splice(text, SERIES_OPEN, SERIES_CLOSE, build_series())
     text = splice(text, TIERS_OPEN, TIERS_CLOSE, build_tiers())
     return text
 

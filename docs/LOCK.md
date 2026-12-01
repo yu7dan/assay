@@ -25,10 +25,11 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 00:48
-SCOPE:  — (released: 0.9.23, README's "Status, stated plainly" table is spliced
-        from the tree instead of typed; it had read v0.7.8 / 267 tests for 25
-        releases, in the same file whose badge carried the right count)
+SINCE:  2026-12-02 01:55
+SCOPE:  — (released: 0.9.24, docs/STATUS.md gained the panel as Evidence G,
+        counted from the committed CSV between `gen:series` markers; the two
+        sections lettered D are now E and F, and Evidence F's escaped backticks
+        and stray quotes are fixed)
 ```
 
 ## Why a file and not a convention

@@ -5,7 +5,25 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 00:45 (0.9.23 — the entry documents described the same
+Last updated: 2026-12-02 01:50 (0.9.24 — the status page listed five
+sections of evidence, two of them lettered D, and not one of them mentioned the
+panel. `docs/STATUS.md` is the page a reader opens to find out where the project
+stands; it described the harness five ways and never said that 30 subnets have
+been read twice a day since 2026-11-28. The panel is **Evidence G** now, spliced
+between `gen:series` markers from `reports/series-<date>.csv` — never from
+`~/.cache`, the mistake 0.9.21 already made once — with reads, subnets, passes,
+window, days and block range counted from the rows, and the report credited to
+the version in its own footer rather than to `__init__.py`. Also one row in the
+stats table at the top, so it is met before any heading. Two counting errors were
+made building it and both are pinned by tests: passes counted over distinct
+timestamps turn one 30-subnet pass into four (the CSV records to the minute), and
+a store-wide pass count of 6 contradicts the report's "5 full passes" unless the
+2 earlier reads are counted apart. Renumbered D→E→F; the letters are now a test
+(unique and in order). Evidence F's escaped backticks and stray quotes fixed —
+the section about `assay check` had been rendering as escaped text. 500 tests,
+status-check clean.)
+
+Previous header (2026-12-02 00:45, 0.9.23 — the entry documents described the same
 project three different ways, and the worst of them is the block a reader uses to
 decide whether to trust the page. README's `Status, stated plainly` read
 `v0.7.8, published on PyPI` and `267 passing` while PyPI served 0.9.22 and pytest
@@ -189,8 +207,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.23 |
-| Tests | 493 passing |
+| Version | v0.9.24 |
+| Tests | 500 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |
@@ -257,14 +275,17 @@ nobody has done so.
    the CSV all returned 200, and a pushed commit reached the live page in about
    two minutes. The earlier "DNS is intercepted, do not read a failed fetch as
    a signal" note was right: a direct fetch returns 000 and means nothing.
-   **Then 2026-12-02: the proxy+agent recipe stopped working.** Every request,
-   direct or via `127.0.0.1:7897`, Safari UA or Chrome UA, with
-   `Sec-Fetch-Mode: navigate`, comes back `403` with
-   `x-vercel-mitigated: challenge` — a [Vercel Security
-   Checkpoint](https://vercel.com/docs/security/vercel-firewall), which a shell
-   fetch cannot pass. So a 403 says nothing about whether the deploy landed;
-   the site has to be looked at in a browser. Do not chase a 403 as a broken
-   deployment.
+   **Then 2026-12-02 00:45: the recipe stopped working** — every request
+   returned `403` `x-vercel-mitigated: challenge`, a [Vercel Security
+   Checkpoint](https://vercel.com/docs/security/vercel-firewall) that a shell
+   fetch cannot pass. **Rechecked 01:35 and it had lifted:** `/`, `/reports`,
+   `/data` and `/docs` all 200 through `-x http://127.0.0.1:7897` with a plain
+   curl, no user agent, no `Sec-Fetch` header; `/` alone still needs the proxy
+   (direct is 000, which means nothing). So the checkpoint is intermittent, a
+   403 was never evidence the deploy broke, and the correct read of a 403 is
+   "ask a browser", not "the site is down". The live pages read 0.9.23 while
+   the report they serve was written by 0.9.22 — correct, not stale: a page is
+   credited to the release that generated it.
 
 ## Next up (ordered, replace when done)
 
