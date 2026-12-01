@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.8 — 2026-12-01
+
+### The report now names the program that wrote it
+
+A citation needs two halves: the date, and the code. The report carried the
+date and nothing else — so a copy saved as a PDF or an HTML file could not be
+checked later, because nobody could tell which version of the reading rules
+produced "paid miners: 3 → 2". The HTML footer and the markdown tail now print
+`assay-bittensor 0.9.8`, the version that wrote the page, and say so in words
+rather than leaving a bare number to be interpreted.
+
+Two tests hold it: one for the page, one for the markdown. The second exists
+because the two renderers are separate code paths and only one of them had a
+reader who would notice.
+
+Nothing else changes: no reading, threshold or column moved. A version bump is
+required anyway, because the stored reports are the output of this program and
+an output format that gains a line is a different program.
+
 ## 0.9.7 — 2026-12-01
 
 ### The loop closed on a subnet the scan flagged itself
