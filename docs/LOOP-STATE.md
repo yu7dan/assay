@@ -5,7 +5,27 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 02:58 (0.9.25 — `docs/checkpoint-1.md` is the document a
+Last updated: 2026-12-02 04:20 (0.9.28 — the report and the data under it were
+never joined. `structure-<date>.html` has said since 0.9.19 that "the whole
+series exports as one CSV" and then printed a command to regenerate it; the site
+serves the page and the CSV from one directory and the page carried no link to
+it, so a reader who followed the index got an essay with no rows under it. One
+invocation now writes all three — page, `series-<date>.csv`, and
+`series-<date>.columns.md` — into that directory, and the HTML links both by
+relative href (a copied directory keeps working; an absolute path would only
+work on the machine that wrote it). The export follows the query, the rule
+`--csv` already had: `--netuid 28 --html` is not backed by every subnet's rows.
+`make publish-reports` moves the set into `site/reports/` and then asserts in
+the destination that each structure page has the three files it names, exiting 1
+and listing what is missing — the copy was hand-done and the site deploys
+`site/` alone, so a page could reach production without its CSV. Same class on
+the front door: `/reports` and `/data` both linked `network-2026-12-01` while
+`network-2026-12-02.html` sat on disk and was listed a screen below; both derive
+their links from the directory now (`site/lib/reports.ts`), and a kind with no
+file contributes no link. 5 tests in `tests/test_report_export.py`, suite 526,
+status-check clean, 0.9.28 published and verified from PyPI.)
+
+Previous header (2026-12-02 02:58, 0.9.25 — `docs/checkpoint-1.md` is the document a
 judge reads before running anything, and two of its evidence blocks were
 transcriptions of a run rather than the run. The three-tier table said
 `sybil_farm 0.551 … 0.067`; the mechanisms produce 0.556 and 0.113. Worse, the
@@ -227,8 +247,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.27 |
-| Tests | 521 passing |
+| Version | v0.9.28 |
+| Tests | 526 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |

@@ -1266,6 +1266,21 @@ def cmd_history(args: argparse.Namespace) -> int:
 
         out.write_text(text + "\n", encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)
+
+        # The page cites its own export, so the export has to be there. One
+        # invocation writes all three: a reader who copies the directory gets a
+        # working link, and the scope follows the query the same way `--csv`
+        # does, so a `--netuid 28` report is not backed by every subnet's rows.
+        csv_out = out.parent / f"series-{today}.csv"
+        csv_out.write_text(
+            hist_mod.render_csv(
+                store=store, netuids=list(args.netuid) if args.netuid else None
+            ),
+            encoding="utf-8",
+        )
+        legend_out = out.parent / f"series-{today}.columns.md"
+        legend_out.write_text(hist_mod.render_csv_dictionary(today), encoding="utf-8")
+        print(f"wrote {csv_out} and {legend_out}", file=sys.stderr)
         return 0
 
     if args.format == "json" and len(trends) == 1:

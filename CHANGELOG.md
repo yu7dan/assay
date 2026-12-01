@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.9.28 — 2026-12-02
+
+### The report now writes the data it cites
+
+`structure-<date>.html` has said since 0.9.19 that "the whole series exports as
+one CSV" and then printed a command to regenerate it. The site serves the page
+and the CSV from one directory, but nothing joined them: the page carried no
+link, and the CSV was a second invocation someone had to remember. A reader who
+followed the reports index got an essay with no data under it.
+
+Now one invocation writes all three into the same directory — the page, the CSV
+beside it, and the column dictionary — and the HTML links both **relatively**, so
+a copied directory keeps working and a hosted copy does not point at a local
+path. The markdown half names the same two files.
+
+The export follows the query, the same rule `--csv` already had: a
+`--netuid 28 --html` report is not backed by every subnet's rows. The
+no-rankable-subnet branch names the export too, because that is the case where
+the rows are all a reader can look at.
+
+### `make publish-reports`
+
+The copy into `site/reports/` was hand-done, one file at a time, and the site
+deploys `site/` alone — so a page could reach production without its CSV.
+`tools/publish_reports.py` copies the artefacts and then asserts in the
+destination that every structure page has the three files it names beside it,
+exiting 1 and listing what is missing rather than shipping a page whose link
+404s.
+
+### Site: the report links were typed
+
+`/reports` and `/data` both linked `/reports/network-2026-12-01` while
+`network-2026-12-02.html` was already on disk and listed a screen below — the
+same defect as a hand-typed test count, on the front door of the evidence.
+Both now derive their links from the directory (`site/lib/reports.ts`), and a
+kind with no file contributes no link.
+
+5 tests in `tests/test_report_export.py`; the suite is 526.
+
 ## 0.9.27 — 2026-12-02
 
 ### The scan could finish and still lose the result

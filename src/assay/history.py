@@ -1821,6 +1821,15 @@ def render_report(
             "a line through two points."
         )
         lines.append("")
+        # The export is written beside the page whatever the page could rank, so
+        # this branch names it too: the one case where a report has no table is
+        # the case where its rows are all a reader can look at.
+        lines.append(
+            "The reads themselves are in the export written beside this file, "
+            f"`series-{as_of}.csv`, with the column dictionary in "
+            f"`series-{as_of}.columns.md`."
+        )
+        lines.append("")
         return "\n".join(lines)
 
     below = len(pending) + len(thin)
@@ -2069,12 +2078,20 @@ def render_report(
     lines.append("## The data under this page")
     lines.append("")
     lines.append(
-        "Every observation this report is computed from, as one CSV — one row per "
-        "chain read, timestamps in UTC:"
+        "Every observation this report is computed from is written beside this "
+        f"file, by the same command that wrote it: `series-{as_of}.csv`, one row "
+        "per chain read, timestamps in UTC, with its column dictionary in "
+        f"`series-{as_of}.columns.md`."
+    )
+    lines.append("")
+    lines.append(
+        "A copy of this page that did not travel with those two files can "
+        "recreate both:"
     )
     lines.append("")
     lines.append("```")
-    lines.append(f"assay history --csv --out series-{as_of}.csv")
+    lines.append(f"assay history --all --csv --out series-{as_of}.csv")
+    lines.append(f"assay history --csv-docs --out series-{as_of}.columns.md")
     lines.append("```")
     lines.append("")
     lines.append(

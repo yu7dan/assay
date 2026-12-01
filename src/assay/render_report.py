@@ -496,12 +496,17 @@ def render(
     add(
         '<p class="note">The recorded series is a set of JSONL files, one line per '
         "observation, and the numbers on this page are computed from them — not typed "
-        "in by hand. The whole series exports as one CSV, one row per chain read:</p>"
+        "in by hand. The whole series exports as one CSV:</p>"
     )
+    csv_name = f"series-{as_of}.csv"
+    legend_name = f"series-{as_of}.columns.md"
     add(
-        "<p><code>assay history --csv --out "
-        + _esc(f"series-{as_of}.csv")
-        + "</code></p>"
+        '<p>The export is written beside this page by the same command that wrote '
+        f'it: <a href="{_esc(csv_name)}">{_esc(csv_name)}</a>'
+        " — one row per chain read, timestamps in UTC, with its column dictionary "
+        f'in <a href="{_esc(legend_name)}">{_esc(legend_name)}</a>. Both links are '
+        "relative, so they resolve from the directory this file sits in — and not "
+        "from a copy of the page that travelled alone.</p>"
     )
     add(
         '<p class="note">The readings in the table are derived; the CSV is the '

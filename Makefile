@@ -1,4 +1,4 @@
-.PHONY: status status-check install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -80,6 +80,12 @@ status:
 
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
+
+# A report is not published until it is in ../site/reports/, because the site
+# deploys `site/` alone. This copies the artefacts and refuses a partial set:
+# a page whose CSV did not travel with it links to a 404.
+publish-reports:
+	. .venv/bin/activate && python tools/publish_reports.py
 
 # Regenerate the README previews. Each one is drawn from the live output of the
 # command it shows — run this after changing a verdict, a criterion or the

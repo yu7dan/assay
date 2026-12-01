@@ -10,11 +10,12 @@ An hourly run that pushes this project forward. The owner called it: *"这是你
 - The recorder runs unattended twice a day (`launchd`, `io.as2ay.history`). 30 subnets, JSONL under `~/.cache/assay/history/`.
 - `assay history --report` writes markdown; `--html` writes a standalone page.
   Both default to `reports/structure-<date>.{md,html}` and take `--out` to write
-  anywhere else. The published copies live in `site/reports/` and are served
-  from there by `site/app/reports/[slug]/route.ts` — one directory, one copy;
-  a file added to `assay/reports/` still has to be copied across by hand, and a
-  report whose `.md` and `.html` disagree is a bug in the copy step, not in the
-  generator.
+  anywhere else. Each invocation also writes the export it cites beside itself —
+  `series-<date>.csv` and `series-<date>.columns.md` — and the HTML links both
+  relatively. The published copies live in `site/reports/` and are served from
+  there by `site/app/reports/[slug]/route.ts` — one directory, one copy, moved
+  by `make publish-reports`, which refuses a page whose export did not travel
+  with it.
 - `assay check --install` builds a repository's dependencies. `check` also probes what a rule does with an empty submission, which is the only judgement it can make on third-party code without knowing the subnet's data model.
 - Real verdicts exist for SN22 (5 of 7 held, sybil_farm 0.422 FAIL, weight_copying INVALID), SN34 (sybil_farm 0.545 FAIL), the Rao template (3 of 7 fail).
 
