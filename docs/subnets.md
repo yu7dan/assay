@@ -75,7 +75,7 @@ Individual shapes worth naming:
 
 | netuid | subnet | paid miners | top-1 share | `gini*` | what it shows |
 |---|---|---|---|---|---|
-| **15** | ORO | 70 | **94.9%** | 0.950 | one operator takes almost the entire paid set |
+| **15** | ORO | 70 | **94.9%** | 0.950 | one uid holds 94.9% — a designated slot, see §2.2.1 |
 | **6** | Numinous | 163 | 7.6% | 0.895 | no single dominant miner, but a long tail earning crumbs |
 | **4** | Targon | 2 | 71.5% | 0.215 | the commodity comes from two hotkeys |
 | **24** | ms.computer | 958 | 0.8% | 0.598 | 1024 UID slots, 93.6% of registered miners earn |
@@ -83,20 +83,93 @@ Individual shapes worth naming:
 | **22** | Desearch | 240 | 0.8% | 0.092 | broad and even |
 
 **netuid 15 and netuid 6 are the two that matter.** They have almost the same
-`gini*` (0.950 vs 0.895) and completely different causes: 15 is one operator
-taking 95%, 6 is a long tail where most earn almost nothing. A single
-concentration number cannot tell those apart, which is why `rate` reports
-components rather than one score.
+`gini*` (0.950 vs 0.895) and completely different shapes: 15 is one slot holding
+almost everything with a thin ladder under it, 6 is a crowd where nobody
+dominates and most earn crumbs. A single concentration number cannot tell those
+apart, which is why `rate` reports components rather than one score.
 
-### 2.3 Subnets used for trend development
+What it cannot tell you is *why*, and this document used to answer that anyway:
+it called 15 "one operator taking almost the entire paid set". Nobody measured
+who that operator is. §2.2.1 is what the subnet's own code says instead.
+
+#### 2.2.1 Why netuid 15's 94.9% is a design, not a capture
+
+A concentration number describes a payout split. It does not say whether a miner
+*won* that share or was *handed* it. On 15 the difference is decisive, and both
+halves are checkable by anyone.
+
+**What the chain read shows.** `assay live --netuid 15`, block 9623724,
+2026-12-01. The table above is the 2026-11-28 scan, which counted 70 paid; this
+read counts 78. Different dates, and the 2026-11-28 number stays as recorded.
+
+| uid | share of the paid set | note |
+|---|---|---|
+| **77** | **94.85%** | one UID; emission 139.914 |
+| 77 others | 5.15% | ladder from 0.1358% down to 0.00153%; first:last **89:1** |
+| **0** | **0.000%** | incentive `0.0`, emission `0.0`, stake 431.9 |
+
+**What the subnet's code says.** `subnet/validator/weight_distribution.py` in
+[ORO-AI/oro](https://github.com/ORO-AI/oro), read 2026-12-01. The weight is a
+u16 vector built from three parts, not from a scoring curve:
+
+- **the top slot** goes to the admin-designated "current top for emissions"
+  (`/v1/public/top`) and is pinned at `U16_MAX = 65535`. With no eligible
+  designation that share is not handed to rank-1 of the race — it burns.
+- **the burn slot** is uid 0, and gets `round(t_burn * total) - tail_sum`,
+  clamped at zero: what the tail does not consume.
+- **the tail** is the survivor set — every qualifier that finished and was
+  neither eliminated nor discarded — weighted `M, M-1, …, 1` in rank order. Its
+  stated purpose is deregistration protection: a survivor has to keep
+  `Emission > 0` to survive `get_neuron_to_prune` after its immunity period.
+
+In the low-burn branch the top is pinned at `U16_MAX` and the burn clamps to
+zero, so the top slot normalises to `65535 / (65535 + tail_sum)` — 94.85%
+against a 5.15% tail. All three predictions land on the read: one slot near the
+u16 maximum, uid 0 at exactly zero, and a monotone ladder carrying the rest.
+
+Every figure above is re-derived from the committed read by
+`tests/test_sn15_evidence.py` (`tests/data/sn15-9623724.json`), which also
+fails if the numbers stop appearing in this document.
+
+**What this does not establish.** The deployed `t_burn` is not recoverable from
+on-chain incentive: the repo's comment cites 0.75 / 0.25 as the current split
+while the vector read here is ≈0.95 / 0.05, so either that comment or the
+deployed config is out of date and this document cannot say which. The exact
+integers do not survive Yuma consensus, which is why the ladder's ratio is 89:1
+and not the 77:1 a clean 77-entry taper would give. And nothing here says who
+operates uid 77 — assay reads weights, not identities.
+
+What survives is the part the old wording got wrong. 94.9% is one **slot**, and
+the mechanism puts it there on purpose; the other 77 UIDs are held at a positive
+but near-zero emission so they are not pruned between races. Reading that as a
+miner capturing a pool is a claim about intent that a weight vector cannot
+support — which is the same objection this tool raises against subnet code.
+
+### 2.3 The observed series
 
 `assay history` was developed against **netuid 8 (Vanta)** and **netuid 64
-(Chutes)** — small enough to read in full, active enough to change.
+(Chutes)** — small enough to read in full, active enough to change. The recorder
+has since moved to a fixed panel: `assay history --record --top 30`, twice a day
+from launchd (`io.as2ay.history`), so the panel is chosen by size and not by
+what the project finds interesting.
 
-**As of 2026-11-29 each has exactly one observation.** A trend requires three.
-This is stated here rather than hidden because the trend feature is currently
-unexercised on real data: the code is tested against synthetic series, and the
-first real three-point trend will not exist until roughly **2026-12-06**.
+**As of 2026-12-01**: 31 subnets in the store, 122 chain reads, 4 full passes
+over the same 30-subnet panel, window **2026-11-28T16:04Z → 2026-11-30T22:16Z**
+(2.3 days at the widest). 30 subnets carry four observations; 64 (Chutes) carries
+one ad-hoc read taken before the panel was set and is reported as a point count
+with no direction.
+
+That window is wide enough to read a direction and not wide enough to call it a
+trend — which is why the report never uses the word. Over it: 15 subnets moved,
+9 did not move by anything measurable, and 6 paid no miner on any read. The
+dated artifacts are the point, and every printed figure comes out of the CSV:
+
+| file | what it is |
+|---|---|
+| `reports/structure-<date>.md` | the report, dated |
+| `reports/structure-<date>.html` | the same page, standalone |
+| `reports/series-<date>.csv` | one row per chain read — the evidence |
+| `reports/series-<date>.columns.md` | the column dictionary for that CSV |
 
 ---
 
@@ -127,4 +200,5 @@ make track        # record today, then read the trend back
 The exact figures above will drift as the network changes — that is the point of
 `assay history`. What should not drift is the direction of the findings: most
 subnets pay validators only, the median paid miner count is in single digits,
-and the two most concentrated subnets fail for opposite reasons.
+and the two most concentrated subnets are concentrated for opposite reasons —
+15 by one designated slot, 6 by a long tail.

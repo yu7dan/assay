@@ -17,7 +17,7 @@ their scoring logic.
 | | |
 |---|---|
 | Version | v0.9.12 |
-| Tests | 415 passing |
+| Tests | 420 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
 <!-- /gen:stats -->
@@ -68,7 +68,7 @@ scoring, median of three samples, empty submissions rejected — still loses 5 o
 
 | netuid | subnet | paid miners | top-1 share | gini* | reading |
 |---|---|---|---|---|---|
-| 15 | ORO | 70 | **94.9%** | 0.950 | one miner takes almost all |
+| 15 | ORO | 70 | **94.9%** | 0.950 | one uid holds 94.9% — a designated slot, not a race |
 | 6 | Numinous | 163 | 7.6% | 0.895 | long tail, most earn crumbs |
 | 4 | Targon | 2 | 71.5% | 0.215 | thin supply |
 | 24 | ms.computer | 958 | 0.8% | 0.598 | 1024 slots, 93.6% paid |

@@ -5,7 +5,12 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 14:35 (0.9.11 — the CSV is the published evidence and
+Last updated: 2026-12-01 16:45 (netuid 15's 94.9% was described as a capture and
+is a design — the subnet's own weight module builds it. §2.2.1 of docs/subnets.md
+now separates the read from the inference, and a test keeps the doc honest. Also
+fixed §2.3, still claiming the series had no data. 420 tests.)
+
+Previous header (2026-12-01 14:35, 0.9.11 — the CSV is the published evidence and
 had no legend. Twelve columns, and `earning_gini` vs `incentive_gini_all` are
 one field apart and mean different populations; neither the site, the docs, nor
 the file itself said so. `CSV_COLUMN_DOCS` now sits beside `CSV_COLUMNS` and
@@ -203,6 +208,22 @@ before concluding a file does not exist. `git clone` still times out entirely.
 ## Iteration log
 
 Newest first. One entry per loop, three lines max.
+
+### 17 — the loudest number in the table was a claim about intent (2026-12-01)
+`docs/subnets.md` called netuid 15 "one operator taking almost the entire paid
+set", and the site put a red badge on it. Nobody had measured who that operator
+is. ORO's own `subnet/validator/weight_distribution.py` says the shape is built:
+the top slot is pinned at `U16_MAX` for an admin-designated top, uid 0 is the
+burn slot, and the rest is an `M…1` ladder over survivors, kept positive so they
+are not pruned between races. The chain read agrees on all three (94.85% / 5.15%
+/ uid 0 = 0.0, block 9623724). §2.2.1 rewritten to separate what the vector shows
+from what it cannot (deployed burn rate, exact integers after consensus, who
+operates the uid); the read is committed as `tests/data/sn15-9623724.json` with
+`tests/test_sn15_evidence.py` re-deriving every figure and failing if the doc
+stops quoting them. Same pass fixed §2.3, which still said the trend feature had
+no real data and would not until 2026-12-06 — it has 122 reads over 2.3 days.
+Docs + tests only, 420 tests, `make status-check` clean, no version bump. Site
+homepage and `lib/docs.ts` carry the same correction.
 
 ### 16 — the first table a user sees was cutting its own contract (0.8.2)
 Walked the on-ramp as a stranger in an empty dir (`assay init` → `assay run`) and
