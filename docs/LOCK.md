@@ -25,8 +25,14 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 07:11
-SCOPE:  — (released: `from enum import StrEnum` is 3.11+ and the package claims
+SINCE:  2026-12-02 07:35
+SCOPE:  — (released: 0.9.36 corrects 0.9.35 — the probe in
+        tests/test_enum_backport.py did an unguarded `del enum.StrEnum`, which
+        raises AttributeError on 3.10 where the attribute never existed, so the
+        test failed on its own subject version and `compat (3.10)` stayed red.
+        One hasattr guard; test-only, package unchanged. Still open and NOT
+        mine: `src/assay/cli.py` + `data/health-*.json` edits in this tree belong
+        to the other worker. Earlier: `from enum import StrEnum` is 3.11+ and the package claims
         >=3.10, so `assay health` did not exist on 3.10 and `compat (3.10)` was
         red on main. A fallback in health.py plus tests/test_enum_backport.py,
         which deletes enum.StrEnum rather than requiring a 3.10 interpreter.
