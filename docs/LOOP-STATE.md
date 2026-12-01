@@ -5,7 +5,27 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 01:50 (0.9.24 — the status page listed five
+Last updated: 2026-12-02 02:58 (0.9.25 — `docs/checkpoint-1.md` is the document a
+judge reads before running anything, and two of its evidence blocks were
+transcriptions of a run rather than the run. The three-tier table said
+`sybil_farm 0.551 … 0.067`; the mechanisms produce 0.556 and 0.113. Worse, the
+pasted terminal block printed `PASS noise_flood … <= 0.05 … 0.121` — a pass beside
+a value that fails the criterion printed next to it — under "4 of 7 scenarios
+broke", where five break and all five are named in the table directly below. Both
+blocks are spliced by `tools/gen_status.py` between `gen:cp-run` and
+`gen:cp-tiers`; the run block is captured stdout, the table is the same
+`build_tiers()` that fills `docs/STATUS.md`, and status-check now compares four
+files. 5 tests hold the property rather than the numbers: every printed PASS must
+satisfy its printed bound, and the summary count must equal the FAIL rows above it
+and the `✗` lines below — internal consistency, which is what the hand-typed copy
+lacked. Same class found on the site the same hour: `lib/docs.ts` recapped SN22 as
+"6 of 7, one unanswered" and "fails none of them" while `/check` on the same site
+said 5 held / one failure and the tool prints 5 passed / 1 failed (sybil 0.422) /
+1 INVALID — fixed, with the table carrying all seven rows. `docs/LOOP-PROMPT.md`'s
+one-word "SN22 (defends)" fixed too. 506 tests, status-check clean, 0.9.25
+published and verified from PyPI in a 3.12 venv.)
+
+Previous header (2026-12-02 01:50, 0.9.24 — the status page listed five
 sections of evidence, two of them lettered D, and not one of them mentioned the
 panel. `docs/STATUS.md` is the page a reader opens to find out where the project
 stands; it described the harness five ways and never said that 30 subnets have
