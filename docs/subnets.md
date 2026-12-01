@@ -153,15 +153,21 @@ has since moved to a fixed panel: `assay history --record --top 30`, twice a day
 from launchd (`io.as2ay.history`), so the panel is chosen by size and not by
 what the project finds interesting.
 
-**As of 2026-12-01**: 31 subnets in the store, 122 chain reads, 4 full passes
-over the same 30-subnet panel, window **2026-11-28T16:04Z → 2026-11-30T22:16Z**
-(2.3 days at the widest). 30 subnets carry four observations; 64 (Chutes) carries
-one ad-hoc read taken before the panel was set and is reported as a point count
-with no direction.
+**As of block 9,626,349 (2026-12-01T10:17Z)**: 31 subnets in the store, 152 chain
+reads, 5 full passes over the same 30-subnet panel, window **2026-11-28T16:04Z →
+2026-12-01T10:17Z** (2.8 days at the widest). 30 subnets carry five observations;
+64 (Chutes) carries one ad-hoc read taken before the panel was set and is reported
+as a point count with no direction.
+
+Those counts move every twelve hours, so treat the block height above — not the
+paragraph — as the identifier for this measurement. `reports/structure-<date>.md`
+regenerates them from the store and prints its own coverage block; a number quoted
+from here without a block is a number from whenever this was typed.
 
 That window is wide enough to read a direction and not wide enough to call it a
-trend — which is why the report never uses the word. Over it: 15 subnets moved,
-9 did not move by anything measurable, and 6 paid no miner on any read. The
+trend — which is why the report never uses the word. Over it: 13 subnets moved;
+9 finished with the same paid count and the same share they started with; 2
+gained paid miners while the share held; and 6 paid no miner on any read. The
 dated artifacts are the point, and every printed figure comes out of the CSV:
 
 | file | what it is |
