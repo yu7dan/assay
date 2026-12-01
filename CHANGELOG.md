@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.15 — 2026-12-01
+
+### The PyPI page still showed the old worked example
+
+`readme = "README.md"` means the repository README is the PyPI long description,
+so a README fix after the tag does not reach the page readers actually land on.
+0.9.14 shipped at a commit where the netuid 2 block still said *4 observations
+over 1.5 days, 3 → 2 paid miners, 33.6% → 50.3%, narrowing on both measures* and
+the paragraph below it still said *122 chain reads … 2.3 days*. The store held
+5 observations over 2.0 days reading the other way, and 152 reads over 2.8 days,
+when the tag was cut.
+
+Nothing in the code differs from 0.9.14. This release exists so the page on PyPI
+states what the store says, and so `main` and the shipped artifact agree — the
+same rule that had a cosmetic reorder reverted after the 0.9.13 tag.
+
+### The README block now demonstrates its own caveat
+
+The example flipped direction on one recording pass: 3 → 2 paid miners became
+3 → 10, and top-1 50.3% → 12.4%. Rather than redraw it, the block keeps both
+readings and says so, because that is the honest illustration of what a
+five-read window supports — which is why the report prints a low/high share
+across every read beside the endpoint pair, and states how many reads its longest
+series holds.
 ## 0.9.14 — 2026-12-01
 
 ### One quantity, typed by hand four times, gave four answers
