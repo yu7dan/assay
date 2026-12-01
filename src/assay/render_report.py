@@ -19,7 +19,14 @@ import html
 from typing import Sequence
 
 from . import __version__
-from .history import Panel, Trend, Unranked, _iso_utc, panel_paragraphs
+from .history import (
+    CSV_COLUMN_DOCS,
+    Panel,
+    Trend,
+    Unranked,
+    _iso_utc,
+    panel_paragraphs,
+)
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
 #: reader sees. Kept short: a table cell is not a paragraph.
@@ -376,6 +383,26 @@ def render(
         '<p class="note">The readings in the table are derived; the CSV is the '
         "measurements they are derived from, so a reader can redo the arithmetic "
         "without trusting this page.</p>"
+    )
+
+    add("<h3>What each column is</h3>")
+    add(
+        '<p class="note">A row is one chain read. Two of the columns are easy to '
+        "confuse, so they are stated separately: <code>earning_gini</code> measures "
+        "the paid set alone, <code>incentive_gini_all</code> measures every "
+        "registered miner including the idle majority, and is context rather than "
+        "a ranking signal.</p>"
+    )
+    add('<div class="scroll"><table>')
+    add("<thead><tr><th>column</th><th>meaning</th></tr></thead>")
+    add("<tbody>")
+    for _name, _doc in CSV_COLUMN_DOCS:
+        add(f"<tr><td><code>{_esc(_name)}</code></td><td>{_esc(_doc)}</td></tr>")
+    add("</tbody></table></div>")
+    add(
+        '<p class="note">The same table prints on its own with '
+        "<code>assay history --csv-docs</code>, so a copy of the CSV does not have "
+        "to travel with this page.</p>"
     )
 
     add("<footer>")

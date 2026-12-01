@@ -9,7 +9,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-404%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-410%20passing-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -392,6 +392,7 @@ assay history --netuid 2                   # read that subnet's line back
 assay history --all --report               # dated markdown over every subnet
 assay history --all --html                 # the same as one standalone page
 assay history --all --csv --out series.csv # the rows those are computed from
+assay history --csv-docs                   # what each of those columns means
 ```
 
 Real output, from the store this project records twice a day:

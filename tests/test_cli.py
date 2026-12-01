@@ -203,6 +203,28 @@ def test_version_flag() -> None:
     assert proc.stdout.strip().startswith("assay ")
 
 
+def test_csv_docs_print_without_a_store(tmp_path: Path) -> None:
+    """The legend has to work on its own.
+
+    Someone holding a CSV exported from another machine has no store and never
+    will; asking for the column meanings must not depend on one existing.
+    """
+    empty = tmp_path / "no-store-here"
+    proc = run_cli("history", "--csv-docs", "--store", str(empty))
+    assert proc.returncode == 0, proc.stderr
+    assert "| column | meaning |" in proc.stdout
+    for column in ("earning_gini", "top1_of_earning", "earning_uids"):
+        assert f"`{column}`" in proc.stdout
+    assert not empty.exists()  # reading a legend does not create a store
+
+
+def test_csv_docs_write_to_out(tmp_path: Path) -> None:
+    out = tmp_path / "columns.md"
+    proc = run_cli("history", "--csv-docs", "--store", str(tmp_path / "s"), "--out", str(out))
+    assert proc.returncode == 0, proc.stderr
+    assert "| `netuid` |" in out.read_text(encoding="utf-8")
+
+
 def test_list_names_the_adversaries() -> None:
     proc = run_cli("list")
     assert proc.returncode == 0

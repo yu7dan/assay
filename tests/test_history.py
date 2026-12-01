@@ -395,6 +395,50 @@ def test_csv_exports_every_observation_with_a_readable_timestamp(tmp_path):
     assert "1795881881" not in text  # epoch floats are not a citation
 
 
+def test_csv_dictionary_names_exactly_the_columns_the_export_writes():
+    """The legend is derived, not typed: one entry per column, same order.
+
+    A dictionary that describes a column the file does not have — or skips one it
+    does — is worse than none, because a reader trusts it.
+    """
+    assert [c for c, _ in H.CSV_COLUMN_DOCS] == list(H.CSV_COLUMNS)
+    assert all(doc.strip() for _, doc in H.CSV_COLUMN_DOCS)
+
+
+def test_csv_dictionary_separates_the_two_gini_columns():
+    """The one pair a reader is certain to confuse. If the text ever stops
+    distinguishing them, the column meanings have collapsed into each other."""
+    docs = dict(H.CSV_COLUMN_DOCS)
+    assert "paid miners only" in docs["earning_gini"]
+    assert "every registered miner" in docs["incentive_gini_all"]
+
+
+def test_csv_dictionary_renders_every_column_as_a_table_row():
+    text = H.render_csv_dictionary("2026-12-01")
+    assert text.count("| `") == len(H.CSV_COLUMNS)
+    for name, _ in H.CSV_COLUMN_DOCS:
+        assert f"`{name}`" in text
+    assert "not" in text.lower() and "price" in text.lower()
+
+
+def test_the_report_carries_the_column_dictionary(tmp_path):
+    """A page that points at a CSV without saying what its columns are makes the
+    reader trust it instead of check it."""
+    H.record(
+        [obs(1, ts=0.0), obs(1, ts=20 * HOUR, earning=2), obs(1, ts=44 * HOUR, earning=2)],
+        store=tmp_path, min_interval=0,
+    )
+    trends = [H.trend(1, store=tmp_path)]
+    thin = H.unranked(store=tmp_path)
+    md = H.render_report(trends, as_of="2026-12-01", thin=thin)
+    from assay.render_report import render as render_html
+
+    page = render_html(trends, as_of="2026-12-01", thin=thin)
+    for name in H.CSV_COLUMNS:
+        assert f"`{name}`" in md
+        assert f"<code>{name}</code>" in page
+
+
 def test_csv_survives_a_name_that_would_break_the_columns(tmp_path):
     import csv
 

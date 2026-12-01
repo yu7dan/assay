@@ -213,6 +213,8 @@ def _build_parser() -> argparse.ArgumentParser:
                       help="write a standalone HTML report to --out (default: reports/<date>.html)")
     hist.add_argument("--csv", action="store_true",
                       help="write every recorded observation as CSV (the evidence under the report)")
+    hist.add_argument("--csv-docs", action="store_true",
+                      help="print what each CSV column means, as markdown")
     hist.add_argument("--out", help="where to write the report or the CSV")
     hist.add_argument("--format", "-f", choices=["table", "json"], default="table")
     hist.add_argument("--no-color", action="store_true")
@@ -1109,6 +1111,23 @@ def cmd_history(args: argparse.Namespace) -> int:
     from .live import ChainUnavailable, fetch_metagraph
 
     store = _Path(args.store).expanduser() if args.store else None
+
+    # ---- the CSV's own legend ---------------------------------------------
+    # Static text, so it prints even when nothing has been recorded yet: a
+    # reader holding a CSV from someone else's machine still needs to know what
+    # the columns are.
+    if args.csv_docs:
+        import datetime as _dt
+
+        text = hist_mod.render_csv_dictionary(_dt.date.today().isoformat())
+        if args.out:
+            out_path = _Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(text, encoding="utf-8")
+            print(f"wrote {out_path}", file=sys.stderr)
+        else:
+            print(text, end="")
+        return 0
 
     # ---- record -----------------------------------------------------------
     if args.record:

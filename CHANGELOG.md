@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.11 — 2026-12-01
+
+### The evidence was published without a legend
+
+The report hands a reader a CSV and says the numbers on the page are derived from
+it — then never says what any column is. Twelve columns, and `earning_gini` sits
+two fields away from `incentive_gini_all`: the first is the Gini of the *paid*
+set and the column the scan ranks on, the second is the Gini of every registered
+miner including the hundreds that earn nothing, and is context only. Nothing on
+the page, in `docs/`, or in the CSV said which was which. A file only its author
+can interpret is not evidence; it is an assertion with commas in it.
+
+The dictionary is now a single tuple beside `CSV_COLUMNS`, and it renders in
+three places from that one tuple: a table in the markdown report, the same table
+on the standalone HTML page, and `assay history --csv-docs` on its own — so a
+copy of the export does not have to travel with the page that cites it. The
+column order in the dictionary is asserted equal to the export's, because a
+legend that names a column the file does not have is worse than none.
+
+`--csv-docs` reads nothing, so it works with no store and no network.
+
+Three tests: the dictionary matches `CSV_COLUMNS` exactly, the two Gini columns
+are described as different things, and both rendered reports carry every column.
+
 ## 0.9.10 — 2026-12-01
 
 ### The page explained a move it had not measured

@@ -5,7 +5,15 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 13:30 (0.9.9 — the report now states which subnets it
+Last updated: 2026-12-01 14:35 (0.9.11 — the CSV is the published evidence and
+had no legend. Twelve columns, and `earning_gini` vs `incentive_gini_all` are
+one field apart and mean different populations; neither the site, the docs, nor
+the file itself said so. `CSV_COLUMN_DOCS` now sits beside `CSV_COLUMNS` and
+renders in the markdown report, the HTML page, and `assay history --csv-docs`
+(works with no store). The site's reports index links each CSV to its legend.
+410 tests, `make status-check` clean.)
+
+Previous header (2026-12-01 13:30, 0.9.9 — the report now states which subnets it
 records and why those, and separates a panel member from a one-off record. Same
 round, second fix: the site stated three different test counts and rendered its
 own version as "unknown" in production; it now reads both from one generated
