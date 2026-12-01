@@ -13,6 +13,10 @@ running the three reference mechanisms.
 The README's test badge is regenerated from the same count. It said "216 passing"
 at v0.9.9, when pytest collected 403 — a hand-typed number on the page a judge or
 a PyPI visitor reads first, drifting exactly the way this script exists to stop.
+The README's "Status, stated plainly" table was worse: it is the block a reader
+uses to calibrate the whole page, and it still said `v0.7.8 / 267 tests` in
+0.9.22 — 25 releases of drift in the same file that carried a correct badge two
+screens up, plus a third count in the Develop block. All three come from here now.
 
 Only the text between the two marker pairs is touched, so prose can be edited
 freely without being clobbered.
@@ -43,6 +47,19 @@ TIER_MECHS = ("naive_flat", "quality_only", "hardened")
 README = ROOT / "README.md"
 #: The shields.io badge carrying the case count, e.g. `badge/tests-403%20passing`.
 BADGE = re.compile(r"(badge/tests-)(\d+)(%20passing)")
+
+#: README's "Status, stated plainly" table. It is the block a reader uses to
+#: calibrate everything above it, and it said `v0.7.8 / 267 tests` while the
+#: package on PyPI was 0.9.22 with 488 collected — a fourteen-release gap in the
+#: one table whose job is to be current. The same file also carried a third
+#: count ("make test # 174 tests") further down, so the README disagreed with
+#: itself twice before a stranger had to. Derived here from the same sources the
+#: rest of this script uses; the judgement rows stay hand-written outside it.
+README_STATUS_OPEN = "<!-- gen:readme-status -->"
+README_STATUS_CLOSE = "<!-- /gen:readme-status -->"
+#: The CI matrix is the evidence for the supported range, so it is the thing
+#: read. `pyproject.toml` only claims `>=3.10`; the matrix is what actually runs.
+CI = ROOT / ".github" / "workflows" / "assay.yml"
 
 
 def package_version() -> str:
@@ -100,6 +117,44 @@ def commands() -> list[str]:
 
 def docs_pages() -> int:
     return len(list((ROOT / "docs").glob("*.md"))) - 1  # STATUS.md is this page
+
+
+def python_range() -> str | None:
+    """`3.10–3.13`, read off the CI matrix rather than remembered.
+
+    Returns None when the matrix cannot be read, so the row is left out instead
+    of asserting a range nothing backs up.
+    """
+    try:
+        text = CI.read_text()
+    except OSError:
+        return None
+    match = re.search(r"python:\s*\[([^\]]+)\]", text)
+    if not match:
+        return None
+    versions = [v.strip().strip("\"'") for v in match.group(1).split(",")]
+    versions = [v for v in versions if re.fullmatch(r"\d+\.\d+", v)]
+    if not versions:
+        return None
+    lo, hi = versions[0], versions[-1]
+    return lo if lo == hi else f"{lo}–{hi}"
+
+
+def build_readme_status() -> str:
+    """README's status table: the three numbers a reader checks first."""
+    version = package_version()
+    cells = [
+        ("version", f"**v{version}**, published on PyPI"),
+        ("tests", f"{test_count()} passing"),
+        ("commands", str(len(commands()))),
+        ("install it", f'`pip install "assay-bittensor=={version}"`'),
+    ]
+    span = python_range()
+    if span:
+        cells.insert(2, ("python", f"{span}, CI on every one"))
+    lines = ["| | |", "|---|---|"]
+    lines += [f"| {k} | {v} |" for k, v in cells]
+    return "\n".join(lines)
 
 
 def run_tiers() -> tuple[list[str], dict[str, dict[str, tuple[str, float]]]]:
@@ -182,13 +237,15 @@ def build_live() -> str:
     )
 
 
-def splice(text: str, open_marker: str, close_marker: str, body: str) -> str:
+def splice(
+    text: str, open_marker: str, close_marker: str, body: str, where: Path = PAGE
+) -> str:
     pattern = re.compile(
         re.escape(open_marker) + r".*?" + re.escape(close_marker), re.DOTALL
     )
     replacement = f"{open_marker}\n{body}\n{close_marker}"
     if not pattern.search(text):
-        raise SystemExit(f"markers {open_marker} … {close_marker} not found in {PAGE}")
+        raise SystemExit(f"markers {open_marker} … {close_marker} not found in {where}")
     return pattern.sub(lambda _: replacement, text, count=1)
 
 
@@ -205,11 +262,14 @@ def render_loop() -> str:
 
 
 def render_readme() -> str:
-    """The README with its test badge carrying the collected count, not a memory."""
+    """The README with its test badge and status table carrying measured values."""
     text = README.read_text()
     if not BADGE.search(text):
         raise SystemExit(f"test badge not found in {README}")
-    return BADGE.sub(lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1)
+    text = BADGE.sub(lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1)
+    return splice(
+        text, README_STATUS_OPEN, README_STATUS_CLOSE, build_readme_status(), README
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -233,7 +293,10 @@ def main(argv: list[str]) -> int:
                 + " — run python tools/gen_status.py"
             )
             return 1
-        print("docs/STATUS.md, the README badge and the loop's live block match")
+        print(
+            "docs/STATUS.md, the README badge and status table, "
+            "and the loop's live block all match the tree"
+        )
         return 0
 
     PAGE.write_text(fresh)

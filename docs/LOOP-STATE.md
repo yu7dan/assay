@@ -5,21 +5,26 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 23:40 (0.9.20 — the report printed a top-1 share for paid
-sets of zero and one, where the number is fixed before the chain is read: nobody
-paid records 0.0 and a single paid miner holds 1.0 by definition. Netuid 14 read
-`0 · 2 · 1 · 3 · 2` paid miners and the table showed `0.0%–100.0%` as its range —
-one end from a read with no set, the other from a read with one — with the pair
-labelled "more concentrated". Three of the five reads could hold a share and they
-span 59.7%–89.0%. `MIN_PAID_FOR_SHARE = 2` names the boundary;
-`top1_then_share`/`top1_now_share` are `None` below it, the range drops those
-reads and says `(3 of 5 reads)`, and the reading becomes "more paid miners, no
-share to compare against". Netuids 9, 17 and 120 paid exactly one miner on every
-read and were counted as having *held their structure*; `stable_breakdown` now
-splits them out, so the summary reads 6 held / 2 gained / 3 one miner / 6 nobody
-and matches the section under it. 483 tests, status-check clean, released and
-verified from PyPI; site facts synced 0.9.19 → 0.9.20 and the live report shows
-the new range.)
+Last updated: 2026-12-02 00:45 (0.9.23 — the entry documents described the same
+project three different ways, and the worst of them is the block a reader uses to
+decide whether to trust the page. README's `Status, stated plainly` read
+`v0.7.8, published on PyPI` and `267 passing` while PyPI served 0.9.22 and pytest
+collected 488 — with the badge two screens above carrying the right count and the
+Develop block carrying a third (`make test # 174 tests`). The table is spliced
+now, between `gen:readme-status` markers, from the package version, pytest's own
+collection, the argument parser, the CI matrix and the version pin (the old one
+told a reader to `pip install assay-bittensor==0.7.8`), and `make status-check`
+compares the whole README. Outside the package: the Checkpoint #1 draft scored
+itself on 58 tests, and the local STATUS page still said `v0.4 / 129 tests` with
+PyPI `blocked on a human` — both corrected against the generated page, each
+carrying the date its count was read. 493 tests, status-check clean, released and
+verified from PyPI.)
+
+Previous header (2026-12-01 23:44, 0.9.21–0.9.22 — `docs/LOOP-STATE.md` itself
+carried a fourteen-release-old standing table and is now generated; then the two
+renderers rounded the same flat delta differently. Both in `CHANGELOG.md`; this
+header had not been brought forward for either, which is the same defect one
+level up.)
 
 Previous header (2026-12-01 22:52, 0.9.19 — the Moving table's Δ is two reads and the
 page printed it under a two-day window, which composes into a claim neither line
@@ -184,8 +189,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.22 |
-| Tests | 488 passing |
+| Version | v0.9.23 |
+| Tests | 493 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |
@@ -280,11 +285,13 @@ item left standing is a wasted iteration — same defect as a stale number.
    on a machine without it.
 5. **Get `action.yml` onto the GitHub Marketplace** — needs a release with it in
    the root plus ticking the listing; check whether that needs the user.
-6. **Watch for hand-typed numbers.** `make status-check` now covers
-   `docs/STATUS.md`, the README test badge, and this file's live block. It does
-   not cover the site's `lib/facts.json` (sync it by hand from `docs/STATUS.md`
-   after every release — 0.9.20 shipped with it two releases behind) or the prose
-   in `README.md`. Any number typed by hand is a future lie.
+6. **Watch for hand-typed numbers.** `make status-check` covers
+   `docs/STATUS.md`, the README badge *and* the README status table (whole file
+   compared, so any edit there fails until regenerated), and this file's live
+   block. It does not cover the site's `lib/facts.json` (sync it by hand from
+   `docs/STATUS.md` after every release — 0.9.20 shipped with it two releases
+   behind) or prose elsewhere in `README.md`. Any number typed by hand is a
+   future lie; the ones in this directory's other documents are the open case.
 
 **Network notes for the next iteration** (learned the hard way): `api.github.com`
 and `raw.githubusercontent.com` both work but are flaky — a fetch timed out once

@@ -9,7 +9,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-488%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-493%20passing-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -662,11 +662,23 @@ A harness that overstates its coverage is worse than none, so:
 
 ## Status, stated plainly
 
+<!-- gen:readme-status -->
 | | |
 |---|---|
-| version | **v0.7.8, published on PyPI** |
-| tests | 267 passing, Python 3.10–3.13 |
+| version | **v0.9.23**, published on PyPI |
+| tests | 493 passing |
+| python | 3.10–3.13, CI on every one |
 | commands | 12 |
+| install it | `pip install "assay-bittensor==0.9.23"` |
+<!-- /gen:readme-status -->
+
+The numbers above are spliced from the tree by `tools/gen_status.py`, and
+`make status-check` fails when they disagree with it. They were typed by hand in
+the 0.7.8 commit on 2026-11-29 and left exactly there for the 25 releases that
+followed. The rows below are judgement, so they stay written by hand:
+
+| | |
+|---|---|
 | real users | **none yet** |
 | what is proven | the model reproduces on-chain rewards (17 subnets, median TVD 0.001); the conformance vectors match byte-for-byte |
 | what is not | that any subnet has been made safer by it |
@@ -677,17 +689,19 @@ real defect before an attacker does. That thesis is untested.
 
 **The second-honest row is the install advice.** 0.4.1 crashed on `assay init`
 with `KeyError: 'uid'` and never wrote a file, which is the bug that made a test
-suite for the CLI necessary in the first place. Anything from 0.6.0 up works;
-0.7.8 is current and adds `assay check`, which finds the scoring rule in a
+suite for the CLI necessary in the first place. Anything from 0.6.0 up works.
+The current release adds `assay check`, which finds the scoring rule in a
 repository so you do not have to write an adapter to try the tool — and, when the
 rule takes the subnet's own data model, writes a scaffold that opens on a laptop
 without bittensor installed.
 
 Some mirrors still serve 0.4.1 because they cached it before the release. If
-`assay --version` says something older than 0.7.1, pin the version:
+`assay --version` says something older than 0.7.1, pin the version — the
+`install it` line in the table above is spliced from the package, so it names the
+release that was actually published:
 
 ```bash
-pip install --index-url https://pypi.org/simple "assay-bittensor==0.7.8"
+pip install --index-url https://pypi.org/simple "assay-bittensor==<the version above>"
 ```
 
 Or work from a clone:
@@ -705,12 +719,16 @@ neither is confused for the other.
 <tr><td><b>Now</b></td><td>
 Seven adversary scenarios · validator-side consensus modelling · live metagraph
 replay · batch scan · <b>history and trend</b> · <b>structural rating</b> ·
-verified reward model · <code>btauth/1</code> conformance · CI action · on PyPI.
+verified reward model · <code>btauth/1</code> conformance · CI action · on PyPI ·
+<b>dated structural reports</b> built from accumulated history and published at
+<a href="https://assay-bittensor.vercel.app/reports">/reports</a>, with the CSV
+beside each one.
 </td></tr>
 <tr><td><b>Next</b></td><td>
-A public monthly structural report built from accumulated history, so the data
-starts existing before anyone is asked to rely on it. Real validator weight
-vectors replayed as adversarial input rather than modelled stake.
+A window long enough for a direction to survive a rerun — the reports say how
+many reads and days they rest on, and that number is still two days. Real
+validator weight vectors replayed as adversarial input rather than modelled
+stake.
 </td></tr>
 <tr><td><b>Then</b></td><td>
 Hosted CI with report history and regression alerts. Mechanism audits as an
@@ -739,7 +757,7 @@ question.
 
 ```bash
 make install     # editable install + pytest
-make test        # 174 tests
+make test        # the suite — count is in the status table above
 make probe       # three reference mechanisms, side by side
 make consensus   # validator-side scenarios
 make rate        # structural scores across the largest subnets

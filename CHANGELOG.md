@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.9.23 — 2026-12-02
+
+### The status table a reader calibrates by was 25 releases old
+
+README's `Status, stated plainly` read `v0.7.8, published on PyPI` and `267
+passing` while the package on PyPI was 0.9.22 and pytest collected 488 — and the
+badge two screens above it carried the right count, and the Develop block carried
+a third (`make test # 174 tests`). Three numbers for one suite, in one file, on
+the page PyPI renders as the project description. The table is the block a reader
+uses to decide whether to trust everything above it, so a wrong one costs more
+than a missing one.
+
+It is spliced now, between `gen:readme-status` markers, from the same sources the
+rest of `tools/gen_status.py` uses: version from the package, tests from pytest's
+own collection, commands from the argument parser, the supported Python range
+from the CI matrix rather than from memory, and the install pin from the version —
+a reader following the old one was told to `pip install assay-bittensor==0.7.8`.
+`make status-check` compares the whole README, so this drifts into a red build
+instead of onto PyPI. Five tests in `tests/test_readme_status.py` pin the halves.
+
+Two prose claims removed with it: `make test` no longer carries a count (the
+generated table has it), and the roadmap's **Next** no longer lists a public
+structural report as future work — reports have been published daily since 0.9.19
+with the CSV beside them.
+
+Outside the package, the entry documents were saying the same thing with three
+different numbers: the Checkpoint #1 draft scored itself on `58 tests`, and the
+local status page still said `v0.4 / 129 tests` with PyPI `blocked on a human`
+when the package had 25 releases behind it. Corrected against the generated page,
+each carrying the date the count was read.
+
 ## 0.9.22 — 2026-12-01
 
 ### The two pages rounded the same row differently
