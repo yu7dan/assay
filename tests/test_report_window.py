@@ -17,9 +17,12 @@ import re
 from assay import render_report
 from assay.history import (
     READING_SUMMARY,
+    STABLE_READING,
+    STABLE_SUMMARY,
     Trend,
     reading_breakdown,
     reading_breakdown_sentence,
+    stable_breakdown,
     render_report as render_markdown,
     unchanged_sentences,
     window_reach,
@@ -106,12 +109,12 @@ def test_breakdown_counts_every_subnet_it_is_given():
 
 
 def test_every_reading_the_report_can_print_has_a_summary_phrase():
-    """A reading missing from READING_SUMMARY must fail here, not vanish from
+    """A reading missing from the phrase tables must fail here, not vanish from
     the sentence and silently make it stop adding up."""
     named = {key for key, _ in READING_SUMMARY}
-    # The labels trend.reading can return, verbatim from the property.
+    # The labels trend.reading can return, verbatim from the property, minus the
+    # one that is not a single case: STABLE_READING is counted as three buckets.
     assert named == {
-        "stable over this window",
         "supply base narrowing on both measures",
         "supply base narrowing",
         "fewer paid miners",
@@ -120,6 +123,8 @@ def test_every_reading_the_report_can_print_has_a_summary_phrase():
         "supply base widening",
         "less concentrated",
     }
+    assert {key for key, _ in STABLE_SUMMARY} == set(stable_breakdown([make()]))
+    assert STABLE_READING == make().reading
 
 
 def test_the_summary_sentence_accounts_for_every_rated_subnet():
@@ -128,6 +133,50 @@ def test_the_summary_sentence_accounts_for_every_rated_subnet():
     sentence = reading_breakdown_sentence(trends)
     counts = [int(n) for n in re.findall(r"(\d+) ", sentence)]
     assert sum(counts[1:]) == len(trends)
+
+
+def test_a_subnet_that_paid_nobody_is_not_summarised_as_holding_structure():
+    """The 2026-12-01 page printed "Of the 30 subnets with a direction here, 17
+    held their structure" over an Unchanged section whose own text says six of
+    them have no payout structure to hold. Both readings of that set were on the
+    same page, one paragraph apart."""
+    silent = make(10, "Pareton", earning_then=0, earning_now=0,
+                  top1_then=0.0, top1_now=0.0)
+    held = make(1, "Held")
+    trends = [held, silent]
+    parts = dict((phrase, n) for n, phrase in reading_breakdown(trends))
+    assert parts["paid no miner on any read"] == 1
+    assert parts["held their structure"] == 1
+    assert sum(parts.values()) == len(trends)
+
+    sentence = reading_breakdown_sentence(trends)
+    # Both of them used to be counted as "2 held their structure".
+    assert "2 held their structure" not in sentence
+    assert "1 held their structure" in sentence
+    assert "1 paid no miner on any read" in sentence
+    # And it cannot call all of them directional either.
+    assert "with a direction" not in sentence
+
+
+def test_the_summary_and_the_unchanged_section_count_the_same_rows():
+    """One partition, two readings of it. These drifted apart once; the counts
+    in the sentence must be the counts of the sentences under the heading."""
+    silent = make(10, "Pareton", earning_then=0, earning_now=0,
+                  top1_then=0.0, top1_now=0.0)
+    grew = make(42, "CADmind", earning_then=5, earning_now=6,
+                top1_then=0.20, top1_now=0.204)
+    held = make(1, "Held")
+    trends = [held, grew, silent, narrowed()]
+    summary = dict((phrase, n) for n, phrase in reading_breakdown(trends))
+    section = " ".join(unchanged_sentences(trends))
+    for phrase, count, needle in (
+        ("held their structure", summary["held their structure"], "finished the window"),
+        ("gained paid miners while the share held", summary["gained paid miners while the share held"], "gained paid miners"),
+        ("paid no miner on any read", summary["paid no miner on any read"], "paid no miner at all"),
+    ):
+        assert f"{count} subnet(s)" in section or f"**{count} more" in section
+        assert needle in section
+        assert phrase in summary
 
 
 def test_summary_does_not_say_zero_narrowed_above_narrowed_rows():

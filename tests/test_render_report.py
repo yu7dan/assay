@@ -80,7 +80,17 @@ def test_the_head_count_matches_the_rows():
 def test_it_states_the_window_and_the_coverage():
     html = page([make()])
     assert "1.5 days" in html or "1.5–1.5" in html
-    assert "subnets with a readable direction" in html
+    assert "subnets with enough history to read" in html
+
+
+def test_a_subnet_paid_nobody_is_not_counted_as_a_direction():
+    """The tile counts every subnet with three observations. Six of the 30 in
+    the 2026-12-01 store paid no miner on any read, and the Unchanged section
+    below the tile says so — the tile cannot call all 30 directional."""
+    silent = make(10, "Pareton", earning_then=0, earning_now=0,
+                  top1_then=0.0, top1_now=0.0)
+    html = page([make(), silent])
+    assert "subnets with a readable direction" not in html
 
 
 def test_it_counts_subnets_it_cannot_report_on():

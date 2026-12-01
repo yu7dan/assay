@@ -80,19 +80,19 @@ a { color: var(--accent); }
 </header>
 <h2>Coverage</h2>
 <ul class="stats">
-<li><b>30</b><span>subnets with a readable direction</span></li>
+<li><b>30</b><span>subnets with enough history to read</span></li>
 <li><b>2.0–2.8 days</b><span>span of the series</span></li>
 <li><b>13</b><span>moved measurably</span></li>
 <li><b>17</b><span>unchanged</span></li>
 <li><b>1</b><span>still below three observations</span></li>
 </ul>
 <p class="note">A direction needs three observations spaced across days. Subnets below that threshold are counted here and excluded from the table — never dropped, because a report that shows only its good cases misstates its own coverage.</p>
-<p class="note">First observation 2026-11-28T16:04Z, last 2026-12-01T10:17Z — <b>152</b> chain reads in <b>31</b> subnets (150 in the 5 full passes, 2 in the earlier record). Those two timestamps are the store's window, which is every read this project holds rather than every read the panel has. In blocks the store spans <b>9,604,793 → 9,626,349</b>, at both ends of every series. A timestamp is when this machine's clock said the read happened; a block is the state that was read, and anyone with a node can return to it. Panel window: 2026-11-29T09:42Z → 2026-12-01T10:17Z (2.0 days, blocks 9,611,770 → 9,626,349), the 150 reads inside the full passes — what the table below is computed from; the store&#x27;s window above is wider than this one.</p>
+<p class="note">First observation 2026-11-28T16:04Z, last 2026-12-01T10:17Z — <b>152</b> chain reads in <b>31</b> subnets (150 in the 5 full passes, 2 in the earlier record). Those two timestamps are the store's window, which is every read this project holds rather than every read the panel has. In blocks the store spans <b>9,604,793 → 9,626,349</b> — the earliest first block and the latest last block, at both ends of every series. A timestamp is when this machine's clock said the read happened; a block is the state that was read, and anyone with a node can return to it. Panel window: 2026-11-29T09:42Z → 2026-12-01T10:17Z (2.0 days, blocks 9,611,770 → 9,626,349), the 150 reads inside the full passes — what the table below is computed from; the store&#x27;s window above is wider than this one.</p>
 <p class="note">Chain: <code>finney</code> on 30 of 152 reads; the other 122 predate the field.</p>
 <p class="note"><b>5</b> full recording passes of 30 subnets. A pass is every observation taken inside a single stretch of minutes; the count is what the twice-daily cadence actually delivered, and a pass the machine slept through is missing here rather than interpolated.</p>
 <p class="note">Which subnets these are: the recorder is invoked as <code>assay history --record --top 30</code>, which takes the registered subnets with the most neurons on the chain — netuid 0, the root, excluded. The ranking is size, not anything this project thinks looks interesting, and the same rule picks the panel on every pass.</p>
 <p class="note">All 30 subnets were read on every one of the 5 full passes — the panel has not lost or gained a member.</p>
-<p class="note">One more subnet is in the store without a full pass behind it: 64 (Chutes, once, 2026-11-28T16:04Z). That is an ad-hoc record taken before the panel was set, not a member of it — which is why the table above gives it a point count and no direction.</p>
+<p class="note">One more subnet is in the store without a full pass behind it: 64 (Chutes, once, 2026-11-28T16:04Z). That is an ad-hoc record taken before the panel was set, not a member of it — which is why Coverage lists it with a point count and no reading.</p>
 <p class="note">The same record also read 1 panel member (8), so that series starts before the panel&#x27;s first pass. The panel&#x27;s own window is the full-pass one under Coverage; the store&#x27;s is the wider number, and the difference is this record.</p>
 <p class="note">A subnet that leaves the top set stops being observed until it returns. It stays in the store and is counted here rather than being dropped, because a panel that silently discards its dropouts is not a longitudinal record.</p>
 <p class="note">Recorded but not yet rateable: 64 (Chutes, 1 point).</p>
@@ -122,7 +122,7 @@ a { color: var(--accent); }
 <p><b>paid miners</b> is the number of UIDs that earned anything in the epoch observed. <b>top-1 share</b> is the largest single supplier's fraction of that paid set. A paid set shrinking while top-1 rises is the shape a subnet would have if it came to depend on one operator. The longest series here is netuid 8&rsquo;s 6 reads over 2.8 days, and that cannot show that it has.</p>
 <p><b>top-1 share</b> and its <b>Δ</b> are the first and last read. <b>top-1 over the window</b> is every read — the lowest and highest share seen, which is why it can be wider than the pair beside it. Where it is, the subnet's concentration moved in both directions during the window and the delta describes two endpoints rather than a trend.</p>
 <p><b>blocks</b> is the chain height at those two reads, for that subnet. It is the pair to quote when citing a row: the values beside it were read from the state of the chain at that height, and a range under Coverage is the whole panel's, not this subnet's. A side with no recorded block reads — rather than borrowing its neighbour's.</p>
-<p class="note">Of the 30 subnets with a direction here, 17 held their structure, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set — one miner joining a set of three is a different event from one miner joining a set of nine hundred — so the counts sit in the table beside the reading. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.</p>
+<p class="note">Of the 30 subnets with enough history to read, 9 held their structure, 2 gained paid miners while the share held, 6 paid no miner on any read, 6 paid fewer miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less concentrated. Among the 13 that moved, the paid-set count moved by a median of 2 UIDs, from 0 to 111 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set — one miner joining a set of three is a different event from one miner joining a set of nine hundred — so the counts sit in the table beside the reading. Over 2.0 days this is not a finding about the network; it becomes one as the window lengthens.</p>
 <p><b>This is not investment advice and says nothing about price.</b> A narrowing supply base is not proof of a defect — the commodity may simply need fewer operators now. A widening one is not a reason to hold anything. Both are observations about structure, and a structure can be healthy or unhealthy for reasons this does not measure.</p>
 <h2>Reproducing it</h2>
 <p>The tool is <code>assay-bittensor</code> on PyPI, MIT licensed. Each observation is a chain read:</p>
@@ -151,6 +151,6 @@ a { color: var(--accent); }
 </tbody></table></div>
 <p class="note">The same table prints on its own with <code>assay history --csv-docs</code>, so a copy of the CSV does not have to travel with this page.</p>
 <footer>
-<p>Generated by <code>assay-bittensor 0.9.17</code> on 2026-12-01 20:32 — the version that wrote this page, which is what a citation should name. Observation times are the recorder's, not a market's.</p>
+<p>Generated by <code>assay-bittensor 0.9.18</code> on 2026-12-01 21:30 — the version that wrote this page, which is what a citation should name. Observation times are the recorder's, not a market's.</p>
 </footer>
 </div></body></html>

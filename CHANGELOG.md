@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.9.18 — 2026-12-01
+
+### The summary said 17 held their structure; six of them had none to hold
+
+The same page, one paragraph apart:
+
+> **6 more paid no miner at all** — 0 UIDs earned on every read … They are listed
+> separately because stability is the wrong word for them: a subnet whose miner
+> payout is zero on every read has no payout structure to hold, and the zero is
+> the observation.
+
+> Of the 30 subnets with a direction here, **17 held their structure** …
+
+Both are about the same rows. `reading` answers "did the endpoints move", and 0
+earning on every read gives 0 → 0 — no count moved, no share moved — so a subnet
+that paid nobody comes back labelled the same as one that held. The Unchanged
+section learned to say so in 0.9.16. The closing sentence above it kept counting
+them as held, and so the report stated two different things about six subnets.
+
+`STABLE_READING` is now named once, and `stable_breakdown()` splits it into
+`held` / `grew` / `nobody` — one partition, read by both the summary sentence and
+the Unchanged section, so the two cannot describe the same set differently. The
+2026-12-01 sentence becomes:
+
+`Of the 30 subnets with enough history to read, 9 held their structure, 2 gained
+paid miners while the share held, 6 paid no miner on any read, 6 paid fewer
+miners, 3 paid more miners into a more concentrated set, 3 widened, 1 became less
+concentrated.`
+
+The counts are the counts of the sentences under the heading — 9 / 2 / 6 — and
+the totals still add to 30. `READING_SUMMARY` now lists only the readings that
+describe a movement; the stable reading is in `STABLE_SUMMARY`, because it was
+never one case.
+
+### "Direction" was claimed for subnets the page says have none
+
+The same six. Coverage read *30 subnets with enough history to report a
+direction* and the HTML tile *30 subnets with a readable direction*, while the
+page's own Unchanged section said those six have no payout structure to hold and
+therefore no direction to read. Both now say *enough history to read*, and the
+summary sentence opens *with enough history to read* rather than *with a
+direction here*.
+
+### Two pointers that pointed at nothing
+
+- Coverage, of the stray netuid 64: *which is why **the table above** gives it a
+  point count and no direction.* There is no table above — Coverage is the first
+  section, and the only tables are below it. It now names the thing that does
+  give it a point count: *which is why Coverage lists it with a point count and
+  no reading.*
+- The block window printed a pair and then a phrase with no subject: *9,604,793 →
+  9,626,349, at both ends of every series.* At both ends of every series **what**?
+  It now says which of the blocks these two are: *the earliest first block and
+  the latest last block, at both ends of every series*. The line is the citation
+  anchor for the whole page; an anchor that does not say what it anchors is not
+  one.
+
+459 tests. Three of them are new and hold this shape: a no-payout subnet must not
+be counted as holding structure, the summary's counts must match the Unchanged
+section's, and no page may call a subnet with three observations directional.
+
 ## 0.9.17 — 2026-12-01
 
 ### Coverage printed one window and there were two

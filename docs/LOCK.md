@@ -25,8 +25,9 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 20:38
-SCOPE:  — (released: 0.9.17, Coverage printed one window while the tables were computed from a different one)
+SINCE:  2026-12-01 21:55
+SCOPE:  — (released: 0.9.18, the closing summary counted six subnets that paid no
+        miner on any read under "held their structure")
 ```
 
 ## Why a file and not a convention

@@ -22,6 +22,7 @@ from typing import Sequence
 from . import __version__
 from .history import (
     CSV_COLUMN_DOCS,
+    STABLE_READING,
     Panel,
     Trend,
     Unranked,
@@ -199,7 +200,7 @@ def render(
         "mixed — more miners, but more concentrated": 4,
         "supply base widening": 5,
         "less concentrated": 6,
-        "stable over this window": 8,
+        STABLE_READING: 8,
     }
     rated.sort(key=lambda t: (order.get(t.reading, 7), -abs(t.delta_top1)))
 
@@ -208,7 +209,7 @@ def render(
         # "What changed" exactly when the label says something happened. Writing
         # a second predicate here produced a table headed "What changed" that
         # contained unchanged rows.
-        return t.reading != "stable over this window"
+        return t.reading != STABLE_READING
 
     moved = [t for t in rated if _moved(t)]
     flat = [t for t in rated if not _moved(t)]
@@ -252,7 +253,7 @@ def render(
 
     add("<h2>Coverage</h2>")
     add('<ul class="stats">')
-    add(f"<li><b>{len(rated)}</b><span>subnets with a readable direction</span></li>")
+    add(f"<li><b>{len(rated)}</b><span>subnets with enough history to read</span></li>")
     # Not "observation window": this is the span of the series, and one of them
     # reaches further back than the passes the table is computed from. The
     # paragraph under the tiles names both numbers.
@@ -281,8 +282,9 @@ def render(
                 else f"at {with_block} of {ends} series ends — the node returned no block for the rest"
             )
             blocks = (
-                f" In blocks the store spans <b>{block_lo:,} → {block_hi:,}</b>, "
-                f"{_esc(_ends)}. A timestamp is when this machine's clock said the "
+                f" In blocks the store spans <b>{block_lo:,} → {block_hi:,}</b> — the "
+                f"earliest first block and the latest last block, {_esc(_ends)}. "
+                "A timestamp is when this machine's clock said the "
                 "read happened; a block is the state that was read, and anyone with "
                 "a node can return to it."
             )

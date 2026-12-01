@@ -477,11 +477,11 @@ def panel_paragraphs(p: Panel) -> list[str]:
         if len(p.strays) == 1:
             head = "One more subnet is"
             tail = "That is an ad-hoc record"
-            why = "which is why the table above gives it a point count and no direction."
+            why = "which is why Coverage lists it with a point count and no reading."
         else:
             head = f"A further {len(p.strays)} subnets are"
             tail = "Those are ad-hoc records"
-            why = "which is why the table above gives them a point count and no direction."
+            why = "which is why Coverage lists them with a point count and no reading."
         lines.append(
             f"{head} in the store without a full pass behind it: {listed}. "
             f"{tail} taken before the panel was set, not a member of it — {why}"
@@ -868,14 +868,22 @@ def window_reach(trends: Sequence[Trend]) -> tuple[int, float] | None:
     return max(t.points for t in trends), max(t.span_days for t in trends)
 
 
-#: Reading -> how the closing summary names it. One entry per reading the
-#: renderers can emit, because the sentence that used these counted only
-#: *narrowed* and *widened*: on 2026-12-01 that produced "0 subnet(s) narrowed
-#: and 4 widened" directly above a table holding six "fewer paid miners" rows.
-#: A summary that is not a partition of the table under it is a contradiction a
-#: reader has to resolve on their own.
+#: The one reading that is not a single case: ``Trend.reading`` returns it for
+#: every subnet whose endpoints did not move.
+STABLE_READING = "stable over this window"
+
+#: Reading -> how the closing summary names it, for the readings that describe a
+#: movement. One entry per such reading the renderers can emit, because the
+#: sentence that used these counted only *narrowed* and *widened*: on 2026-12-01
+#: that produced "0 subnet(s) narrowed and 4 widened" directly above a table
+#: holding six "fewer paid miners" rows. A summary that is not a partition of the
+#: table under it is a contradiction a reader has to resolve on their own.
+#:
+#: ``STABLE_READING`` is deliberately absent: it is three cases, not one, and
+#: ``STABLE_SUMMARY`` names those. Keeping it here as a single row is what let
+#: the summary print "17 held their structure" over an Unchanged section whose
+#: own text says six of them have no payout structure to hold.
 READING_SUMMARY: tuple[tuple[str, str], ...] = (
-    ("stable over this window", "held their structure"),
     ("supply base narrowing on both measures", "narrowed on both measures"),
     ("supply base narrowing", "narrowed"),
     ("fewer paid miners", "paid fewer miners"),
@@ -884,6 +892,41 @@ READING_SUMMARY: tuple[tuple[str, str], ...] = (
     ("supply base widening", "widened"),
     ("less concentrated", "became less concentrated"),
 )
+
+#: Bucket key -> how the closing summary names it, for the three cases the stable
+#: reading covers. Written once, read by both the summary sentence and the
+#: Unchanged section, so the two cannot describe the same set differently.
+STABLE_SUMMARY: tuple[tuple[str, str], ...] = (
+    ("held", "held their structure"),
+    ("grew", "gained paid miners while the share held"),
+    ("nobody", "paid no miner on any read"),
+)
+
+
+def stable_breakdown(trends: Sequence[Trend]) -> dict[str, list[Trend]]:
+    """The three cases behind one reading, as named lists.
+
+    ``reading`` answers "did the endpoints move", and 0 earning on every read
+    gives 0 → 0: no count moved and no share moved, so a subnet that paid nobody
+    is labelled the same as one that held. The label is true of the endpoints and
+    wrong about the subnet — a subnet where no miner earns has no payout
+    structure to hold, and the zero is the observation.
+
+    The Unchanged section has said that in words since 0.9.16. The closing
+    summary above it kept counting those rows under "held their structure", so
+    the page stated both readings of the same six subnets a paragraph apart.
+    Splitting here means the sentence and the section read one partition.
+    """
+    stable = [t for t in trends if t.reading == STABLE_READING]
+    buckets: dict[str, list[Trend]] = {"held": [], "grew": [], "nobody": []}
+    for t in stable:
+        if t.paid_nobody:
+            buckets["nobody"].append(t)
+        elif t.delta_earning == 0:
+            buckets["held"].append(t)
+        else:
+            buckets["grew"].append(t)
+    return buckets
 
 
 def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
@@ -899,10 +942,8 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
     Returns plain sentences with ** for emphasis: markdown emits them as-is,
     the HTML page turns them into <b>. One wording, two pages.
     """
-    stable = [t for t in trends if t.reading == "stable over this window"]
-    nobody = [t for t in stable if t.paid_nobody]
-    held = [t for t in stable if not t.paid_nobody and t.delta_earning == 0]
-    grew = [t for t in stable if not t.paid_nobody and t.delta_earning > 0]
+    buckets = stable_breakdown(trends)
+    held, grew, nobody = buckets["held"], buckets["grew"], buckets["nobody"]
 
     def _name(t: Trend) -> str:
         return f"{t.netuid} ({t.name or '—'})"
@@ -936,29 +977,44 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
 
 
 def reading_breakdown(trends: Sequence[Trend]) -> list[tuple[int, str]]:
-    """(count, phrase) for each reading present, in READING_SUMMARY order.
+    """(count, phrase) for each case present, in the order the page lists them.
 
     The counts sum to ``len(trends)``; a reading with no phrase here is appended
     under its own label rather than dropped, so the sum stays honest and a test
     can fail on the unnamed label instead of a reader noticing a missing row.
+
+    ``STABLE_READING`` enters as its three buckets, not as one row — see
+    ``stable_breakdown``. That is what keeps this sentence and the Unchanged
+    section below it counting the same subnets.
     """
     seen: dict[str, int] = {}
     for t in trends:
         seen[t.reading] = seen.get(t.reading, 0) + 1
-    out = [(seen.pop(key), phrase) for key, phrase in READING_SUMMARY if key in seen]
+    out: list[tuple[int, str]] = []
+    if seen.pop(STABLE_READING, 0):
+        buckets = stable_breakdown(trends)
+        out.extend(
+            (len(buckets[key]), phrase)
+            for key, phrase in STABLE_SUMMARY
+            if buckets[key]
+        )
+    out.extend((seen.pop(key), phrase) for key, phrase in READING_SUMMARY if key in seen)
     out.extend((n, key) for key, n in seen.items())
     return out
 
 
 def reading_breakdown_sentence(trends: Sequence[Trend]) -> str:
-    """The partition of the table, as one sentence: "17 held, 6 paid fewer, ...".
+    """The partition of the table, as one sentence: "9 held, 6 paid fewer, ...".
     """
     parts = reading_breakdown(trends)
     if not parts:
         return ""
     total = sum(n for n, _ in parts)
     listed = ", ".join(f"{n} {phrase}" for n, phrase in parts)
-    return f"Of the {total} subnets with a direction here, {listed}."
+    # "with a direction" is false for the subnets whose only reading is that no
+    # miner was paid: they are in this count, and a page that lists them as
+    # having no direction a line earlier cannot also count them as having one.
+    return f"Of the {total} subnets with enough history to read, {listed}."
 
 
 def moved_spread(trends: Sequence[Trend]) -> str:
@@ -1365,7 +1421,7 @@ def render_report(
         below = len(pending) + len(thin)
         lines.append("## Coverage")
         lines.append("")
-        lines.append(f"- **0** subnets with enough history to report a direction")
+        lines.append(f"- **0** subnets with enough history to read")
         _noun = "subnet" if below == 1 else "subnets"
         lines.append(
             f"- **{below}** {_noun} still below three observations"
@@ -1397,7 +1453,7 @@ def render_report(
     lines.append("## Coverage")
     lines.append("")
     lines.append(f"- **{total_nets}** subnets recorded")
-    lines.append(f"- **{len(rated)}** subnets with enough history to report a direction")
+    lines.append(f"- **{len(rated)}** subnets with enough history to read")
     thin_names = [f"{u.netuid} ({u.name or '—'}, {u.points} point)" for u in thin]
     two_point = [t.netuid for t in pending]
     detail = ""
@@ -1412,12 +1468,19 @@ def render_report(
     )
     block_lo, block_hi, with_block, ends = window_blocks(rated + list(pending), thin)
     if block_lo is not None and block_hi is not None:
+        # The two numbers are the earliest first block and the latest last block,
+        # which the old line never said: it printed the pair and then a phrase
+        # about series ends with no subject. A citation anchor that does not say
+        # which of several blocks it is is not an anchor.
         _ends = (
             "at both ends of every series"
             if with_block == ends
             else f"at {with_block} of {ends} series ends — the node returned no block for the rest"
         )
-        lines.append(f"- block window: {block_lo:,} → {block_hi:,}, {_ends}")
+        lines.append(
+            f"- block window: {block_lo:,} → {block_hi:,} — the earliest first "
+            f"block and the latest last block, {_ends}"
+        )
     else:
         lines.append("- block window: no read in the store reported a block height")
     if panel_info is not None and panel_info.window is not None:
@@ -1458,7 +1521,7 @@ def render_report(
     # fixed to one predicate first; this is the same fix, in the file a reader is
     # more likely to open.
     def _moved(t: Trend) -> bool:
-        return t.reading != "stable over this window"
+        return t.reading != STABLE_READING
 
     moved = [t for t in rated if _moved(t)]
 
