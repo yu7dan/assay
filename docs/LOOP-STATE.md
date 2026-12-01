@@ -5,7 +5,12 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-11-30 (iteration 16 — the first table a user sees was cutting
+Last updated: 2026-12-01 11:52 (0.9.8 — the report was dated but not versioned, so
+no copy of it could be cited; both renderers now stamp `assay-bittensor X.Y.Z`.
+The table below, which had drifted four releases behind, is corrected to the
+tree rather than to the last thing this file said.)
+
+Superseded header (2026-11-30, iteration 16 — the first table a user sees was cutting
 its own contract in half, and the value column was never a column. Walked the
 on-ramp as a stranger — `assay init` in an empty dir, then `assay run` — instead
 of reading code, and the output was wrong twice in the first ten lines. Fixed,
@@ -55,9 +60,8 @@ as a Python adapter; assay runs seven scripted adversaries against them and exit
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
-- PyPI: `assay-bittensor` **0.8.2** (latest: criteria wrap instead of being cut,
-  and the value column stays a column for every status. 0.8.0 before it let
-  `check` take a single file)
+- PyPI: `assay-bittensor` **0.9.8** — the report stamps the version that wrote
+  it. 0.9.7 before it closed the loop from scan to `check` on netuid 114
 - Repo: github.com/yu7dan/assay
 - Site: assay-bittensor.vercel.app
 - Track: Bittensor Developer Tools & Infrastructure ($3,000 pool, $1,500 first)
@@ -66,13 +70,14 @@ observation history.
 
 | | |
 |---|---|
-| tests | 284 passing |
+| tests | 394 passing (4-version CI matrix) |
 | commands | 12 |
-| docs pages | 20 (7 in `assay/docs/`) |
+| docs pages | see `docs/STATUS.md` — generated, not typed |
 | demo film | 3:30, rendered from real stdout |
-| history observations | 30 subnets × 1 point, 1 subnet × 2 |
-| sdist | 126 KB |
-| **PyPI** | **0.8.2 published from tag `v0.8.2` (test count 284). 0.8.1 was published before it and 0.8.0 before that. 0.7.5 still needs yanking — it prints 0.7.4** |
+| history observations | 31 subnets, **122 chain reads**, 2026-11-28T16:04Z → 2026-11-30T22:16Z |
+| history verdicts | 15 of 30 rateable moved, 15 unchanged; netuid 2 narrowing on both measures (counted from the 2026-12-01 report, not from memory) |
+| recorder | `io.as2ay.history`, 06:10 and 18:10 daily; fleet snapshot 07:20 |
+| **PyPI** | **0.9.8, tag `v0.9.8`. 0.9.7 is installable from PyPI now; 0.7.5 still needs yanking — it prints 0.7.4** |
 | real users | **zero** |
 | revenue | none |
 
