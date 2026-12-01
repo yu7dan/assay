@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.9.7 — 2026-12-01
+
+### The loop closed on a subnet the scan flagged itself
+
+netuid 114 (Bitts) is the most concentrated subnet in the snapshot: 217 miners
+paid, one takes 99.2%. `assay check --netuid 114` ran the whole chain — chain →
+repository → environment → probe — and returned a measurement:
+
+```
+· PASS*  calculate_incentive_weights()
+  returned no weights for an empty submission
+```
+
+Bitts burns the entire emission when nothing is submitted. The concentration is
+not the mechanism paying freeloaders. That is the first time this tool has been
+able to answer, about a subnet it found on its own, the question its own report
+raised.
+
+Getting there took three fixes, all of them general:
+
+**One bad dependency cost the whole environment.** SOMA declares 134
+requirements; a benchmark harness fetched from git fails to build its wheel.
+Installation was all-or-nothing, so that one failure left a virtualenv containing
+nothing but pip. Index requirements now install as a batch, URL and VCS
+requirements one at a time, and a failure is isolated, recorded on
+`Build.skipped`, and printed.
+
+**A monorepo hides its packages.** `No module named 'app'` was not a missing
+dependency — `app` lives at `mcp_platform_services/common/app/`. The adapter and
+the probe now put every second-level directory containing a package on
+`sys.path`.
+
+**A mechanism can return a dataclass.** `calculate_incentive_weights()` returns
+an `IncentiveCalculationResult`, which the probe rendered as an opaque repr.
+Dataclass fields are lifted into a mapping now, and a weights-bearing field
+decides the answer: empty means nobody was paid.
+
+### The fleet scan runs daily
+
+`~/.local/bin/assay-record-fleet`, on a launchd timer at 07:20. Two assets cannot
+be copied — the history series and the daily network snapshot — and both start
+when they start. Neither can be back-filled, which is the whole reason to run
+them on a schedule rather than when convenient.
+
+Tests 389 → 392.
+
 ## 0.9.6 — 2026-12-01
 
 ### `assay check --netuid 2` — the missing link between measuring and judging

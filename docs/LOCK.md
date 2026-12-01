@@ -12,8 +12,7 @@ that was luck, not design.
 
 Before touching anything, read this file.
 
-- `HOLDER: loop` → the loop owns the repo right now. The assistant waits, or asks
-  the owner whether the work can be queued.
+- `HOLDER: loop` → the assistant asks the owner whether the work can be queued.
 - `HOLDER: assistant` → the loop skips its write phase and spends the iteration
   reading, measuring, or updating `LOOP-STATE.md` only. It does not touch source.
 - `HOLDER: none` → free. Write your name, the scope, and the time, then work.
@@ -26,7 +25,7 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 10:30 +08
+SINCE:  2026-12-01 11:22
 SCOPE: —
 ```
 

@@ -129,3 +129,65 @@ Not "make every subnet judgeable". It is:
 3. **Finding infrastructure defects.** A wheel that only runs on its author's
    machine is exactly the kind of thing a dataset of 131 subnets should surface,
    and it took one `otool` to confirm.
+
+## Two more walls, found on the subnet the scan flagged
+
+netuid 114 (Bitts) is the most concentrated subnet in the 2026-12-01 snapshot:
+217 miners paid and one takes 99.2%. Running `assay check --netuid 114` against
+it exercised the whole chain — chain → repository → environment → probe — and
+found three more ways a repository can refuse to be read.
+
+### One bad dependency was costing the whole environment
+
+SOMA declares 134 requirements. One of them is a benchmark harness fetched from
+git, and its wheel fails to build:
+
+```
+ERROR: Failed to build 'git+https://github.com/Qiushao-E/SWE-Explore-Bench.git@main'
+```
+
+Installation was all-or-nothing, so that single failure left a virtualenv
+containing nothing but `pip` and `_self_check` reported the rule unimportable for
+a reason that had nothing to do with the rule.
+
+Now: index requirements install as one batch, anything fetched from a URL or VCS
+installs one at a time. A failure is isolated to the package that caused it,
+recorded on `Build.skipped`, and printed. An environment missing one declared
+package can still read the rule; a missing package it actually needs is then
+reported by name at import time, which is the honest place for it.
+
+### A monorepo hides its packages
+
+```
+ModuleNotFoundError: No module named 'app'
+```
+
+`app` was not missing. It was at `mcp_platform_services/common/app/`, and the
+rule imports it as `app.services...` — resolvable only if that subdirectory is on
+`sys.path`. Adding the repository root is not enough for the multi-service layout
+most subnets use.
+
+The generated adapter and the probe script now add every second-level directory
+that contains a package (`child/__init__.py`) to `sys.path`. That is a heuristic,
+and it is the one that works: it is what a human does by hand in these repos.
+
+### A mechanism can return a dataclass
+
+`calculate_incentive_weights()` returns an `IncentiveCalculationResult`, not a
+dict. The probe rendered it as an opaque repr and reported "cannot read".
+
+It now lifts dataclass fields into a mapping before rendering, and looks for a
+weights-bearing field: empty means no miner was paid, non-empty means the
+mechanism assigned weight to a submission carrying nothing.
+
+### The result
+
+```
+· PASS*  results/app/services/incentive_calculator.py:177 calculate_incentive_weights()
+  returned no weights for an empty submission
+  called with miner_category_scores={}, categories=[], burn_ratio=0.0
+```
+
+Bitts burns the whole emission when nothing is submitted. The 99.2% concentration
+is therefore **not** the mechanism paying freeloaders — which is the first time
+this tool has been able to say that about a subnet it flagged itself.

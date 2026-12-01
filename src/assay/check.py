@@ -539,7 +539,40 @@ import sys
 from pathlib import Path
 
 REPO = Path({repo!r})
-sys.path.insert(0, str(REPO))
+
+
+def _source_roots(repo: Path) -> list[Path]:
+    \"\"\"Directories inside a monorepo that hold importable packages.
+
+    A rule in `mcp_platform_services/common/app/...` may import `app.services.x`,
+    which only resolves if `mcp_platform_services/common` is on sys.path. Adding
+    the repository root alone is not enough for the layout most multi-service
+    subnets actually use, and the resulting `ModuleNotFoundError: app` reads like
+    a missing dependency when it is a missing path entry.
+    \"\"\"
+    roots: list[Path] = [repo]
+    skip = {{".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist"}}
+    try:
+        for depth_dir in sorted(repo.glob("*/*")):
+            if not depth_dir.is_dir() or depth_dir.name in skip:
+                continue
+            try:
+                has_packages = any(
+                    (child / "__init__.py").is_file()
+                    for child in depth_dir.iterdir()
+                    if child.is_dir() and child.name not in skip
+                )
+            except OSError:
+                continue
+            if has_packages:
+                roots.append(depth_dir)
+    except OSError:
+        pass
+    return roots
+
+
+for _root in reversed(_source_roots(REPO)):
+    sys.path.insert(0, str(_root))
 
 from assay import Batch, Mechanism  # noqa: E402
 from assay.stubs import STUBBED, load_module, silence_logging  # noqa: E402

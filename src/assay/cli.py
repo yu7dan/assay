@@ -852,7 +852,18 @@ def cmd_check(args: argparse.Namespace) -> int:
         built = envmod.build(plan, timeout=getattr(args, "env_timeout", 1800.0))
         if built.ok:
             suffix = " (reused)" if built.reused else ""
-            print(f"  ✓ ready{suffix}\n", file=sys.stderr)
+            print(f"  ✓ ready{suffix}", file=sys.stderr)
+            if built.skipped:
+                # Named, because a package that did not install is the first
+                # thing to check when the rule then fails to import.
+                print(
+                    f"  ! {len(built.skipped)} package(s) could not be installed and were "
+                    "skipped:",
+                    file=sys.stderr,
+                )
+                for spec in built.skipped:
+                    print(f"      {spec}", file=sys.stderr)
+            print(file=sys.stderr)
             env_dir = built.env_dir
         else:
             print(f"  ✗ could not build the environment — {built.detail}\n", file=sys.stderr)

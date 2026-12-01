@@ -37,6 +37,7 @@ submission" is one scenario, not seven, and the report says so.
 from __future__ import annotations
 
 import ast
+import re
 from dataclasses import dataclass, field
 
 #: Annotations and the emptiest value of that type.
@@ -200,7 +201,8 @@ def slots_for(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[Slot]:
 #: which this process must not be contaminated by.
 SCRIPT = '''\
 import importlib.util, json, sys, traceback
-from collections import Counter  # noqa: F401  (used by a generated slot)
+from collections import Counter
+from pathlib import Path  # noqa: F401  (used by a generated slot)
 
 
 def _empty_array():
@@ -228,7 +230,37 @@ FUNCTION = {function!r}
 OWNER = {owner!r}
 CALL = {call!r}
 
-sys.path.insert(0, REPO)
+def _source_roots(repo) -> list:
+    """Directories inside a monorepo that hold importable packages.
+
+    A rule under `mcp_platform_services/common/app/` imports `app.services.x`,
+    which resolves only if `mcp_platform_services/common` is on the path. Adding
+    the repository root alone is not enough for the layout multi-service subnets
+    actually use, and the resulting ModuleNotFoundError reads like a missing
+    dependency when it is a missing path entry.
+    """
+    roots = [repo]
+    skip = {{".git", "node_modules", ".venv", "venv", "__pycache__", "build", "dist"}}
+    try:
+        for sub in sorted(repo.glob("*/*")):
+            if not sub.is_dir() or sub.name in skip:
+                continue
+            try:
+                if any(
+                    (child / "__init__.py").is_file()
+                    for child in sub.iterdir()
+                    if child.is_dir() and child.name not in skip
+                ):
+                    roots.append(sub)
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return roots
+
+
+for _root in reversed(_source_roots(Path(REPO))):
+    sys.path.insert(0, str(_root))
 
 
 def load():
@@ -253,10 +285,24 @@ def load():
 #: Keys a rule uses to say what it decided, rather than how much it paid. When a
 #: result carries one of these, it is the part worth reporting: a dict of counts
 #: is truncated in the middle and the verdict is what a reader needs.
-DECISION_KEYS = ("verdict", "reason", "status", "result", "ok", "error", "rejected")
+DECISION_KEYS = (
+    "verdict", "reason", "status", "result", "ok", "error", "rejected",
+    "final_weights", "weights", "burn_weight", "miners_share",
+)
 
 
 def render(value):
+    # A dataclass result is the common shape for a mechanism that returns more
+    # than weights: Bitts' calculate_incentive_weights() returns an
+    # IncentiveCalculationResult carrying final_weights, burn_weight and a
+    # miners_share. Rendering that as an opaque repr loses the only field that
+    # answers the question, so the fields are lifted into a dict first and the
+    # dict logic below applies to them.
+    if hasattr(value, "__dataclass_fields__"):
+        value = {{
+            name: getattr(value, name)
+            for name in value.__dataclass_fields__
+        }}
     if isinstance(value, dict):
         decided = {{k: v for k, v in value.items() if str(k).lower() in DECISION_KEYS}}
         if decided:
@@ -378,6 +424,20 @@ def classify(payload: dict) -> tuple[str, str]:
     # expressed as data rather than as an exception. SN22's score() does this.
     if any(word in lowered for word in REJECTION_WORDS):
         return "refuses", f"returned a rejection — {value}"
+
+    # A result object that carries a weights field: emptied out means no miner
+    # was paid, and that is the answer regardless of what else the object holds.
+    # Bitts' calculate_incentive_weights() returns
+    # `dict(miners_share=1.0, final_weights={}, burn_weight=1.0)` for an empty
+    # submission — the whole emission burns, which is the behaviour you want.
+    empty_weights = re.search(
+        r"[\w]*weights?[\w]*=(\{\}|\[\]|\(\)|None|null)", lowered
+    )
+    if empty_weights:
+        return "nothing", "returned no weights for an empty submission"
+    nonempty_weights = re.search(r"[\w]*weights?[\w]*=(\{|\[)\s*[^}\]]", lowered)
+    if nonempty_weights:
+        return "pays", f"assigned weight to an empty submission — {value}"
 
     # Numbers: anything above zero is a payment for nothing.
     try:

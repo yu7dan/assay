@@ -361,6 +361,10 @@ class Build:
     env_dir: Path | None
     detail: str
     reused: bool = False
+    #: Requirements that could not be installed. Recorded, never fatal: an
+    #: environment missing one declared package can still read the rule, and the
+    #: self-check reports whatever is genuinely missing at import time.
+    skipped: list[str] = field(default_factory=list)
 
     @property
     def python(self) -> Path | None:
@@ -419,6 +423,7 @@ def build(
     if not python.is_file():
         return Build(False, None, "the environment was created without an interpreter")
 
+    skipped: list[str] = []
     if plan_.requirements:
         # Installed from a file we write, not from the repository's own: the list
         # may be merged across several workspace members, and the repository's
@@ -426,30 +431,58 @@ def build(
         # fetch from wherever its author builds.
         import tempfile
 
-        with tempfile.NamedTemporaryFile(
-            "w", suffix=".txt", delete=False, encoding="utf-8"
-        ) as handle:
-            handle.write("\n".join(plan_.requirements) + "\n")
-            temp = handle.name
-        try:
-            ok, detail = run(
-                [
-                    str(python), "-m", "pip", "install",
-                    "--disable-pip-version-check", "--no-input", "-q",
-                    "-r", temp,
-                ],
-                "installing dependencies",
-            )
-        finally:
+        def install(specs: list[str], label: str) -> tuple[bool, str]:
+            if not specs:
+                return True, ""
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".txt", delete=False, encoding="utf-8"
+            ) as handle:
+                handle.write("\n".join(specs) + "\n")
+                temp = handle.name
             try:
-                os.unlink(temp)
-            except OSError:
-                pass
+                return run(
+                    [
+                        str(python), "-m", "pip", "install",
+                        "--disable-pip-version-check", "--no-input", "-q",
+                        "-r", temp,
+                    ],
+                    label,
+                )
+            finally:
+                try:
+                    os.unlink(temp)
+                except OSError:
+                    pass
+
+        # Two tiers, because one bad dependency must not cost the whole
+        # environment. SOMA declares 134 requirements and one of them —
+        # a benchmark harness fetched from git — fails to build its wheel. The
+        # first version installed all-or-nothing, so that single failure left a
+        # virtualenv containing nothing but pip, and the rule under test was
+        # reported as unimportable for a reason that had nothing to do with it.
+        #
+        # Plain index requirements go in as one batch. Anything fetched from a
+        # URL or a VCS goes in one at a time, so a failure is isolated to the
+        # package that caused it and is recorded rather than fatal.
+        plain = [r for r in plan_.requirements if "://" not in r and not r.startswith("git+")]
+        remote = [r for r in plan_.requirements if r not in plain]
+
+        ok, detail = install(plain, "installing dependencies")
         if not ok:
             return Build(False, plan_.env_dir, detail)
 
+        for spec in remote:
+            ok, detail = install([spec], f"installing {spec}")
+            if not ok:
+                skipped.append(spec)
+
     (plan_.env_dir / MARKER).write_text(plan_.digest, encoding="utf-8")
-    return Build(True, plan_.env_dir, "built")
+    return Build(
+        True,
+        plan_.env_dir,
+        "built" if not skipped else f"built without {len(skipped)} package(s)",
+        skipped=skipped,
+    )
 
 
 def search_path(env_dir: Path) -> list[Path]:

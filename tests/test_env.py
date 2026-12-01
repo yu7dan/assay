@@ -217,3 +217,37 @@ def test_pythonpath_keeps_callers_first(tmp_path):
 
 def test_pythonpath_without_an_environment_is_just_the_extras():
     assert env.pythonpath(None, "/a", "/b") == f"/a{env.os.pathsep}/b"
+
+
+# --------------------------------------------------------------------------
+# a failing dependency must not cost the whole environment
+# --------------------------------------------------------------------------
+
+
+def test_a_url_requirement_is_separated_from_index_requirements(tmp_path):
+    """SOMA declares 134 requirements and one benchmark harness fetched from git
+    fails to build its wheel. Installing all-or-nothing left a virtualenv
+    containing nothing but pip, and the rule was then reported unimportable for a
+    reason that had nothing to do with the rule."""
+    write(
+        tmp_path / "requirements.txt",
+        "numpy==2.2.6\n"
+        "git+https://github.com/someone/tool.git@main\n"
+        "pyarrow>=21\n",
+    )
+    plan = env.plan(tmp_path)
+    plain = [r for r in plan.requirements if "://" not in r]
+    remote = [r for r in plan.requirements if "://" in r]
+    assert plain == ["numpy==2.2.6", "pyarrow>=21"]
+    assert remote == ["git+https://github.com/someone/tool.git@main"]
+
+
+def test_a_fresh_build_has_no_skips():
+    assert env.Build(True, None, "built").skipped == []
+
+
+def test_a_skipped_package_is_recorded_not_swallowed():
+    build = env.Build(True, None, "built without 1 package(s)", skipped=["git+x"])
+    assert build.ok
+    assert build.skipped == ["git+x"]
+    assert "without 1" in build.detail
