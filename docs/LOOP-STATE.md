@@ -323,7 +323,7 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.33 |
+| Version | v0.9.34 |
 | Tests | 565 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |

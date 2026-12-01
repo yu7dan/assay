@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.9.32 — 2026-12-02
+> 0.9.32 and 0.9.33 were both written the same evening by two workers on the same
+> tree: one added `assay health`, the other fixed an empty metagraph being
+> recorded as a subnet that pays nobody. Each took the version number the other
+> had left, so the pair ships as 0.9.34 with both changes. The lesson is in
+> `docs/LOCK.md` — a version bump is a claim on a name, and two claims have to be
+> reconciled before either is pushed.
+
+## 0.9.34 — 2026-12-02
 
 ### `assay health`: what a new miner actually faces
 

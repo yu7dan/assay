@@ -1948,7 +1948,9 @@
   "moving_price": 71801596,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630002,
+  "registered_at": 7312241
  },
  "115": {
   "netuid": 115,
@@ -1963,7 +1965,9 @@
   "moving_price": 7826986,
   "immunity_period": 21845,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630002,
+  "registered_at": 5683635
  },
  "116": {
   "netuid": 116,
@@ -1978,7 +1982,9 @@
   "moving_price": 50286458,
   "immunity_period": 14400,
   "tempo": 360,
-  "max_validators": 1
+  "max_validators": 1,
+  "block": 9630002,
+  "registered_at": 9210632
  },
  "117": {
   "netuid": 117,
@@ -1993,7 +1999,9 @@
   "moving_price": 24524959,
   "immunity_period": 21600,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630002,
+  "registered_at": 5710859
  },
  "118": {
   "netuid": 118,
@@ -2008,7 +2016,9 @@
   "moving_price": 9614431,
   "immunity_period": 300,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630003,
+  "registered_at": 5724794
  },
  "119": {
   "netuid": 119,
@@ -2023,7 +2033,9 @@
   "moving_price": 7566535,
   "immunity_period": 3600,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630003,
+  "registered_at": 5740660
  },
  "120": {
   "netuid": 120,
@@ -2038,7 +2050,9 @@
   "moving_price": 164892722,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 1
+  "max_validators": 1,
+  "block": 9630003,
+  "registered_at": 5749344
  },
  "121": {
   "netuid": 121,
@@ -2053,7 +2067,9 @@
   "moving_price": 13631503,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630006,
+  "registered_at": 5766528
  },
  "122": {
   "netuid": 122,
@@ -2068,7 +2084,9 @@
   "moving_price": 9997147,
   "immunity_period": 50400,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630006,
+  "registered_at": 8238082
  },
  "123": {
   "netuid": 123,
@@ -2083,7 +2101,9 @@
   "moving_price": 6737766,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630007,
+  "registered_at": 5794330
  },
  "124": {
   "netuid": 124,
@@ -2098,7 +2118,9 @@
   "moving_price": 31154649,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630007,
+  "registered_at": 5813454
  },
  "125": {
   "netuid": 125,
@@ -2113,7 +2135,9 @@
   "moving_price": 7374924,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630008,
+  "registered_at": 5834408
  },
  "126": {
   "netuid": 126,
@@ -2128,7 +2152,9 @@
   "moving_price": 14050965,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630008,
+  "registered_at": 7525773
  },
  "127": {
   "netuid": 127,
@@ -2143,7 +2169,9 @@
   "moving_price": 10072791,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630008,
+  "registered_at": 5848837
  },
  "128": {
   "netuid": 128,
@@ -2158,7 +2186,9 @@
   "moving_price": 12426867,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630008,
+  "registered_at": 5856038
  },
  "129": {
   "netuid": 129,
@@ -2173,7 +2203,9 @@
   "moving_price": 23696323,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630009,
+  "registered_at": 9588339
  },
  "130": {
   "netuid": 130,
@@ -2188,6 +2220,8 @@
   "moving_price": 7318494,
   "immunity_period": 5000,
   "tempo": 360,
-  "max_validators": 64
+  "max_validators": 64,
+  "block": 9630009,
+  "registered_at": 9602979
  }
 }
