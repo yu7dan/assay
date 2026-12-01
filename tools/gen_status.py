@@ -73,6 +73,17 @@ SERIES_OPEN, SERIES_CLOSE = "<!-- gen:series -->", "<!-- /gen:series -->"
 #: twelve hours apart. Derived from the CSV's own timestamps, not remembered.
 PASS_GAP_MINUTES = 120
 
+#: docs/checkpoint-1.md is the record a judge reads before running anything, and
+#: its evidence was typed by hand: the three-tier table said sybil_farm 0.551 /
+#: 0.067 where the mechanisms produce 0.556 / 0.113, and the pasted terminal
+#: snippet printed `PASS noise_flood … <= 0.05 … 0.121` — a pass whose value
+#: violates the criterion printed beside it — under the line "4 of 7 scenarios
+#: broke", where `quality_only` breaks 5. Both blocks come from the run now, so
+#: the number a judge quotes and the number `make status` prints are one number.
+CHECKPOINT = ROOT / "docs" / "checkpoint-1.md"
+CP_RUN_OPEN, CP_RUN_CLOSE = "<!-- gen:cp-run -->", "<!-- /gen:cp-run -->"
+CP_TIERS_OPEN, CP_TIERS_CLOSE = "<!-- gen:cp-tiers -->", "<!-- /gen:cp-tiers -->"
+
 
 def package_version() -> str:
     text = (ROOT / "src" / "assay" / "__init__.py").read_text()
@@ -357,6 +368,36 @@ def build_tiers() -> str:
     return "\n".join(lines) + "\n\n" + caption
 
 
+def build_cp_run() -> str:
+    """The submission record's terminal snippet, captured rather than typed.
+
+    The hand-typed copy had drifted in three places at once: sybil_farm read
+    0.551 where the mechanism produces 0.556, the summary said "4 of 7 scenarios
+    broke" where five do, and `PASS noise_flood … <= 0.05 … 0.121` printed a pass
+    beside a value that fails its own criterion — the one line in the block a
+    reader would use to decide the tool is broken, and it was the block that was.
+
+    The table's width is content-driven — the criterion column is sized to the
+    longest threshold in the suite — so this renders the same in CI, in a narrow
+    terminal, and in a pipe. Nothing about the capture depends on the machine.
+    """
+    out = subprocess.run(
+        [sys.executable, "-m", "assay.cli", "run", str(ROOT / "examples" / "quality_only.py"),
+         "--no-color"],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        timeout=180,
+    )
+    body = "\n".join(line.rstrip() for line in out.stdout.strip("\n").splitlines())
+    return (
+        "```bash\n"
+        "$ assay run examples/quality_only.py\n"
+        f"{body}\n"
+        "```"
+    )
+
+
 def build_live() -> str:
     """The standing numbers, from the CSV that ships in this repo.
 
@@ -411,6 +452,13 @@ def render_loop() -> str:
     return splice(LOOP.read_text(), LIVE_OPEN, LIVE_CLOSE, build_live())
 
 
+def render_checkpoint() -> str:
+    """docs/checkpoint-1.md with both evidence blocks measured, prose untouched."""
+    text = CHECKPOINT.read_text()
+    text = splice(text, CP_RUN_OPEN, CP_RUN_CLOSE, build_cp_run(), CHECKPOINT)
+    return splice(text, CP_TIERS_OPEN, CP_TIERS_CLOSE, build_tiers(), CHECKPOINT)
+
+
 def render_readme() -> str:
     """The README with its test badge and status table carrying measured values."""
     text = README.read_text()
@@ -426,6 +474,7 @@ def main(argv: list[str]) -> int:
     fresh = render()
     readme = render_readme()
     loop = render_loop() if LIVE_OPEN in LOOP.read_text() else None
+    checkpoint = render_checkpoint() if CP_RUN_OPEN in CHECKPOINT.read_text() else None
     if "--check" in argv:
         stale = [
             path.relative_to(ROOT)
@@ -433,6 +482,7 @@ def main(argv: list[str]) -> int:
                 (PAGE, fresh),
                 (README, readme),
                 (LOOP, loop),
+                (CHECKPOINT, checkpoint),
             )
             if want is not None and path.read_text() != want
         ]
@@ -444,8 +494,8 @@ def main(argv: list[str]) -> int:
             )
             return 1
         print(
-            "docs/STATUS.md, the README badge and status table, "
-            "and the loop's live block all match the tree"
+            "docs/STATUS.md, the README badge and status table, the loop's live "
+            "block and the checkpoint's evidence all match the tree"
         )
         return 0
 
@@ -457,6 +507,9 @@ def main(argv: list[str]) -> int:
     if readme != README.read_text():
         README.write_text(readme)
         print(f"rewrote {README.relative_to(ROOT)} (test badge)")
+    if checkpoint is not None and checkpoint != CHECKPOINT.read_text():
+        CHECKPOINT.write_text(checkpoint)
+        print(f"rewrote {CHECKPOINT.relative_to(ROOT)} (evidence blocks)")
     return 0
 
 

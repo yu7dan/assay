@@ -207,8 +207,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.24 |
-| Tests | 500 passing |
+| Version | v0.9.25 |
+| Tests | 506 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |

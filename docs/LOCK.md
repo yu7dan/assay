@@ -25,11 +25,11 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 01:55
-SCOPE:  — (released: 0.9.24, docs/STATUS.md gained the panel as Evidence G,
-        counted from the committed CSV between `gen:series` markers; the two
-        sections lettered D are now E and F, and Evidence F's escaped backticks
-        and stray quotes are fixed)
+SINCE:  2026-12-02 02:47
+SCOPE:  — (released: 0.9.25, docs/checkpoint-1.md's two evidence blocks are spliced
+        by tools/gen_status.py — sybil_farm 0.551/0.067 were never what the
+        mechanisms produce (0.556/0.113), and the pasted terminal block printed
+        PASS beside a value that fails its own criterion under "4 of 7" when five do)
 ```
 
 ## Why a file and not a convention

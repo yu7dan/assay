@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.25 — 2026-12-02
+
+### The submission record's evidence was typed by hand, and three of its numbers were wrong
+
+`docs/checkpoint-1.md` is the document a judge reads before running anything. Two
+of its blocks were transcriptions of a run rather than the run:
+
+- the three-tier table said `sybil_farm 0.551 … 0.067`; the shipped mechanisms
+  produce **0.556** and **0.113**, and have for some releases. Two of twenty-one
+  cells, on the page whose job is to prove the tool measures what it claims.
+- the pasted terminal block printed `PASS  noise_flood … noise share <= 0.05 …
+  0.121` — a **pass beside a value that fails the criterion printed next to it** —
+  and summarised it as "4 of 7 scenarios broke your mechanism". Five break, and
+  the five are named in the table directly below it.
+
+The last one is not a stale number, it is a block that contradicts itself. A
+judge who read only that snippet would conclude the tool cannot do arithmetic;
+the tool was fine, the transcript was fiction.
+
+Both blocks are spliced by `tools/gen_status.py` now, between `gen:cp-run` and
+`gen:cp-tiers` markers. The run block is the captured stdout of
+`assay run examples/quality_only.py`; the table is the same `build_tiers()`
+result that fills `docs/STATUS.md`, so the two pages carrying the same claim
+cannot disagree. `make status-check` compares the whole file, and the prose
+keeps the withdrawn values on purpose — a record that says which number it
+replaced is easier to trust than one that quietly swaps it.
+
+5 tests in `tests/test_checkpoint_evidence.py`. The load-bearing one reads the
+block rather than the code: every `PASS` row whose criterion is printed as
+`<= x` must have a value `<= x`, and the count in "N of 7 scenarios broke" must
+equal the FAIL rows above it and the `✗` detail lines below it. That asserts
+internal consistency, so it holds whatever writes the block — which is the
+property the hand-typed version lacked, not a property of this particular typo.
+
+506 tests, status-check clean over four files.
+
 ## 0.9.24 — 2026-12-02
 
 ### The status page listed five kinds of evidence and never mentioned the panel

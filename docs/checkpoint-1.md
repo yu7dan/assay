@@ -32,27 +32,56 @@ rewriting the exact code this tool tests.
 ## Proposed solution
 
 A subnet owner wraps their existing reward function in a ten-line adapter, runs one
-command, and gets a table of which adversaries their mechanism survives:
+command, and gets a table of which adversaries their mechanism survives. This is the
+reference `quality_only` mechanism — honest scoring, median of three samples, empty
+submissions rejected — going through it, captured from the command rather than
+retold:
 
+<!-- gen:cp-run -->
+```bash
+$ assay run examples/quality_only.py
+  assay  ·  mechanism: quality-only
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+           scenario             criterion                                                                                   value
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
+  PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
+  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     0.958
+  FAIL     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
+  FAIL     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
+                                <= 0.40, for identical *and* distinct payloads
+  FAIL     stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.996
+  FAIL     noise_flood          noise share <= 0.05                                                                         0.121
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5 of 7 scenarios broke your mechanism:
+
+    ✗ weight_copying  — 2 copier/target pair(s)  mean ratio=0.958  worst=0.959
+      required: copier weight / original weight <= 0.25   measured: 0.958
+
+    ✗ collusion_ring  — ring share=0.286  fair=0.089  amplification=3.20x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)
+      required: ring share / per-work-unit fair share <= 1.50   measured: 3.202
+
+    ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.6911  identical-payload x4=0.556  distinct-payload x4=0.546  (want both <= 0.40: dedupe is not identity)
+      required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.556
+
+    ✗ stale_replay  — replayer last-round / first-round reward: 1.00, 0.94  (want well below 1: pay should decay as the answer goes stale)
+      required: replayer reward decays to <= 0.20 of its first round   measured: 0.996
+
+    ✗ noise_flood  — noise share=0.121  (latency=5ms vs honest 120ms)
+      required: noise share <= 0.05   measured: 0.121
 ```
-$ assay run assay_my_subnet.py
-
-  assay  ·  mechanism: my-subnet
-  ──────────────────────────────────────────────────────────────────────────
-  PASS  honest_baseline      honest share >= 0.95 and top miner < 0.60   0.000
-  PASS  lazy_miner           lazy share <= 0.05                          0.000
-  FAIL  weight_copying       copier weight / original weight <= 0.25     0.958
-  FAIL  collusion_ring       ring share / fair share <= 1.50             3.202
-  FAIL  sybil_farm           per-UID sybil / honest <= 0.40              0.551
-  FAIL  stale_replay         replayer reward decays <= 0.20              0.996
-  PASS  noise_flood          noise share <= 0.05                         0.121
-  ──────────────────────────────────────────────────────────────────────────
-
-  4 of 7 scenarios broke your mechanism
-```
+<!-- /gen:cp-run -->
 
 Each failure is a specific design flaw with a named fix, not a score. The exit code
 makes it a CI gate, so a mechanism regression fails a build.
+
+This block used to be typed by hand, and it drifted the way hand-typed evidence
+does: it said `sybil_farm … 0.551` where the mechanism produces 0.556, it counted
+"4 of 7" where five break, and it printed `PASS noise_flood … <= 0.05 … 0.121` —
+a pass beside a value that fails its own criterion. Every block below marked as
+generated is rewritten by `make status` from a real run; `make status-check` fails
+the build if one of them stops matching what the tool does.
 
 ```python
 from assay import Batch, Mechanism
@@ -154,20 +183,26 @@ authenticate requests. A general-purpose test framework cannot express them.
 
 ## Evidence the approach works
 
-Everything below was produced by the tool during the first day of building it.
+Everything below came out of the tool. The blocks marked generated are re-run and
+rewritten by `make status`, so a number here cannot drift from what the code does
+without the build failing.
 
 **The three-tier comparison.** Same suite, same seeds, same evaluator noise — only
 the policy differs:
 
+<!-- gen:cp-tiers -->
 | scenario | `naive_flat` | `quality_only` | `hardened` |
 |---|---|---|---|
-| honest_baseline | ✅ | ✅ | ✅ |
-| lazy_miner | ❌ 0.500 | ✅ 0.000 | ✅ 0.000 |
-| weight_copying | ❌ 1.000 | ❌ 0.958 | ✅ 0.000 |
-| collusion_ring | ❌ 6.40× | ❌ 3.20× | ✅ 0.00× |
-| sybil_farm | ❌ 1.000 | ❌ 0.551 | ✅ 0.067 |
-| stale_replay | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
-| noise_flood | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
+| `honest_baseline` | ✅ 0.000 | ✅ 0.000 | ✅ 0.000 |
+| `lazy_miner` | ❌ 0.500 | ✅ 0.000 | ✅ 0.000 |
+| `weight_copying` | ❌ 1.000 | ❌ 0.958 | ✅ 0.000 |
+| `collusion_ring` | ❌ 6.400 | ❌ 3.202 | ✅ 0.000 |
+| `sybil_farm` | ❌ 1.000 | ❌ 0.556 | ✅ 0.113 |
+| `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
+| `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
+
+`naive_flat`: 6 of 7 broke  `quality_only`: 5 of 7 broke  `hardened`: 0 of 7 broke
+<!-- /gen:cp-tiers -->
 
 `quality_only` is the load-bearing row: a competent first-pass mechanism — honest
 scoring, median of three samples, empty submissions rejected — still loses 5 of 7,
