@@ -31,6 +31,7 @@ different failure modes and collapsing them into one number would hide both.
 from __future__ import annotations
 
 import concurrent.futures
+import time
 import statistics
 from dataclasses import dataclass
 from typing import Sequence
@@ -147,6 +148,21 @@ def profile_from_snapshot(snapshot: MetagraphSnapshot) -> SubnetProfile:
 # ---------------------------------------------------------------------------
 
 
+#: Why the last `scan()` produced fewer profiles than netuids. Read by the CLI
+#: so a partial read is reported as partial. Module-level because the alternative
+#: is a return-type change that reaches every caller for one number.
+LAST_FAILURES: dict[str, int] = {}
+
+
+def failure_summary() -> str:
+    """A sentence naming what the last scan could not read, or '' if nothing."""
+    if not LAST_FAILURES:
+        return ""
+    total = sum(LAST_FAILURES.values())
+    parts = ", ".join(f"{n} {kind}" for kind, n in sorted(LAST_FAILURES.items()))
+    return f"{total} subnet(s) could not be read: {parts}"
+
+
 def list_active_netuids(
     *, network: str = "finney", min_neurons: int = 0, limit: int | None = None
 ) -> list[int]:
@@ -186,13 +202,30 @@ def scan(
     profiles: list[SubnetProfile] = []
     total = len(netuids)
     done = 0
+    failures: dict[str, int] = {}
 
     def work(netuid: int) -> SubnetProfile | None:
         try:
             snap = fetch_metagraph(netuid, network=network, use_cache=use_cache)
             return profile_from_snapshot(snap)
-        except Exception:
+        except Exception as exc:
+            # Counted, never swallowed. A scan that reads 38 of 131 subnets and
+            # prints "38 subnets" is reporting its own failures as the shape of
+            # the network — and the first full-network run did exactly that,
+            # because the public RPC rate-limits per source and six workers each
+            # open their own socket.
+            kind = type(exc).__name__
+            reason = str(exc).lower()
+            if "rate limit" in reason or "429" in reason:
+                kind = "rate-limited"
+            elif "timeout" in reason or "timed out" in reason:
+                kind = "timeout"
+            elif "connection" in reason:
+                kind = "connection"
+            failures[kind] = failures.get(kind, 0) + 1
             return None
+
+    abandoned: list[int] = []
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {pool.submit(work, n): n for n in netuids}
@@ -204,8 +237,26 @@ def scan(
                 on_progress(done, total, netuid, profile)
             if profile is not None:
                 profiles.append(profile)
+            else:
+                abandoned.append(netuid)
+
+    # The public endpoint rate-limits per source, and a pool of workers trips it
+    # quickly. Those are retryable: the limit is a window, not a ban. One serial
+    # pass with a pause between reads recovers most of them, and it costs less
+    # than leaving 70% of the network out of a report that calls itself complete.
+    if abandoned and failures.get("rate-limited"):
+        for kind in list(failures):
+            failures.pop(kind, None)
+        for netuid in sorted(abandoned):
+            time.sleep(1.2)
+            done += 0
+            profile = work(netuid)
+            if profile is not None:
+                profiles.append(profile)
 
     profiles.sort(key=lambda p: p.sort_key)
+    LAST_FAILURES.clear()
+    LAST_FAILURES.update(failures)
     return profiles
 
 
@@ -338,6 +389,9 @@ def render_scan_json(profiles: Sequence[SubnetProfile]) -> str:
     return json.dumps(
         {
             "count": len(profiles),
+            # Present only when the read was incomplete. A report generated from
+            # this file must be able to say how much of the network it covers.
+            "unread": dict(LAST_FAILURES) or None,
             "ranked_by": "thin_supply first, then earning_gini",
             "caveat": (
                 "incentive is per-epoch; a zero means no reward that epoch, not "

@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.9.3 — 2026-12-01
+
+### The scan was reporting its own failures as the shape of the network
+
+`assay scan --top 131` printed `38 subnets` for a network with 131. The other 93
+did not fail loudly — `work()` caught every exception and returned `None`, and
+the renderer counted what survived. The public RPC endpoint rate-limits
+connections per source, six workers tripped it immediately, and the report said
+"38" as if that were the size of Bittensor.
+
+A tool whose whole argument is that it refuses to guess cannot silently drop 70%
+of its input. Now:
+
+- Every failure is counted by reason (`rate-limited`, `connection`, `timeout`,
+  `ChainUnavailable`) and the count is printed, in every output format.
+- The JSON carries `unread`, so a page rendered from it can state its coverage.
+- Rate-limited reads get one serial retry pass with a pause between reads. The
+  limit is a window, not a ban.
+
+```
+before:  38 subnets, 93 silently gone
+after:   96 subnets read, 33 named:
+         25 ChainUnavailable, 7 rate-limited, 1 connection
+```
+
+### `assay scan` now has a page
+
+`reports/network-2026-12-01.html` — one read of 96 subnets, 53 with a usable
+sample. What it says:
+
+| | |
+|---|---|
+| median paid miners per subnet | **21** |
+| pay four miners or fewer | **9** (17%) |
+| one miner takes over half | **11** (21%) |
+| one miner takes over 90% | **4** (8%) |
+
+The sharpest: netuid 114 (Bitts) pays 217 miners and one of them takes 99.2%;
+netuid 63 (Enigma) pays ten and one takes 100%.
+
+The page leads with coverage, not with the finding, because the finding is only
+as good as the read behind it — and this read was wrong an hour earlier. It also
+states what it is not: a high top-1 share is not proof of misbehaviour, and a
+subnet paying four miners may be working exactly as designed.
+
+### One thing the tests caught
+
+A test asserted one subnet over half and one over 90% for three fixtures at
+0.2/0.6/0.95. Two are over half. The renderer was right and the expectation was
+mine — corrected in the test, not in the code.
+
+Tests 348 → 361.
+
 ## 0.9.2 — 2026-12-01
 
 ### The first report with something in it

@@ -512,6 +512,19 @@ def cmd_scan(args: argparse.Namespace) -> int:
     if args.format == "table":
         print(" " * 48, file=sys.stderr, end="\r")
 
+    # A partial read is reported as partial, in every output format. The first
+    # full-network run printed "38 subnets" for a 131-subnet network because 93
+    # reads were rate-limited and dropped without a word: the tool reported its
+    # own failures as the shape of the network.
+    partial = scan_mod.failure_summary()
+    if partial:
+        print(f"assay: {partial}", file=sys.stderr)
+        print(
+            f"       {len(profiles)} of {len(net) if (net := netuids) else 0} "
+            "subnet(s) were read; the rest are missing from this result.",
+            file=sys.stderr,
+        )
+
     if not profiles:
         print("assay: no subnets could be profiled", file=sys.stderr)
         return 2
