@@ -241,10 +241,16 @@ def scan(
                 abandoned.append(netuid)
 
     # The public endpoint rate-limits per source, and a pool of workers trips it
-    # quickly. Those are retryable: the limit is a window, not a ban. One serial
-    # pass with a pause between reads recovers most of them, and it costs less
-    # than leaving 70% of the network out of a report that calls itself complete.
-    if abandoned and failures.get("rate-limited"):
+    # quickly. One serial pass with a pause between reads recovers most of them,
+    # and it costs less than leaving 70% of the network out of a report that calls
+    # itself complete.
+    #
+    # Every failure is retried here, not only the ones labelled `rate-limited`.
+    # Measured: fetching eight subnets serially succeeded 8 of 8 while the pooled
+    # pass had been losing a quarter of them to `ChainUnavailable` — which is the
+    # same rate limiting arriving as a timeout rather than as a 429, and which the
+    # first version skipped because it only retried one label.
+    if abandoned:
         for kind in list(failures):
             failures.pop(kind, None)
         for netuid in sorted(abandoned):

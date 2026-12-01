@@ -9,7 +9,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/assay-bittensor?color=blue&label=pypi)](https://pypi.org/project/assay-bittensor/)
 [![Python](https://img.shields.io/pypi/pyversions/assay-bittensor)](https://pypi.org/project/assay-bittensor/)
-[![Tests](https://img.shields.io/badge/tests-512%20passing-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-516%20passing-brightgreen)](tests/)
 [![Website](https://img.shields.io/badge/website-live-orange)](https://assay-bittensor.vercel.app)
 [![CI](https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg)](https://github.com/yu7dan/assay/actions/workflows/assay.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -665,11 +665,11 @@ A harness that overstates its coverage is worse than none, so:
 <!-- gen:readme-status -->
 | | |
 |---|---|
-| version | **v0.9.26**, published on PyPI |
-| tests | 512 passing |
+| version | **v0.9.27**, published on PyPI |
+| tests | 516 passing |
 | python | 3.10–3.13, CI on every one |
 | commands | 12 |
-| install it | `pip install "assay-bittensor==0.9.26"` |
+| install it | `pip install "assay-bittensor==0.9.27"` |
 <!-- /gen:readme-status -->
 
 The numbers above are spliced from the tree by `tools/gen_status.py`, and

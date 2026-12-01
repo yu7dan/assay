@@ -310,11 +310,24 @@ def fetch_metagraph(
     except Exception as exc:  # pragma: no cover - depends on optional dep
         raise ChainUnavailable(f"bittensor is not installed ({exc})") from exc
 
+    # The client is closed in the `finally` below. A full-network scan builds one
+    # of these per subnet; without the close, 131 reads leave 131 websockets open
+    # and the process dies with `OSError: [Errno 24] Too many open files` on the
+    # line that writes the result — after the scan has finished, which is the
+    # worst possible moment to lose the output.
+    sub = None
     try:
         sub = bt.Subtensor(network=network)
         mg = sub.subnets.metagraph(netuid=netuid)
     except Exception as exc:
         raise ChainUnavailable(f"{type(exc).__name__}: {exc}") from exc
+    finally:
+        if sub is not None:
+            try:
+                sub.close()
+            except Exception:
+                # A close that raises must not turn a good read into a failure.
+                pass
 
     neurons: list[Neuron] = []
     for raw in getattr(mg, "neurons", ()):

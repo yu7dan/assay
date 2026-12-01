@@ -313,3 +313,116 @@ def test_scan_reports_progress_for_every_netuid(monkeypatch):
         on_progress=lambda done, total, netuid, profile: seen.append((done, total)),
     )
     assert seen == [(1, 3), (2, 3), (3, 3)]
+
+
+def test_a_failed_read_is_retried_serially(monkeypatch):
+    """Every failure is retried, not only the ones labelled rate-limited.
+
+    Measured on the live network: eight subnets fetched one at a time succeeded
+    8 of 8, while the pooled pass had been losing a quarter of them to
+    `ChainUnavailable` — the same rate limiting arriving as a timeout instead of
+    a 429. The first version only retried the `rate-limited` label, so the rest
+    were dropped for the second time without a second attempt.
+    """
+    calls: list[int] = []
+
+    def fake_fetch(netuid, **kwargs):
+        calls.append(netuid)
+        # First attempt for netuid 2 raises a plain timeout; the serial retry
+        # succeeds. Everything else works immediately.
+        if netuid == 2 and calls.count(2) == 1:
+            raise TimeoutError("chain timed out")
+        return _snapshot(netuid, n_miners=10, paid={0: 1.0})
+
+    monkeypatch.setattr(scan, "fetch_metagraph", fake_fetch)
+    monkeypatch.setattr(scan.time, "sleep", lambda _s: None)
+
+    profiles = scan.scan([1, 2, 3], workers=2)
+
+    assert {p.netuid for p in profiles} == {1, 2, 3}
+    assert calls.count(2) == 2, "the timeout should have been attempted twice"
+    assert scan.failure_summary() == "", "a recovered read is not a failure"
+
+
+def test_a_read_that_fails_twice_is_counted(monkeypatch):
+    """Retrying does not mean hiding: what still fails is named, with a reason."""
+
+    def fake_fetch(netuid, **kwargs):
+        if netuid == 2:
+            raise TimeoutError("gone")
+        return _snapshot(netuid, n_miners=10, paid={0: 1.0})
+
+    monkeypatch.setattr(scan, "fetch_metagraph", fake_fetch)
+    monkeypatch.setattr(scan.time, "sleep", lambda _s: None)
+
+    profiles = scan.scan([1, 2, 3], workers=2)
+
+    assert {p.netuid for p in profiles} == {1, 3}
+    assert "1 subnet(s) could not be read" in scan.failure_summary()
+
+
+def test_the_retry_does_not_rescan_what_succeeded(monkeypatch):
+    """A second attempt for a subnet that already has a profile would double the
+    run's cost for no information."""
+    calls: list[int] = []
+
+    def fake_fetch(netuid, **kwargs):
+        calls.append(netuid)
+        return _snapshot(netuid, n_miners=10, paid={0: 1.0})
+
+    monkeypatch.setattr(scan, "fetch_metagraph", fake_fetch)
+    monkeypatch.setattr(scan.time, "sleep", lambda _s: None)
+
+    scan.scan([1, 2, 3], workers=2)
+    assert sorted(calls) == [1, 2, 3]
+
+
+def test_every_fetch_closes_its_client(monkeypatch):
+    """A full-network scan builds one client per subnet.
+
+    Measured: 131 reads left 131 websockets open and the process died with
+    `OSError: [Errno 24] Too many open files` on the line that writes the result
+    — after the scan finished, which is the worst moment to lose the output.
+    """
+    import sys
+    import types
+
+    closed: list[int] = []
+    opened: list[int] = []
+
+    class FakeSub:
+        def __init__(self, netwoork=None, **kwargs):
+            opened.append(1)
+
+        @property
+        def subnets(self):
+            outer = self
+
+            class S:
+                def metagraph(self, netuid=None, **kw):
+                    return types.SimpleNamespace(
+                        neurons=[],
+                        block=1,
+                        netuid=netuid,
+                    )
+
+            return S()
+
+        def close(self):
+            closed.append(1)
+
+    fake_bt = types.SimpleNamespace(Subtensor=FakeSub)
+    monkeypatch.setitem(sys.modules, "bittensor", fake_bt)
+
+    from assay import live
+
+    for n in (1, 2, 3):
+        try:
+            live.fetch_metagraph(n, use_cache=False)
+        except Exception:
+            # The snapshot builder may reject an empty metagraph; the close is
+            # what this test is about, and it happens in `finally` either way.
+            pass
+
+    assert len(opened) == 3
+    assert len(closed) == 3, "every opened client must be closed"

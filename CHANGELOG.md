@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.27 — 2026-12-02
+
+### The scan could finish and still lose the result
+
+`assay scan --top 131` crashed with `OSError: [Errno 24] Too many open files` on
+the line that writes the JSON — after the scan had finished. Every
+`fetch_metagraph` built a `Subtensor` and never closed it, so a full-network read
+left 131 websockets open. The fixed retry pass from 0.9.3 doubled the exposure.
+
+Two changes:
+
+- **The client is closed.** `finally: sub.close()`, because a close that raises
+  must not turn a good read into a failure.
+- **Every failure is retried, not only `rate-limited`.** Eight subnets fetched one
+  at a time succeeded 8 of 8 while the pooled pass had been losing a quarter to
+  `ChainUnavailable` — the same rate limiting arriving as a timeout instead of a
+  429. The retry pass skipped those because it only matched one label.
+
+Coverage, measured before and after on the same network:
+
+```
+before   96 of 129   (74%)   25 ChainUnavailable, 7 rate-limited, 1 connection
+after   119 of 130   (92%)   11 rate-limited
+```
+
+The snapshot is committed at `data/scan-2026-12-02.json`. Of 61 subnets with a
+usable sample: median 24 paid miners, 8 pay four or fewer, 12 have a single miner
+taking over half, 5 over ninety percent.
+
+Tests 512 → 516. The close has a test that counts opened and closed clients,
+because this is a resource leak that only appears at full-network scale and only
+bites after the work is done.
+
 ## 0.9.26 — 2026-12-02
 
 ### A read that was right about its own window and wrong about the subnet
