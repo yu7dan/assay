@@ -212,7 +212,8 @@ def _build_parser() -> argparse.ArgumentParser:
     hist.add_argument("--html", action="store_true",
                       help="write a standalone HTML report to --out (default: reports/<date>.html)")
     hist.add_argument("--csv", action="store_true",
-                      help="write every recorded observation as CSV (the evidence under the report)")
+                      help="write recorded observations as CSV — the evidence under the report; "
+                           "narrowed by --netuid when one is given")
     hist.add_argument("--csv-docs", action="store_true",
                       help="print what each CSV column means, as markdown")
     hist.add_argument("--out", help="where to write the report or the CSV")
@@ -1185,13 +1186,23 @@ def cmd_history(args: argparse.Namespace) -> int:
     thin = hist_mod.unranked(store=store)
 
     if args.csv:
-        text = hist_mod.render_csv(store=store)
+        # The export follows the query. `--netuid 28 --csv` used to write the
+        # whole store, so a reader checking one subnet's trajectory got a file
+        # in which that trajectory was 4 rows out of 122 and nothing said so.
+        text = hist_mod.render_csv(
+            store=store, netuids=list(args.netuid) if args.netuid else None
+        )
         if args.out:
             out_path = Path(args.out)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_text(text, encoding="utf-8")
             rows = text.count("\n") - 1
-            print(f"wrote {out_path} ({rows} observations)", file=sys.stderr)
+            scope = (
+                f"netuids {', '.join(str(n) for n in dict.fromkeys(args.netuid))}"
+                if args.netuid
+                else f"{len(hist_mod.available_netuids(store=store))} subnets"
+            )
+            print(f"wrote {out_path} ({rows} observations, {scope})", file=sys.stderr)
         else:
             print(text, end="")
         return 0

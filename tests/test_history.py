@@ -395,6 +395,110 @@ def test_csv_exports_every_observation_with_a_readable_timestamp(tmp_path):
     assert "1795881881" not in text  # epoch floats are not a citation
 
 
+def test_csv_follows_a_netuid_query_instead_of_dumping_the_store(tmp_path):
+    """`--csv --netuid 28` wrote all 122 rows of the store.
+
+    The reader asked for the evidence under one subnet's claim and got a file in
+    which that subnet was four rows of 122, with nothing on the file saying so.
+    A narrow export that silently is not narrow is worse than a refusal: it
+    looks like an answer.
+    """
+    H.record([obs(28, ts=1795881881.0, name="SayGM"), obs(28, ts=1795971881.0, name="SayGM")],
+             store=tmp_path, min_interval=0)
+    H.record([obs(8, ts=1795881881.0, name="Vanta")], store=tmp_path, min_interval=0)
+
+    whole = H.render_csv(store=tmp_path).splitlines()
+    assert len([r for r in whole if r]) == 4  # header + 3
+
+    narrow = H.render_csv(store=tmp_path, netuids=[28]).splitlines()
+    assert narrow[0] == whole[0]  # same columns: a subset, not a different file
+    assert len([r for r in narrow if r]) == 3  # header + 2
+    assert all(r.startswith("28,") for r in narrow[1:])
+    assert "8,Vanta" not in "\n".join(narrow)
+
+
+def test_csv_summary_counts_the_rows_it_wrote(tmp_path, capsys):
+    """The stderr line has to describe the file that was written, not the store."""
+    from assay import cli
+
+    H.record([obs(28, ts=1795881881.0, name="SayGM")], store=tmp_path, min_interval=0)
+    H.record([obs(8, ts=1795881881.0, name="Vanta")], store=tmp_path, min_interval=0)
+    out = tmp_path / "one.csv"
+    cli.main(["history", "--store", str(tmp_path), "--netuid", "28", "--csv", "--out", str(out)])
+    text = out.read_text()
+    assert len([r for r in text.splitlines() if r]) == 2
+    assert "1 observations" in capsys.readouterr().err
+
+
+def test_window_extremes_come_from_every_read_not_the_two_ends(tmp_path):
+    """Netuid 28 on the recorded store: 22.7% → 20.8%, passing through 45.4%.
+
+    The delta is true of two reads. On the page it sat beside a reading that
+    says the subnet barely changed, and the two intermediate reads that make
+    that reading wrong were only in the CSV.
+    """
+    H.record(
+        [
+            obs(28, ts=1000.0, top1=0.227),
+            obs(28, ts=2000.0, top1=0.104),
+            obs(28, ts=3000.0, top1=0.454),
+            obs(28, ts=4000.0, top1=0.208),
+        ],
+        store=tmp_path,
+        min_interval=0,
+    )
+    t = H.trend(28, store=tmp_path)
+    assert t.top1_then == pytest.approx(0.227)
+    assert t.top1_now == pytest.approx(0.208)
+    assert t.top1_min == pytest.approx(0.104)
+    assert t.top1_max == pytest.approx(0.454)
+    assert t.top1_range == "10.4%–45.4%"
+
+
+def test_the_report_puts_the_window_beside_the_delta(tmp_path):
+    """A reader must not have to rebuild the fourth point from the CSV."""
+    H.record(
+        [obs(28, ts=1000.0, earning=120, top1=0.227), obs(28, ts=2000.0, earning=120, top1=0.104),
+         obs(28, ts=3000.0, earning=114, top1=0.454), obs(28, ts=4000.0, earning=113, top1=0.208)],
+        store=tmp_path, min_interval=0,
+    )
+    t = H.trend(28, store=tmp_path)
+    text = H.render_report([t], as_of="2026-12-01", color=False)
+    # The claim and the measurement that qualifies it are on the same row.
+    assert "22.7% → 20.8%" in text
+    assert "10.4%–45.4%" in text
+    assert "top-1 over the window" in text
+
+
+def test_a_subnet_that_never_paid_a_miner_is_not_called_unchanged(tmp_path):
+    """"Unchanged" covered two different things.
+
+    Six of the fifteen subnets under that heading on 2026-12-01 had 0 paid
+    miners on every read. Their row is identical at both ends, so the delta is
+    zero and the label is arithmetically right — but a subnet whose miner payout
+    is zero on every read has no payout structure to keep, and the heading made
+    an absence read as health.
+    """
+    H.record([obs(10, ts=t, earning=0, top1=0.0) for t in (1000.0, 2000.0, 3000.0)],
+             store=tmp_path, min_interval=0)
+    H.record([obs(58, ts=t, earning=56, top1=0.20) for t in (1000.0, 2000.0, 3000.0)],
+             store=tmp_path, min_interval=0)
+
+    silent = H.trend(10, store=tmp_path)
+    paying = H.trend(58, store=tmp_path)
+    assert silent.paid_nobody and not paying.paid_nobody
+    assert silent.reading == paying.reading == "stable over this window"
+
+    text = H.render_report([silent, paying], as_of="2026-12-01", color=False)
+    assert "1 subnet(s) moved by nothing measurable" in text
+    assert "1 more paid no miner at all" in text
+    # The paying one belongs to the first sentence, the silent one to the second.
+    held_line = next(ln for ln in text.splitlines() if "moved by nothing measurable" in ln)
+    silent_line = next(ln for ln in text.splitlines() if "paid no miner at all" in ln)
+    assert "58" in held_line and "10 (" not in held_line
+    assert "10 (TestSubnet" in silent_line and "58" not in silent_line
+
+
 def test_csv_dictionary_names_exactly_the_columns_the_export_writes():
     """The legend is derived, not typed: one entry per column, same order.
 

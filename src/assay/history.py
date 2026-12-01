@@ -423,9 +423,51 @@ class Trend:
     #: how many are new since the first observation
     new_uids: int
 
+    #: The extremes of top-1 across every read in the window, not just the two
+    #: ends. The report shows first → last because that is the direction, but on
+    #: this window three subnets read a top-1 outside the interval their own
+    #: endpoints describe — netuid 28 went 22.7% → 20.8% while passing through
+    #: 10.4% and 45.4%. Two of four points cannot say whether a window was
+    #: smooth, and a delta that hides a 35-point swing is not a small omission.
+    #: No threshold decides anything here: the column is a measured min and max.
+    top1_min: float
+    top1_max: float
+
+    #: The paid-set extremes across the window. Two uses: the report's range
+    #: column, and one claim it was making without them — six subnets sat under
+    #: "Unchanged" that paid no miner on any read. A subnet where nobody earns
+    #: has no payout structure to hold; "stable" is true of its endpoints and
+    #: says the wrong thing about the subnet.
+    earning_min: int
+    earning_max: int
+
     @property
     def enough_points(self) -> bool:
         return self.points >= MIN_POINTS_FOR_TREND
+
+    @property
+    def top1_range(self) -> str:
+        """Low → high of top-1 across every read, as a checkable pair.
+
+        Deliberately not a flag. A "this subnet turned mid-window" boolean needs
+        a tolerance to separate a 0.2-point overshoot from a 35-point swing, and
+        a tolerance is a number this project would be choosing, not measuring —
+        the same mistake that nearly produced a false verdict on SN22. Two
+        measured numbers side by side need no such choice: 22.7% → 20.8% beside
+        10.4%–45.4% is unmistakable, and 33.6% → 50.3% beside 33.6%–50.5% is
+        visibly a step, not a turn.
+        """
+        return f"{self.top1_min:.1%}–{self.top1_max:.1%}"
+
+    @property
+    def paid_nobody(self) -> bool:
+        """No miner earned on any read in the window.
+
+        ``earning_now == 0`` would answer a different question: whether the last
+        read happened to land in an epoch with no payout. This is every read,
+        which is the only form of the claim the window can support.
+        """
+        return self.earning_max == 0
 
     @property
     def delta_earning(self) -> int:
@@ -477,6 +519,8 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
 
     first, last = series[0], series[-1]
     first_set, last_set = set(first.earning_uids), set(last.earning_uids)
+    top1s = [o.top1_of_earning for o in series]
+    paids = [o.earning_miners for o in series]
 
     return Trend(
         netuid=netuid,
@@ -493,6 +537,10 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
         gini_then=first.earning_gini,
         retained_uids=len(first_set & last_set),
         new_uids=len(last_set - first_set),
+        top1_min=min(top1s),
+        top1_max=max(top1s),
+        earning_min=min(paids),
+        earning_max=max(paids),
     )
 
 
@@ -764,19 +812,31 @@ def render_csv_dictionary(as_of: str | None = None) -> str:
     return "\n".join(lines)
 
 
-def render_csv(*, store: Path | None = None) -> str:
-    """The whole store as one CSV, oldest line first.
+def render_csv(
+    *, store: Path | None = None, netuids: Sequence[int] | None = None
+) -> str:
+    """Observations as one CSV, oldest line first.
 
     A report is an interpretation; this is the evidence under it. Anyone who
     wants to check a number on the page should be able to do the arithmetic
     themselves from a file, without installing the tool that produced it.
 
+    ``netuids`` narrows the export to those subnets. It defaults to the whole
+    store, which is what a report cites — but when the caller's query named
+    specific subnets, the export has to name them too. Until this argument
+    existed, ``history --netuid 28 --csv`` wrote all 122 rows: the reader asked
+    for the evidence under one claim and got a file that does not match it, which
+    is worse than being refused, because the file looks like an answer.
+
     Timestamps are written as UTC ISO-8601, not epoch floats: a column that
     needs a converter to read is a column only this program can check.
     """
     store = store or DEFAULT_STORE
+    wanted = sorted(available_netuids(store=store)) if netuids is None else sorted(
+        dict.fromkeys(netuids)
+    )
     out = [",".join(CSV_COLUMNS)]
-    for netuid in sorted(available_netuids(store=store)):
+    for netuid in wanted:
         for o in load(netuid, store=store):
             row = [
                 str(o.netuid),
@@ -934,14 +994,16 @@ def render_report(
     if moved:
         lines.append("## Moving")
         lines.append("")
-        lines.append("| netuid | subnet | pts | days | paid miners | Δ | top-1 | Δ | reading |")
-        lines.append("|---|---|---|---|---|---|---|---|---|")
+        lines.append(
+            "| netuid | subnet | pts | days | paid miners | Δ | top-1 | Δ | top-1 over the window | reading |"
+        )
+        lines.append("|---|---|---|---|---|---|---|---|---|---|")
         for t in moved:
             name = (t.name or "—").replace("|", "/")
             lines.append(
                 f"| {t.netuid} | {name} | {t.points} | {t.span_days:.1f} | {t.earning_then} → "
                 f"{t.earning_now} | {t.delta_earning:+d} | {t.top1_then:.1%} → "
-                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.reading} |"
+                f"{t.top1_now:.1%} | {t.delta_top1:+.1%} | {t.top1_range} | {t.reading} |"
             )
         lines.append("")
     else:
@@ -957,22 +1019,48 @@ def render_report(
 
     stable = [t for t in rated if t.reading == "stable over this window" and t.delta_earning == 0]
     if stable:
+        # "Unchanged" grouped two unlike things under one word. A subnet paying
+        # five miners the same five every read is stable; a subnet where no
+        # miner earned on any read has no payout structure to keep, and the
+        # heading made its emptiness read as health.
+        nobody = [t for t in stable if t.paid_nobody]
+        held = [t for t in stable if not t.paid_nobody]
         lines.append("## Unchanged")
         lines.append("")
-        lines.append(
-            f"{len(stable)} subnet(s) moved by nothing measurable over this window: "
-            + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in stable)
-            + "."
-        )
-        lines.append("")
+        if held:
+            lines.append(
+                f"{len(held)} subnet(s) moved by nothing measurable over this window: "
+                + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in held)
+                + "."
+            )
+            lines.append("")
+        if nobody:
+            lines.append(
+                f"**{len(nobody)} more paid no miner at all** — 0 UIDs earned on every "
+                "read: "
+                + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in nobody)
+                + ". They are listed separately because stability is the wrong word for "
+                "them: a subnet whose miner payout is zero on every read has no payout "
+                "structure to hold, and the zero is the observation."
+            )
+            lines.append("")
 
     lines.append("## How to read this")
     lines.append("")
     lines.append(
         "`paid miners` is the number of UIDs that earned anything in the epoch "
         "observed. `top-1` is the largest single supplier's share of that paid "
-        "set. A paid set shrinking while top-1 rises is the shape that precedes a "
-        "subnet depending on one operator."
+        "set. A paid set shrinking while top-1 rises is the shape a subnet would "
+        "have if it came to depend on one operator; four reads over two days "
+        "cannot show that it has."
+    )
+    lines.append("")
+    lines.append(
+        "`top-1` and `Δ` are the first and last read. `top-1 over the window` is "
+        "every read: the lowest and highest share seen, which is why it can be "
+        "wider than the pair beside it. Where it is, the subnet's concentration "
+        "moved in both directions during the window and the delta describes two "
+        "endpoints rather than a trend."
     )
     lines.append("")
     lines.append(

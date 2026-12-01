@@ -152,6 +152,10 @@ def _row(t: Trend) -> str:
         f'<td class="num">{delta_paid}</td>'
         f'<td class="num">{t.top1_then:.1%} → {t.top1_now:.1%}</td>'
         f'<td class="num">{delta_top1}</td>'
+        # Every read, not two of them. Styled like a number because it is one;
+        # a reader comparing it with the pair to its left can see the window
+        # turning without installing anything.
+        f'<td class="num">{t.top1_range}</td>'
         f'<td><span class="tag {tone}">{_esc(label)}</span></td>'
         "</tr>"
     )
@@ -297,7 +301,7 @@ def render(
             add(
                 "<thead><tr><th>netuid</th><th>subnet</th><th>points</th><th>days</th>"
                 "<th>paid miners</th><th>Δ</th><th>top-1 share</th><th>Δ</th>"
-                "<th>reading</th></tr></thead><tbody>"
+                "<th>top-1 over the window</th><th>reading</th></tr></thead><tbody>"
             )
             for t in moved:
                 add(_row(t))
@@ -310,19 +314,43 @@ def render(
             )
 
         if flat:
+            # Two unlike cases shared this heading: subnets that paid the same
+            # miners on every read, and subnets where nobody earned on any read.
+            # "Held their structure" is a description of the first and a
+            # euphemism for the second.
+            nobody = [t for t in flat if t.paid_nobody]
+            held = [t for t in flat if not t.paid_nobody]
             add("<h2>Unchanged</h2>")
-            add(
-                f'<p class="note">{len(flat)} subnet(s) held their structure: '
-                + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in flat))
-                + ".</p>"
-            )
+            if held:
+                add(
+                    f'<p class="note">{len(held)} subnet(s) held their structure: '
+                    + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in held))
+                    + ".</p>"
+                )
+            if nobody:
+                add(
+                    f'<p class="note"><b>{len(nobody)} more paid no miner at all</b> — 0 '
+                    "UIDs earned on every read: "
+                    + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in nobody))
+                    + ". A subnet whose miner payout is zero on every read has no "
+                    "payout structure to hold, so the zero is the observation, not "
+                    "the stability.</p>"
+                )
 
         add("<h2>How to read this</h2>")
         add(
             "<p><b>paid miners</b> is the number of UIDs that earned anything in the "
             "epoch observed. <b>top-1 share</b> is the largest single supplier's fraction "
-            "of that paid set. A paid set shrinking while top-1 rises is the shape that "
-            "precedes a subnet depending on one operator.</p>"
+            "of that paid set. A paid set shrinking while top-1 rises is the shape a "
+            "subnet would have if it came to depend on one operator; four reads over two "
+            "days cannot show that it has.</p>"
+        )
+        add(
+            "<p><b>top-1 share</b> and its <b>Δ</b> are the first and last read. "
+            "<b>top-1 over the window</b> is every read — the lowest and highest share "
+            "seen, which is why it can be wider than the pair beside it. Where it is, "
+            "the subnet's concentration moved in both directions during the window and "
+            "the delta describes two endpoints rather than a trend.</p>"
         )
         # The previous sentence here said the subnets that move are "usually small
         # enough that a single operator joining or leaving accounts for it". The

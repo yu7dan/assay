@@ -14,13 +14,24 @@ from assay import render_report
 
 
 def make(netuid=1, name="Test", *, earning_then=10, earning_now=10,
-         top1_then=0.20, top1_now=0.20, points=4, span=1.5) -> Trend:
+         top1_then=0.20, top1_now=0.20, points=4, span=1.5,
+         top1_min=None, top1_max=None, earning_min=None, earning_max=None) -> Trend:
+    """A trend whose window is smooth unless the caller says otherwise.
+
+    Defaulting the extremes to the endpoints keeps every existing fixture
+    reading the same: a smooth window is the case where the new column adds
+    nothing, and it is the common case.
+    """
     return Trend(
         netuid=netuid, name=name, points=points, span_days=span,
         first_ts=0.0, last_ts=span * 86400,
         earning_now=earning_now, earning_then=earning_then,
         top1_now=top1_now, top1_then=top1_then,
         gini_now=0.3, gini_then=0.3, retained_uids=8, new_uids=1,
+        top1_min=min(top1_then, top1_now) if top1_min is None else top1_min,
+        top1_max=max(top1_then, top1_now) if top1_max is None else top1_max,
+        earning_min=min(earning_then, earning_now) if earning_min is None else earning_min,
+        earning_max=max(earning_then, earning_now) if earning_max is None else earning_max,
     )
 
 

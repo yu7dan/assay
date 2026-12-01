@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.9.12 — 2026-12-01
+
+### The delta described two reads, and the heading described two different subnets
+
+The report's table compared the first read with the last and printed the
+difference as the change over the window. With four reads behind each row, that
+is the statistic most sensitive to which two reads you happen to hold — and for
+three subnets it reported the opposite of what the rows say. Netuid 28 read
+22.7% → 20.8%, a delta of −1.9%: the window's top-1 actually ran 10.4% to 45.4%.
+Netuid 18 read "less concentrated, −5.2%" while touching 59.2% in between.
+Netuid 14 read 0.0% → 59.7% while one read had a single miner taking 100% of the
+paid set. Every one of those numbers is in the CSV; none of them was on the page.
+
+`top-1 over the window` now sits beside the delta: the low and high of every
+read, so a reader can see whether the endpoints describe the window. It is a
+measured min and max and nothing else. A "this subnet turned mid-window" flag
+was written first and thrown away — separating a 0.2-point overshoot from a
+35-point swing needs a tolerance, and this project has been burned once already
+by a constant it chose itself.
+
+The same table made a second mistake in the other direction. "Unchanged" held 15
+subnets; 6 of them had **0 paid miners on every read** (10, 20, 21, 23, 27, 29).
+Their endpoints agree, so the delta is zero and the label was arithmetically
+true — and read as "healthy and stable" about subnets where no miner earned
+anything at all. Those six are now listed separately, because a subnet whose
+miner payout is zero on every read has no payout structure to hold and the zero
+is the observation.
+
+### `history --csv --netuid 28` wrote all 122 rows
+
+The export ignored the filter the query gave it. A reader checking one subnet's
+trajectory got a file in which that trajectory was four lines of 122 and nothing
+on the file said which four. An export that is silently not narrow is worse than
+a refusal: it looks like an answer. `render_csv` now takes the netuids, the CLI
+passes the ones it was asked for, and the stderr line says what was written —
+rows *and* scope.
+
+415 tests.
+
 ## 0.9.11 — 2026-12-01
 
 ### The evidence was published without a legend
