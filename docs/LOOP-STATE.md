@@ -5,7 +5,30 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 20:35 (0.9.17 — Coverage printed one window and there
+Last updated: 2026-12-01 22:52 (0.9.19 — the Moving table's Δ is two reads and the
+page printed it under a two-day window, which composes into a claim neither line
+makes. The store's rows say otherwise: netuid 5 read 242 · 239 · 241 · 243 · 240,
+a count that never repeated, and netuid 24 read 978 · 867 with an uptick between
+— both rows showed a small negative Δ and a direction-shaped label. The table now
+carries `paid count, read by read` in both renderers (`Trend.paid_series`), and
+the closing sentence counts the rows whose final count appears in no earlier read
+(7 of 13 here), where the Δ rests on one observation. Deliberately not a trend
+flag: "trend or noise" needs a tolerance this project would be choosing. A
+hand-built `Trend` prints `—` instead of a line between its ends. 467 tests,
+status-check clean, released and verified from PyPI; site deployed, live page
+shows the column and the count.)
+
+Previous header (2026-12-01 21:55, 0.9.18 — the same page said both things one
+paragraph apart: "6 more paid no miner at all … stability is the wrong word for
+them", then "Of the 30 subnets with a direction here, 17 held their structure" —
+same six rows. `reading` answers "did the endpoints move", and 0 → 0 moves
+nothing, so a subnet that pays nobody wore the same label as one that held and
+every consumer inherited it. `STABLE_READING` is named once,
+`stable_breakdown()` splits held / grew / nobody, and the summary reads that one
+partition; `STABLE_SUMMARY` holds the stable case so `READING_SUMMARY` keeps only
+the moving readings.)
+
+Previous header (2026-12-01 20:35, 0.9.17 — Coverage printed one window and there
 were two. "observation window: 2026-11-28T16:04Z → … (2.8 days)" is the store's;
 every table is computed from full passes, which start 2026-11-29T09:42Z — 2.0
 days. The extra day is one record taken before the panel was set, and it read a
