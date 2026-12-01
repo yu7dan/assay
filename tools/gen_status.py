@@ -57,6 +57,10 @@ BADGE = re.compile(r"(badge/tests-)(\d+)(%20passing)")
 #: count ("make test # 174 tests") further down, so the README disagreed with
 #: itself twice before a stranger had to. Derived here from the same sources the
 #: rest of this script uses; the judgement rows stay hand-written outside it.
+README_TESTS_OPEN = "<!-- gen:tests -->"
+README_MAKE_TESTS_OPEN = "<!-- gen:make-tests -->"
+README_COMMANDS_OPEN = "<!-- gen:commands -->"
+README_PIN_OPEN = "<!-- gen:pin -->"
 README_STATUS_OPEN = "<!-- gen:readme-status -->"
 README_STATUS_CLOSE = "<!-- /gen:readme-status -->"
 #: The CI matrix is the evidence for the supported range, so it is the thing
@@ -398,8 +402,8 @@ def build_cp_run() -> str:
     )
 
 
-def build_live() -> str:
-    """The standing numbers, from the CSV that ships in this repo.
+def series_counts() -> tuple[str, int, int]:
+    """(newest CSV name, chain reads, subnets) from the evidence in this repo.
 
     Not from `~/.cache/assay/history`: a check that reads the recorder's store
     passes on this machine and fails everywhere else, which is the failure this
@@ -410,9 +414,23 @@ def build_live() -> str:
     if not series:
         raise SystemExit("no reports/series-*.csv to count")
     newest = series[-1]
-    rows = newest.read_text().splitlines()[1:]
-    rows = [r for r in rows if r.strip()]
+    rows = [r for r in newest.read_text().splitlines()[1:] if r.strip()]
     subnets = {r.split(",")[0] for r in rows}
+    return newest.name, len(rows), len(subnets)
+
+
+def build_readme_live() -> str:
+    """The one-line standing summary the README's Status section quotes."""
+    _, reads, subnets = series_counts()
+    return (
+        f"as2ay {package_version()} · {test_count()} tests · "
+        f"{reads} chain reads · {subnets} subnets"
+    )
+
+
+def build_live() -> str:
+    """The standing numbers as a table, for docs/LOOP-STATE.md."""
+    newest, reads, subnets = series_counts()
     return "\n".join(
         [
             "| | |",
@@ -421,8 +439,8 @@ def build_live() -> str:
             f"| Tests | {test_count()} passing |",
             f"| Commands | {len(commands())} |",
             "| Docs pages | `docs/STATUS.md` — generated, not typed |",
-            f"| Evidence | `reports/{newest.name}` — {len(rows)} chain reads, "
-            f"{len(subnets)} subnets |",
+            f"| Evidence | `reports/{newest}` — {reads} chain reads, "
+            f"{subnets} subnets |",
         ]
     )
 
@@ -437,6 +455,35 @@ def splice(
     if not pattern.search(text):
         raise SystemExit(f"markers {open_marker} … {close_marker} not found in {where}")
     return pattern.sub(lambda _: replacement, text, count=1)
+
+
+def splice_optional(
+    text: str, open_marker: str, close_marker: str, body: str
+) -> str:
+    """Replace a block if it is present; leave the text alone if it is not.
+
+    The README is rewritten by hand more often than any other page here, and a
+    marker that a rewrite dropped should cost that paragraph its freshness, not
+    fail the whole check with a traceback.
+    """
+    pattern = re.compile(
+        re.escape(open_marker) + r".*?" + re.escape(close_marker), re.DOTALL
+    )
+    if not pattern.search(text):
+        return text
+    return pattern.sub(lambda _: f"{open_marker}\n{body}\n{close_marker}", text, count=1)
+
+
+def splice_inline(
+    text: str, open_marker: str, close_marker: str, body: str
+) -> str:
+    """Replace a value that sits inside a sentence, table cell or code span."""
+    pattern = re.compile(
+        re.escape(open_marker) + r".*?" + re.escape(close_marker), re.DOTALL
+    )
+    if not pattern.search(text):
+        return text
+    return pattern.sub(lambda _: f"{open_marker}{body}{close_marker}", text, count=1)
 
 
 def render() -> str:
@@ -460,14 +507,30 @@ def render_checkpoint() -> str:
 
 
 def render_readme() -> str:
-    """The README with its test badge and status table carrying measured values."""
+    """The README carrying every number it can measure.
+
+    Four kinds of value live here: the shields.io test badge (rewritten in
+    place), the status table, the inline scalars a sentence or a code span
+    quotes, and the last-line summary. Each is skipped when its marker is
+    absent rather than aborting the run.
+    """
     text = README.read_text()
-    if not BADGE.search(text):
-        raise SystemExit(f"test badge not found in {README}")
-    text = BADGE.sub(lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1)
-    return splice(
-        text, README_STATUS_OPEN, README_STATUS_CLOSE, build_readme_status(), README
+    if BADGE.search(text):
+        text = BADGE.sub(
+            lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1
+        )
+    tests = str(test_count())
+    for open_marker, value in (
+        (README_TESTS_OPEN, tests),
+        (README_MAKE_TESTS_OPEN, tests),
+        (README_COMMANDS_OPEN, str(len(commands()))),
+        (README_PIN_OPEN, package_version()),
+    ):
+        text = splice_inline(text, open_marker, open_marker.replace("<!-- gen:", "<!-- /gen:"), value)
+    text = splice_optional(
+        text, README_STATUS_OPEN, README_STATUS_CLOSE, build_readme_status()
     )
+    return splice_inline(text, LIVE_OPEN, LIVE_CLOSE, build_readme_live())
 
 
 def main(argv: list[str]) -> int:

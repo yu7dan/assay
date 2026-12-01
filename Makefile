@@ -81,9 +81,22 @@ status:
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
 
-# regenerate the README images from real output
+# Regenerate the README previews. Each one is drawn from the live output of the
+# command it shows — run this after changing a verdict, a criterion or the
+# ranking, and the picture in the README follows.
+#
+#   assay-run    assay run examples/quality_only.py    (5 of 7 broke)
+#   assay-pass   assay run examples/hardened.py        (7 of 7 held)
+#   assay-check  assay check .                         (the shortlist)
+#
+# The packer needs sharp, which lives in ../site/node_modules; the outputs are
+# committed, so contributors never run this.
 assets:
 	. .venv/bin/activate && python tools/render_terminal_svg.py
+	cd ../site && node scripts/build-readme-assets.mjs run
+	cd ../site && node scripts/build-readme-assets.mjs pass
+	cd ../site && node scripts/build-readme-assets.mjs check
+	cd ../site && node scripts/build-readme-assets.mjs network
 
 clean:
 	rm -rf .pytest_cache assay.json
