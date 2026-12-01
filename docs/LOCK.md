@@ -25,10 +25,12 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 05:26
-SCOPE:  — (released: the band behind "more concentrated" was two unnamed literals
-        and no page stated them; TOP1_RISE_BAND/TOP1_FALL_BAND plus
-        direction_band_sentence() now print it in both report pages, 10 tests)
+SINCE:  2026-12-02 06:36
+SCOPE:  — (released: the recorder wrote three observations the chain never produced
+        — netuids 1, 2, 3 at block 1 with 0 neurons, served back from a poisoned
+        metagraph cache. Zero neurons now raises at the read, an empty cached
+        snapshot is discarded, the three false rows are quarantined and re-read.
+        5 tests, suite 542, 0.9.33)
 ```
 
 ## Why a file and not a convention

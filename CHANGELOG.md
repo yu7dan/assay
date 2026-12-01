@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.9.33 — 2026-12-02
+
+### A read that returned nothing was recorded as a subnet that pays nobody
+
+`assay history --record` writes one line per subnet per pass, and that file is
+the asset everything else is computed from. This morning it gained three lines
+the chain never produced:
+
+```json
+{"netuid": 1, "block": 1, "name": "", "registered_miners": 0,
+ "earning_miners": 0, "earning_uids": [], ...}
+```
+
+Netuid 1 read *0 paid miners* at **block 1**, while the pass two hours earlier
+read block 9,628,933. The row was not a measurement of a subnet paying nobody; it
+was a metagraph call that came back empty, and nothing between the call and the
+file asked whether the answer could be true.
+
+The mechanism, read off the file timestamps: at 05:23 three reads (netuids 1, 2,
+3) returned zero neurons. `fetch_metagraph` wrote each to the snapshot cache as a
+successful read. At 06:10 the recorder ran, found those three cache files inside
+the six-hour TTL, served them straight back, and appended three observations —
+`ts` identical to within half a millisecond across the three, which is not what a
+90-second network loop looks like. The recorder's own summary then reported
+`1  Apex  0 paid  -2  fewer paid miners` beside a subnet that had paid three
+miners on the pass before, and `2  DaniLabs  0 paid  -3` beneath it. Those are
+published numbers — the report, the CSV and the site all read this store — and
+they described a decline that never happened.
+
+An empty metagraph is not a subnet with an empty paid set: a registered netuid
+always has at least the neuron holding uid 0. So the guard is at the read —
+`fetch_metagraph` raises `ChainUnavailable` on zero neurons instead of building a
+snapshot, which the recorder already handles by skipping the subnet and printing
+why. Three boundaries are tested in `tests/test_empty_read.py`, and two of the
+five fail against the previous code:
+
+- the read: zero neurons raises, and nothing is written to the cache
+- the cached copy: an empty snapshot already on disk is deleted and the chain is
+  re-read, so the three files written at 05:23 could not be served again
+- the store: a failed read appends no line — this one already held, which is
+  worth saying plainly, because the defect was upstream of it and a test that
+  passes on the old code is not evidence about the old code
+
+Two of these tests exist to stop the fix from becoming the next defect. A real
+read still caches and keeps its block; a good cache is still served without
+touching the chain. Deleting every cache file would have "fixed" the symptom and
+put 131 chain calls in front of anyone running `scan`.
+
+The three false rows were moved out of the store, not edited in place — they are
+at `~/.cache/assay/history/.rejected/empty-reads-2026-12-02.jsonl` with the same
+bytes — and netuids 1, 2 and 3 were re-read at block 9,629,944. All three now
+carry six points like the rest of the panel. The honest readings are `Apex 3 paid,
++1, supply base widening` and `Teutonic 4 paid, stable`. `DaniLabs` genuinely
+went 10 paid → 0 between blocks 9,626,323 and 9,629,949 with 249 neurons still
+registered, which is a real observation of a real transition, and the report
+prints it as one.
+
 ## 0.9.32 — 2026-12-02
 
 ### The verb on the page was decided by two numbers the page never printed

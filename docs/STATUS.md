@@ -16,11 +16,11 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.32 |
-| Tests | 537 passing |
+| Version | v0.9.33 |
+| Tests | 542 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
-| Panel | 31 subnets · 152 chain reads since 2026-11-28 · `assay history` |
+| Panel | 32 subnets · 182 chain reads since 2026-11-28 · `assay history` |
 <!-- /gen:stats -->
 
 | Runtime deps | none (bittensor is an optional extra) |
@@ -166,11 +166,11 @@ snapshot of one:
 <!-- gen:series -->
 | | |
 |---|---|
-| Panel | **31** subnets recorded, 30 with three or more reads, 1 still below that |
-| Reads | **152** chain reads in 6 recording passes — 5 covering the whole 30-subnet panel, 2 earlier reads outside it |
-| Window | 2026-11-28T16:04Z → 2026-12-01T10:17Z (2.8 days) |
-| Blocks | 9,604,793 → 9,626,349 |
-| Newest report | `reports/structure-2026-12-02.md`, with its `.html` — written by v0.9.32 |
+| Panel | **32** subnets recorded, 30 with three or more reads, 2 still below that |
+| Reads | **182** chain reads in 7 recording passes — 6 covering the whole 30-subnet panel, 2 earlier reads outside it |
+| Window | 2026-11-28T16:04Z → 2026-12-01T22:18Z (3.3 days) |
+| Blocks | 9,604,793 → 9,629,950 |
+| Newest report | `reports/structure-2026-12-02.md`, with its `.html` — written by v0.9.33 |
 | The rows | `reports/series-2026-12-02.csv` — every cell above counted from it |
 <!-- /gen:series -->
 

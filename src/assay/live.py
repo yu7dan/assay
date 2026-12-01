@@ -301,9 +301,18 @@ def fetch_metagraph(
         age = time.time() - path.stat().st_mtime
         if age < max_age:
             try:
-                return MetagraphSnapshot.from_dict(json.loads(path.read_text(encoding="utf-8")))
+                cached = MetagraphSnapshot.from_dict(json.loads(path.read_text(encoding="utf-8")))
             except Exception:
-                pass  # corrupt cache — refetch
+                cached = None  # corrupt cache — refetch
+            if cached is not None and cached.neurons:
+                return cached
+            # An empty snapshot on disk is a *failed read that got cached* — the
+            # metagraph call came back with zero neurons and the empty result was
+            # written as though it were an observation. Serving it again turns one
+            # transient failure into a permanent truth, so fall through and read
+            # the chain instead.
+            if cached is not None:
+                path.unlink(missing_ok=True)
 
     try:
         import bittensor as bt
@@ -347,6 +356,23 @@ def fetch_metagraph(
                 validator_permit=bool(getattr(raw, "validator_permit", False)),
                 active=bool(getattr(raw, "active", True)),
             )
+        )
+
+    # A metagraph with no neurons is not a subnet with no miners: a registered
+    # netuid always has at least the neuron that holds uid 0. Zero neurons is the
+    # shape of a call that returned nothing — a dropped websocket, a proxy that
+    # answered with an error body, a subtensor that had not synced. The read
+    # failed, so say so: an exception here is caught by `--record` and skipped
+    # with a reason, which is the honest outcome. Caching it is what made it a
+    # defect: on 2026-12-02 at 05:23 three such reads were written to disk, and
+    # the 06:10 recorder served them back as "0 paid miners" for netuids 1, 2
+    # and 3 — three fabricated observations 90 minutes later, with nothing in the
+    # store to mark them.
+    if not neurons:
+        raise ChainUnavailable(
+            f"empty metagraph for netuid {netuid}: 0 neurons at block "
+            f"{getattr(mg, 'block', None)} — the read returned nothing, so "
+            "nothing is recorded"
         )
 
     snap = MetagraphSnapshot(

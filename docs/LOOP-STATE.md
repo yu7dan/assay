@@ -5,7 +5,46 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 05:25 (0.9.32 — the verb on the report page was decided
+Last updated: 2026-12-02 06:35 (0.9.33 — **the store gained three rows the chain
+never produced.** Netuids 1, 2 and 3 were recorded at `block 1` with 0 neurons,
+0 registered miners and an empty earning set; finney was at block 9,628,933 on
+the pass two hours before. The row was a metagraph call that returned nothing,
+and the path from call to file had no question it could fail: at 05:23
+`fetch_metagraph` wrote the empty result to the snapshot cache as a successful
+read; at 06:10 the recorder found those files inside the six-hour TTL, served
+them back, and appended three observations whose `ts` agreed to half a
+millisecond — not what a 90-second network loop looks like. The recorder then
+printed `1 Apex 0 paid -2 fewer paid miners` beside a subnet that paid three
+miners the pass before, and the report, the CSV and the site all read that
+store. The guard is at the read now: zero neurons raises `ChainUnavailable`,
+which `--record` already handles by skipping the subnet and printing why. The
+cached copy is guarded too (an empty snapshot on disk is deleted and the chain
+re-read — the 05:23 files would otherwise have kept poisoning readers inside
+their TTL), and two tests exist to stop the fix becoming the next defect: a real
+read still caches, a good cache is still served. 5 tests in
+`tests/test_empty_read.py`, two of which fail against the old code; suite 537 →
+542. The three false rows went to `~/.cache/assay/history/.rejected/`, not
+deleted, and 1/2/3 were re-read at block 9,629,944 so the panel stays whole at
+6 passes. **The store is now 182 reads over 3.3 days** and the report says so.
+
+Lesson: the read that failed was the loud one. The defect was that nothing
+downstream could tell a failed read from a subnet that pays nobody — `0 paid`
+is a legal, publishable value, and that is exactly why it needed a guard at the
+place where "no answer" and "the answer is zero" are still distinguishable.
+
+**And a live collision, worth recording.** At 06:21 another writer (`health`
+subcommand, `src/assay/health.py`, `registry.py`, `tests/test_health.py`) was
+editing `src/assay/cli.py` in the same tree, after this loop took `HOLDER: loop`
+at 06:20. Nothing was lost: the version bump, the report regeneration and every
+generated number were produced in a throwaway `git worktree` at HEAD, so the
+commit carries only this round's files and the docs describe the tree that the
+commit actually creates (12 commands, 542 tests) rather than a `health` parser
+entry with no dispatch behind it. `make status` in a shared tree is not a
+read-only operation — it bakes whoever else's half-built feature into
+`docs/STATUS.md`. Use `git worktree add /tmp/... HEAD`, `PYTHONPATH=<wt>/src`,
+copy the changed files in, generate there.
+
+Previous header (2026-12-02 05:25, 0.9.32 — the verb on the report page was decided
 by two numbers the page never printed. `_reading_of` calls "more concentrated"
 above a ten-point rise and "less concentrated" below a two-point fall; both were
 literals, no document stated them, and the 0.9.12 entry in `CHANGELOG.md` says
@@ -284,11 +323,11 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.32 |
-| Tests | 537 passing |
+| Version | v0.9.33 |
+| Tests | 542 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
-| Evidence | `reports/series-2026-12-02.csv` — 152 chain reads, 31 subnets |
+| Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |
 <!-- /gen:live -->
 
 The rows below are judgement and status, not counts:
