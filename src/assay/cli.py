@@ -1281,6 +1281,20 @@ def cmd_history(args: argparse.Namespace) -> int:
         legend_out = out.parent / f"series-{today}.columns.md"
         legend_out.write_text(hist_mod.render_csv_dictionary(today), encoding="utf-8")
         print(f"wrote {csv_out} and {legend_out}", file=sys.stderr)
+
+        # The export is dated by the run, not by the page's filename, because
+        # that is the date the page's text prints and links. So a page written
+        # with `--out structure-<some other date>.html` names an export whose
+        # date is today's — which is correct and looks like a mistake. Say it,
+        # rather than leave a reader to find it.
+        named = out.stem.split("-", 1)[1] if out.stem.startswith("structure-") else ""
+        if named and named != today:
+            print(
+                f"  note: the page is named for {named} but its export is dated "
+                f"{today} — the run's date, which is what the page links. Rename "
+                "the page to match if that is not what you meant.",
+                file=sys.stderr,
+            )
         return 0
 
     if args.format == "json" and len(trends) == 1:

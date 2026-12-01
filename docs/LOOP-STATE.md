@@ -247,11 +247,11 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.28 |
-| Tests | 526 passing |
+| Version | v0.9.29 |
+| Tests | 527 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
-| Evidence | `reports/series-2026-12-01.csv` — 152 chain reads, 31 subnets |
+| Evidence | `reports/series-2026-12-02.csv` — 152 chain reads, 31 subnets |
 <!-- /gen:live -->
 
 The rows below are judgement and status, not counts:

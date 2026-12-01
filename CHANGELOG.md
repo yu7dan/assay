@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.29 — 2026-12-02
+
+### The new tests typed a date, and CI's clock disagreed
+
+0.9.28's export tests were written with `2026-12-02` in the filenames. On this
+machine that is today; on a CI runner it was still 2026-12-01 20:19 UTC, so the
+command wrote `series-2026-12-01.csv` and three tests failed on the push that
+added them — the package was fine and the tests were not. Reproduced exactly by
+running the 0.9.28 test file under `TZ=UTC` before fixing anything.
+
+They take the date from the clock now, the same way the command does.
+
+The failure did surface one real thing. The export is dated by the **run**, not
+by the page's filename — which is right, because the run's date is what the
+page's own text prints and links — so `--out structure-1999-01-01.html` leaves
+a page whose name and evidence disagree. True, and it reads as a bug: the
+command now says so on stderr instead of leaving a reader to find it.
+
 ## 0.9.28 — 2026-12-02
 
 ### The report now writes the data it cites
@@ -37,7 +55,7 @@ same defect as a hand-typed test count, on the front door of the evidence.
 Both now derive their links from the directory (`site/lib/reports.ts`), and a
 kind with no file contributes no link.
 
-5 tests in `tests/test_report_export.py`; the suite is 526.
+5 tests in `tests/test_report_export.py`; the suite was 526 when this shipped.
 
 ## 0.9.27 — 2026-12-02
 
