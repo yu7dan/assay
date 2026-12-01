@@ -61,6 +61,20 @@ MIN_POINTS_FOR_TREND = 3
 MIN_PAID_FOR_SHARE = 2
 
 
+#: A subnet that paid miners earlier in the window and paid none at the last
+#: read, while still holding registered miners. Not a threshold: the quantity is
+#: zero or it is not, and the guard is that the read itself succeeded — a read
+#: that came back with no neurons is not a subnet that pays nobody, which is the
+#: distinction 0.9.33 exists to keep.
+#:
+#: The distinction it draws is the one the table could not: on 2026-12-02 netuid
+#: 2 read ``3 · 3 · 2 · 2 · 10 · 0`` paid miners, so the window's Δ was ``-3``
+#: and the row carried the same label as netuid 18 falling 33 → 32. The largest
+#: structural event in the panel — ten paid miners to none, 249 still registered,
+#: every unit of emission going to validators — printed as a rounding step.
+STOPPED_PAYING = "stopped paying miners"
+
+
 @dataclass(frozen=True, slots=True)
 class Observation:
     """One subnet, one moment."""
@@ -548,6 +562,11 @@ _NARROWING = frozenset(
         "supply base narrowing",
         "fewer paid miners",
         "more concentrated",
+        # A paid set that empties is the extreme of the same direction. It is
+        # produced by ``Trend.reading``, never by ``_reading_of`` — a prefix of a
+        # series has no last read to be zero at — so listing it here changes
+        # which reversals are detected, not how prefixes are labelled.
+        STOPPED_PAYING,
     }
 )
 _WIDENING = frozenset(
@@ -683,6 +702,14 @@ class Trend:
     #: says the wrong thing about the subnet.
     earning_min: int
     earning_max: int
+
+    #: Miners registered at the last read. Carried for one purpose: to tell a
+    #: subnet that stopped paying its miners from a read that came back empty.
+    #: ``earning_now == 0`` is true of both, and 0.9.33 exists because a read with
+    #: no neurons was served back as a subnet that pays nobody. A zero paid count
+    #: beside a non-zero registered count is a fact about the payout; beside a
+    #: zero it is a fact about the read.
+    registered_now: int = 0
 
     #: The block heights at the two ends, when the node reported them. A
     #: timestamp says when this machine's clock thought the read happened; a
@@ -918,6 +945,25 @@ class Trend:
         return self.earning_max == 0
 
     @property
+    def stopped_paying(self) -> bool:
+        """True when the last read paid no miner but an earlier read did.
+
+        Three conditions, none of them a threshold. The last read paid nothing
+        (zero is zero), some earlier read paid at least one miner (so there was
+        a payout to lose), and miners were still registered at the last read (so
+        the zero is in the payout, not in the read).
+
+        The third condition is the one that matters. Without it this label would
+        fire on the block-1 rows that 0.9.33 removed — three reads with no
+        neurons at all — and call a failed fetch a subnet that stopped paying.
+        """
+        return (
+            self.earning_now == 0
+            and self.earning_max > 0
+            and self.registered_now > 0
+        )
+
+    @property
     def delta_earning(self) -> int:
         return self.earning_now - self.earning_then
 
@@ -939,6 +985,14 @@ class Trend:
         """
         if not self.enough_points:
             return f"too few points ({self.points}) — keep recording"
+
+        # Asked before the count and the share, because neither of them sees it:
+        # 10 → 0 and 33 → 32 are both "fewer paid miners", and the difference
+        # between them is the whole point of the label. Checked here rather than
+        # in ``_reading_of`` because it needs the registered count, which that
+        # function does not take and no prefix of a series can answer.
+        if self.stopped_paying:
+            return STOPPED_PAYING
 
         more_miners = self.delta_earning > 0
         fewer_miners = self.delta_earning < 0
@@ -991,6 +1045,7 @@ def trend(netuid: int, *, store: Path | None = None) -> Trend | None:
         top1_max=max(top1s),
         earning_min=min(paids),
         earning_max=max(paids),
+        registered_now=last.registered_miners,
         block_then=first.block,
         block_now=last.block,
         paid_series=tuple(paids),
@@ -1185,6 +1240,7 @@ STABLE_READING = "stable over this window"
 #: the summary print "17 held their structure" over an Unchanged section whose
 #: own text says six of them have no payout structure to hold.
 READING_SUMMARY: tuple[tuple[str, str], ...] = (
+    (STOPPED_PAYING, "stopped paying their miners entirely"),
     ("supply base narrowing on both measures", "narrowed on both measures"),
     ("supply base narrowing", "narrowed"),
     ("fewer paid miners", "paid fewer miners"),
@@ -1317,6 +1373,49 @@ def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
     return out
 
 
+#: The reversal section, written once for both pages. The markdown report has
+#: carried it since the first series long enough to contradict itself; the HTML
+#: page — the one a stranger opens without cloning anything — did not, so the
+#: single argument for recording instead of sampling was missing from the page
+#: most readers actually see.
+REVERSAL_HEADING = "What a single read would have got wrong"
+REVERSAL_INTRO = (
+    "Each of these subnets had a direction earlier in the window that the "
+    "window has since overturned. Both readings are correct about the reads "
+    "they were computed from; only the series says which one survived."
+)
+REVERSAL_CLOSING = (
+    "This is the reason the tool records instead of sampling. A snapshot "
+    "cannot be wrong — it has nothing to be wrong about yet."
+)
+
+
+def reversal_sentences(trends: Sequence[Trend]) -> list[str]:
+    """The subnets a later read overturned, one sentence each.
+
+    ** and * are markdown emphasis; the HTML renderer turns ** into <b> and
+    leaves the italic markers to the same helper. One wording, two pages — the
+    reason ``unchanged_sentences`` lives here.
+
+    The final label is introduced as "the reading is", not "it is", because one
+    of the labels is a verb phrase: netuid 2 reads ``stopped paying miners``
+    and "it is stopped paying miners" is not a sentence. "The reading is X"
+    takes any label the table can print.
+    """
+    out: list[str] = []
+    for t in trends:
+        rev = t.reversal
+        if rev is None:
+            continue
+        earlier, at, final = rev
+        out.append(
+            f"**netuid {t.netuid}** ({t.name or '—'}): after {at} of "
+            f"{t.points} reads it looked like *{earlier}*. Over the full "
+            f"{t.span_days:.1f} days the reading is *{final}*."
+        )
+    return out
+
+
 def reading_breakdown(trends: Sequence[Trend]) -> list[tuple[int, str]]:
     """(count, phrase) for each case present, in the order the page lists them.
 
@@ -1332,6 +1431,13 @@ def reading_breakdown(trends: Sequence[Trend]) -> list[tuple[int, str]]:
     for t in trends:
         seen[t.reading] = seen.get(t.reading, 0) + 1
     out: list[tuple[int, str]] = []
+    # One case leads the sentence, and it is the only one hoisted: a paid set
+    # that emptied. Every other phrase describes how far something moved; this
+    # one describes a subnet whose miners are now paid nothing at all. A reader
+    # who stops after the first clause should stop on that.
+    if STOPPED_PAYING in seen:
+        by_key = dict(READING_SUMMARY)
+        out.append((seen.pop(STOPPED_PAYING), by_key[STOPPED_PAYING]))
     if seen.pop(STABLE_READING, 0):
         buckets = stable_breakdown(trends)
         out.extend(
@@ -1357,6 +1463,32 @@ def reading_breakdown_sentence(trends: Sequence[Trend]) -> str:
     # having no direction a line earlier cannot also count them as having one.
     return f"Of the {total} subnets with enough history to read, {listed}."
 
+
+def stopped_paying_sentence(trends: Sequence[Trend]) -> str:
+    """The label defined, for whichever page prints it.
+
+    Returns "" when no row carries it, so a page cannot define a label it does
+    not show — and cannot keep the definition after the last such row leaves the
+    window. Written once here for the same reason ``unchanged_sentences`` is:
+    two renderers, one wording.
+    """
+    hit = [t for t in trends if t.reading == STOPPED_PAYING]
+    if not hit:
+        return ""
+    rows = ", ".join(
+        f"netuid {t.netuid} ({t.name}: {t.earning_max} paid at an earlier read, "
+        f"{t.registered_now} miners still registered at the last)"
+        for t in hit
+    )
+    noun = "subnet" if len(hit) == 1 else "subnets"
+    return (
+        f"**{STOPPED_PAYING}** describes the last read, not the distance between "
+        "two of them: the subnet paid at least one miner earlier in the window, "
+        "paid none at the last read, and still had miners registered at that "
+        "read — so the zero is in the payout, not in the read. That separates it "
+        "from a subnet that paid nobody on every read, which had no miner payout "
+        f"to lose. {len(hit)} {noun} ended the window that way: {rows}."
+    )
 
 def moved_spread(trends: Sequence[Trend]) -> str:
     """How far the paid-set count moved, across the subnets that moved at all.
@@ -1814,6 +1946,7 @@ def render_report(
     moved_days = table_window([t for t in rated if t.reading != "stable over this window"])
 
     reading_order = {
+        STOPPED_PAYING: -1,
         "supply base narrowing on both measures": 0,
         "supply base narrowing": 1,
         "fewer paid miners": 2,
@@ -2036,28 +2169,16 @@ def render_report(
     # A reversal is the sharpest thing a series can show: an earlier read whose
     # direction the window has since overturned. It goes before "How to read
     # this" because it is the argument, not the method.
-    flipped = [(t, t.reversal) for t in rated if t.reversal is not None]
+    flipped = reversal_sentences(rated)
     if flipped:
-        lines.append("## What a single read would have got wrong")
+        lines.append(f"## {REVERSAL_HEADING}")
         lines.append("")
-        lines.append(
-            "Each of these subnets had a direction earlier in the window that the "
-            "window has since overturned. Both readings are correct about the reads "
-            "they were computed from; only the series says which one survived."
-        )
+        lines.append(REVERSAL_INTRO)
         lines.append("")
-        for t, rev in flipped:
-            earlier, at, final = rev
-            lines.append(
-                f"- **netuid {t.netuid}** ({t.name or '—'}): after {at} of "
-                f"{t.points} reads it looked like *{earlier}*. Over the full "
-                f"{t.span_days:.1f} days it is *{final}*."
-            )
+        for sentence in flipped:
+            lines.append(f"- {sentence}")
         lines.append("")
-        lines.append(
-            "This is the reason the tool records instead of sampling. A snapshot "
-            "cannot be wrong — it has nothing to be wrong about yet."
-        )
+        lines.append(REVERSAL_CLOSING)
         lines.append("")
 
     lines.append("## How to read this")
@@ -2095,6 +2216,10 @@ def render_report(
         "the share was not."
     )
     lines.append("")
+    _stopped = stopped_paying_sentence(rated)
+    if _stopped:
+        lines.append(_stopped)
+        lines.append("")
     lines.append(
         "`blocks` is the chain height at those two reads, for that subnet. It is "
         "the pair to quote when citing a row: the values beside it were read from "

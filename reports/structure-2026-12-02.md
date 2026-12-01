@@ -28,7 +28,7 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 
 | netuid | subnet | pts | days | blocks | paid miners | Δ | top-1 | Δ | top-1 over the window | paid count, read by read | reading |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 2 | DaniLabs | 6 | 2.5 | 9,611,776 → 9,629,949 | 3 → 0 | -3 | 33.6% → — | — | 12.4%–50.5% (5 of 6 reads) | 3 · 3 · 2 · 2 · 10 · 0 | fewer paid miners |
+| 2 | DaniLabs | 6 | 2.5 | 9,611,776 → 9,629,949 | 3 → 0 | -3 | 33.6% → — | — | 12.4%–50.5% (5 of 6 reads) | 3 · 3 · 2 · 2 · 10 · 0 | stopped paying miners |
 | 18 | Zeus | 6 | 2.5 | 9,611,776 → 9,628,932 | 33 → 32 | -1 | 41.6% → 32.5% | -9.1% | 32.5%–59.2% | 33 · 33 · 33 · 33 · 33 · 32 | fewer paid miners |
 | 22 | Desearch | 6 | 2.5 | 9,611,790 → 9,628,936 | 243 → 238 | -5 | 0.6% → 2.9% | +2.3% | 0.5%–2.9% | 243 · 242 · 244 · 244 · 241 · 238 | fewer paid miners |
 | 15 | ORO | 6 | 2.5 | 9,611,786 → 9,628,935 | 78 → 76 | -2 | 94.2% → 95.3% | +1.1% | 94.0%–95.4% | 78 · 81 · 73 · 75 · 74 · 76 | fewer paid miners |
@@ -52,15 +52,15 @@ A subnet that leaves the top set stops being observed until it returns. It stays
 
 **6 more paid no miner at all** — 0 UIDs earned on every read: 10 (Pareton), 20 (Witness), 21 (AdTAO), 23 (Trishool), 27 (Komms), 29 (hoτfloaτ). They are listed separately because stability is the wrong word for them: a subnet whose miner payout is zero on every read has no payout structure to hold, and the zero is the observation.
 
-Of the 30 subnets with enough history to read, 6 held their structure, 2 gained paid miners while the share held, 3 paid exactly one miner on every read, 6 paid no miner on any read, 7 paid fewer miners, 1 paid more miners into a more concentrated set, 2 paid more miners with no earlier share to compare against, 3 widened. Among the 13 that moved, the paid-set count moved by a median of 3 UIDs, from 1 to 36 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. For 8 of the 13 rows the final paid count appears in no earlier read, so the Δ there rests on one observation rather than on the window; the column beside it prints every read, which is what separates a fall across the window from two samples of a count that moves. Over 2.5 days this is not a finding about the network; it becomes one as the window lengthens.
+Of the 30 subnets with enough history to read, 1 stopped paying their miners entirely, 6 held their structure, 2 gained paid miners while the share held, 3 paid exactly one miner on every read, 6 paid no miner on any read, 6 paid fewer miners, 1 paid more miners into a more concentrated set, 2 paid more miners with no earlier share to compare against, 3 widened. Among the 13 that moved, the paid-set count moved by a median of 3 UIDs, from 1 to 36 — a zero there means the count held while the concentration shifted. How much that means depends on the size of the paid set: one miner joining a set of three is a different event from one miner joining a set of nine hundred, so the counts sit in the table beside the reading. For 8 of the 13 rows the final paid count appears in no earlier read, so the Δ there rests on one observation rather than on the window; the column beside it prints every read, which is what separates a fall across the window from two samples of a count that moves. Over 2.5 days this is not a finding about the network; it becomes one as the window lengthens.
 
 ## What a single read would have got wrong
 
 Each of these subnets had a direction earlier in the window that the window has since overturned. Both readings are correct about the reads they were computed from; only the series says which one survived.
 
-- **netuid 2** (DaniLabs): after 5 of 6 reads it looked like *supply base widening*. Over the full 2.5 days it is *fewer paid miners*.
-- **netuid 18** (Zeus): after 4 of 6 reads it looked like *less concentrated*. Over the full 2.5 days it is *fewer paid miners*.
-- **netuid 28** (SayGM): after 3 of 6 reads it looked like *supply base narrowing on both measures*. Over the full 2.5 days it is *supply base widening*.
+- **netuid 2** (DaniLabs): after 5 of 6 reads it looked like *supply base widening*. Over the full 2.5 days the reading is *stopped paying miners*.
+- **netuid 18** (Zeus): after 4 of 6 reads it looked like *less concentrated*. Over the full 2.5 days the reading is *fewer paid miners*.
+- **netuid 28** (SayGM): after 3 of 6 reads it looked like *supply base narrowing on both measures*. Over the full 2.5 days the reading is *supply base widening*.
 
 This is the reason the tool records instead of sampling. A snapshot cannot be wrong — it has nothing to be wrong about yet.
 
@@ -73,6 +73,8 @@ This is the reason the tool records instead of sampling. A snapshot cannot be wr
 A word for the direction is only printed when top-1 moves by more than **10 points** between the first and last read, or by more than **2 points** the other way; a smaller movement prints as no direction, and the Δ beside it is still the measured change. The two bands are not the same size, and neither is read from a subnet's code — no subnet defines what "more concentrated" means, so this is the report's own line for when the word is worth printing, stated here so a label can be checked against the numbers next to it. Every read is in the CSV for a reader who would draw that line somewhere else.
 
 A share is only read off a paid set of **two or more miners**. With nobody paid the profile records 0.0 and with exactly one paid miner that miner holds 1.0 — both are arithmetic, not observations about concentration, so those reads print `—` and the window range says how many reads it was taken from. That is why a row can show a paid count that moved and no `Δ` for top-1: the count was measured at both ends and the share was not.
+
+**stopped paying miners** describes the last read, not the distance between two of them: the subnet paid at least one miner earlier in the window, paid none at the last read, and still had miners registered at that read — so the zero is in the payout, not in the read. That separates it from a subnet that paid nobody on every read, which had no miner payout to lose. 1 subnet ended the window that way: netuid 2 (DaniLabs: 10 paid at an earlier read, 249 miners still registered at the last).
 
 `blocks` is the chain height at those two reads, for that subnet. It is the pair to quote when citing a row: the values beside it were read from the state of the chain at that height, and Coverage's range is the whole panel's, not this subnet's. A side with no recorded block reads `—` rather than borrowing its neighbour's.
 
@@ -115,5 +117,5 @@ Three things identify this page: the date in its title, the version in its foote
 
 The same table prints on its own with `assay history --csv-docs`, so a copy of the CSV does not have to travel with the page that cites it.
 
-_generated by assay-bittensor 0.9.33_
+_generated by assay-bittensor 0.9.37_
 

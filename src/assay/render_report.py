@@ -23,6 +23,7 @@ from . import __version__
 from .history import (
     CSV_COLUMN_DOCS,
     STABLE_READING,
+    STOPPED_PAYING,
     Panel,
     Trend,
     Unranked,
@@ -33,8 +34,13 @@ from .history import (
     panel_window_sentence,
     reads_derivation,
     unchanged_sentences,
+    stopped_paying_sentence,
     direction_band_sentence,
     reading_breakdown_sentence,
+    REVERSAL_CLOSING,
+    REVERSAL_HEADING,
+    REVERSAL_INTRO,
+    reversal_sentences,
     table_window,
     window_blocks,
     window_reach,
@@ -46,6 +52,7 @@ from .history import (
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
 #: reader sees. Kept short: a table cell is not a paragraph.
 READINGS: dict[str, tuple[str, str]] = {
+    STOPPED_PAYING: ("stopped paying", "bad"),
     "supply base narrowing on both measures": ("narrowing, both measures", "bad"),
     "supply base narrowing": ("narrowing", "bad"),
     "fewer paid miners": ("fewer paid miners", "warn"),
@@ -155,6 +162,15 @@ def _bold(escaped: str) -> str:
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
 
 
+def _italic(escaped: str) -> str:
+    """Markdown *x* as <i>x</i>, for the sentences that name a reading.
+
+    Run after _bold, never before: an italic pass first would match across the
+    boundary of a **bold** span and eat one of its asterisks.
+    """
+    return re.sub(r"\*(.+?)\*", r"<i>\1</i>", escaped)
+
+
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -208,6 +224,7 @@ def render(
     pending = [t for t in trends if not t.enough_points]
 
     order = {
+        STOPPED_PAYING: -1,
         "supply base narrowing on both measures": 0,
         "supply base narrowing": 1,
         "fewer paid miners": 2,
@@ -394,6 +411,16 @@ def render(
             for sentence in unchanged_sentences(rated):
                 add(f'<p class="note">{_bold(_esc(sentence))}</p>')
 
+        flipped = reversal_sentences(rated)
+        if flipped:
+            add(f"<h2>{_esc(REVERSAL_HEADING)}</h2>")
+            add(f'<p class="note">{_bold(_esc(REVERSAL_INTRO))}</p>')
+            add("<ul>")
+            for sentence in flipped:
+                add(f"<li>{_italic(_bold(_esc(sentence)))}</li>")
+            add("</ul>")
+            add(f'<p class="note">{_bold(_esc(REVERSAL_CLOSING))}</p>')
+
         add("<h2>How to read this</h2>")
         reach = window_reach(rated)
         longest = longest_series(rated)
@@ -428,6 +455,9 @@ def render(
             "show a paid count that moved and no Δ for top-1: the count was "
             "measured at both ends and the share was not.</p>"
         )
+        _stopped = stopped_paying_sentence(rated)
+        if _stopped:
+            add(f'<p class="note">{_bold(_esc(_stopped))}</p>')
         add(
             "<p><b>paid count, read by read</b> is the paid-set count at every read, "
             "oldest first — the values the pair and its Δ are two of. A Δ is one "

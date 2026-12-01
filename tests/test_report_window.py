@@ -115,6 +115,7 @@ def test_every_reading_the_report_can_print_has_a_summary_phrase():
     # The labels trend.reading can return, verbatim from the property, minus the
     # one that is not a single case: STABLE_READING is counted as three buckets.
     assert named == {
+        "stopped paying miners",
         "supply base narrowing on both measures",
         "supply base narrowing",
         "fewer paid miners",

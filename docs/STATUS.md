@@ -16,8 +16,8 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.36 |
-| Tests | 566 passing |
+| Version | v0.9.37 |
+| Tests | 582 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
 | Panel | 32 subnets · 182 chain reads since 2026-11-28 · `assay history` |
@@ -170,7 +170,7 @@ snapshot of one:
 | Reads | **182** chain reads in 7 recording passes — 6 covering the whole 30-subnet panel, 2 earlier reads outside it |
 | Window | 2026-11-28T16:04Z → 2026-12-01T22:18Z (3.3 days) |
 | Blocks | 9,604,793 → 9,629,950 |
-| Newest report | `reports/structure-2026-12-02.md`, with its `.html` — written by v0.9.33 |
+| Newest report | `reports/structure-2026-12-02.md`, with its `.html` — written by v0.9.37 |
 | The rows | `reports/series-2026-12-02.csv` — every cell above counted from it |
 <!-- /gen:series -->
 

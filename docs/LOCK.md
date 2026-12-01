@@ -25,22 +25,18 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 07:35
-SCOPE:  — (released: 0.9.36 corrects 0.9.35 — the probe in
-        tests/test_enum_backport.py did an unguarded `del enum.StrEnum`, which
-        raises AttributeError on 3.10 where the attribute never existed, so the
-        test failed on its own subject version and `compat (3.10)` stayed red.
-        One hasattr guard; test-only, package unchanged. Still open and NOT
-        mine: `src/assay/cli.py` + `data/health-*.json` edits in this tree belong
-        to the other worker. Earlier: `from enum import StrEnum` is 3.11+ and the package claims
-        >=3.10, so `assay health` did not exist on 3.10 and `compat (3.10)` was
-        red on main. A fallback in health.py plus tests/test_enum_backport.py,
-        which deletes enum.StrEnum rather than requiring a 3.10 interpreter.
-        Suite 565 → 566. Previous round, released: the recorder wrote three observations the chain never produced
-        — netuids 1, 2, 3 at block 1 with 0 neurons, served back from a poisoned
-        metagraph cache. Zero neurons now raises at the read, an empty cached
-        snapshot is discarded, the three false rows are quarantined and re-read.
-        5 tests, suite 542, 0.9.33)
+SINCE:  2026-12-02 07:30
+SCOPE:  — (released: 0.9.37. A subnet that paid miners earlier and pays none at
+        the last read gets its own reading, "stopped paying miners", instead of
+        the same "fewer paid miners" as a subnet that lost one. netuid 2 is the
+        row: 3·3·2·2·10·0 paid, 249 miners still registered, and a live re-read
+        found every unit of emission on validators. The guard is the registered
+        count, without which this fires on the block-1 rows 0.9.33 removed.
+        Also: the reversal section ("What a single read would have got wrong")
+        was markdown-only; it now comes from `reversal_sentences()` and both
+        pages print it. Still open and NOT mine: `src/assay/cli.py`,
+        `tools/fetch_yield.py`, `data/health-*`, and the `data/scan-*` /
+        `data/registry-*` edits — another worker is writing those right now.
 ```
 
 ## Why a file and not a convention

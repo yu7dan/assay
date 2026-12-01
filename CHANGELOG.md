@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.37 — 2026-12-02
+
+### A paid set that emptied was printing as a rounding step
+
+netuid 2 read `3 · 3 · 2 · 2 · 10 · 0` paid miners across six passes. The
+window's delta is 0 − 3 = −3, so the table said "fewer paid miners, −3" — the
+same column, the same words, as netuid 18 going 33 → 32. Ten paid miners to
+none is the largest structural event in the panel: at the last read 249 miners
+were still registered and seven validators were taking every unit of emission,
+and a live re-read that morning found the same state — 0 earning,
+`validator_emission_share: 1.0`, reading "validators only — no miner paid".
+
+The label is `stopped paying miners`, and nothing in it is a chosen constant:
+the last read paid nothing, an earlier read paid at least one miner, and miners
+were still registered at the last read. The third condition is the one that
+matters — without it this fires on the block-1 rows 0.9.33 removed, and calls a
+failed fetch a subnet that stopped paying. `tests/test_stopped_paying.py` pins
+all three, plus the two cases that must keep their old labels: a subnet that
+lost one miner, and a subnet that never paid anyone. It leads the summary
+sentence, because a reader who stops after the first clause should stop on the
+one that says a subnet's miners are now paid nothing; every other phrase in
+that sentence describes how far something moved.
+
+### The HTML page was missing the argument
+
+The reversal section — "What a single read would have got wrong" — has been in
+the markdown report since the series was long enough to contradict itself. The
+HTML page, the one a stranger opens without cloning anything, did not have it,
+so the sharpest thing the series produces was in the file a reader had to go
+find. `reversal_sentences()` now writes the section once for both pages, the
+way `unchanged_sentences()` does, and `render_report` gained a small
+`_italic()` so the emphasis in those sentences survives the trip into HTML.
+
+The final label also reads "the reading is *X*" rather than "it is *X*": the new
+one is a verb phrase, and "it is stopped paying miners" is not a sentence.
+
 ## 0.9.36 — 2026-12-02
 
 ### The test for the 3.10 bug had the 3.10 bug
