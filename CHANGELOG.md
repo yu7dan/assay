@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.9.14 — 2026-12-01
+
+### One quantity, typed by hand four times, gave four answers
+
+The report states how far its own evidence reaches. That number was written
+into four sentences as prose, and by this morning all four were wrong:
+
+| sentence | said | store held |
+|---|---|---|
+| "How to read this", both renderers | four reads over two days | 5–6 reads over 2.0–2.8 days |
+| "Moving" empty branch | a little over a day | 2.8 days |
+| closing paragraph | over a day and a half | 2.8 days |
+
+Coverage printed the true window a few lines above the sentence contradicting
+it. The recorder adds a pass twice a day and prose does not, so every hand-typed
+window is stale by the next pass — this is the third release in a row to fix an
+instance of it, which is the argument for removing the class rather than the
+instance. `window_reach()` returns the longest series in the report as
+`(reads, days)` and every sentence that used to be typed now reads it. The
+*longest* series on purpose: a caveat drawn from the worst-covered subnet
+flatters the report.
+
+### The summary did not add up to the table under it
+
+The closing paragraph counted only *narrowed* and *widened*, so on the current
+store it printed `0 subnet(s) narrowed and 4 widened` directly above a table
+holding six "fewer paid miners" rows. `reading_breakdown()` now counts every
+reading the renderers can emit, in a fixed order, and the counts sum to the
+number of rated subnets — the sentence is a partition of the table, not a count
+of whichever words the author thought of. A reading missing from
+`READING_SUMMARY` fails a test instead of vanishing from the arithmetic.
+
+### "Unchanged" was a heading three different subnets did not belong under
+
+The sentence said *moved by nothing measurable*. False twice over: 42 (CADmind)
+went 5 paid miners to 6 and 31 (rec4ll) went 245 to 250, both inside the
+reading's concentration thresholds, so both counted as stable — and both had a
+changed count printed in the CSV beside them. `unchanged_sentences()` splits the
+stable set into three cases and gives each its own sentence: the count did not
+move; the count moved while the share held; and nobody was paid at all, which is
+an absence rather than a structure that held.
+
+### The markdown table had rows its own reading called unchanged
+
+The HTML page fixed this on 2026-12-01 by using one predicate — a subnet belongs
+under "Moving" exactly when its label says something happened. The markdown
+renderer kept the second predicate, so `## Moving` carried rows whose reading
+column read "stable over this window": a heading contradicted by the row under
+it. Both renderers now use the reading, and the wording of the shared sentences
+lives in one place so the two pages cannot drift apart again.
+
+442 tests. Reports regenerated from the 18:10 pass.
 ## 0.9.13 — 2026-12-01
 
 ### The window was dated by a clock, and the chain has a better one

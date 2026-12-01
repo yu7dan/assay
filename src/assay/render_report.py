@@ -16,6 +16,7 @@ and in ten years.
 from __future__ import annotations
 
 import html
+import re
 from typing import Sequence
 
 from . import __version__
@@ -25,8 +26,12 @@ from .history import (
     Trend,
     Unranked,
     _iso_utc,
+    moved_spread,
     panel_paragraphs,
+    unchanged_sentences,
+    reading_breakdown_sentence,
     window_blocks,
+    window_reach,
 )
 
 #: Reading → (label, tone). The tone drives the colour, and the label is what a
@@ -127,6 +132,16 @@ def _code_spans(value: str) -> str:
     )
 
 
+def _bold(escaped: str) -> str:
+    """Markdown emphasis (**x**) as <b>x</b>, on text that is already escaped.
+
+    The Unchanged sentences are written once, in history.py, and read by both
+    renderers. Keeping the wording in one place means markdown emphasis has to
+    survive the trip into HTML rather than being retyped as a tag.
+    """
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+
+
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -205,14 +220,7 @@ def render(
     else:
         window = "—"
 
-    narrow = sum(
-        v for k, v in counts.items()
-        if k.startswith("supply base narrowing") or k == "more concentrated"
-    )
-    wide = sum(
-        v for k, v in counts.items()
-        if k.startswith("supply base widening") or k == "less concentrated"
-    )
+    breakdown = reading_breakdown_sentence(rated)
 
     parts: list[str] = []
     add = parts.append
@@ -335,36 +343,26 @@ def render(
             )
 
         if flat:
-            # Two unlike cases shared this heading: subnets that paid the same
-            # miners on every read, and subnets where nobody earned on any read.
-            # "Held their structure" is a description of the first and a
-            # euphemism for the second.
-            nobody = [t for t in flat if t.paid_nobody]
-            held = [t for t in flat if not t.paid_nobody]
+            # Three unlike cases shared this heading once. The sentences come
+            # from history.unchanged_sentences so both pages say the same thing;
+            # ** is markdown emphasis and becomes <b> here.
             add("<h2>Unchanged</h2>")
-            if held:
-                add(
-                    f'<p class="note">{len(held)} subnet(s) held their structure: '
-                    + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in held))
-                    + ".</p>"
-                )
-            if nobody:
-                add(
-                    f'<p class="note"><b>{len(nobody)} more paid no miner at all</b> — 0 '
-                    "UIDs earned on every read: "
-                    + _esc(", ".join(f"{t.netuid} ({t.name or '—'})" for t in nobody))
-                    + ". A subnet whose miner payout is zero on every read has no "
-                    "payout structure to hold, so the zero is the observation, not "
-                    "the stability.</p>"
-                )
+            for sentence in unchanged_sentences(rated):
+                add(f'<p class="note">{_bold(_esc(sentence))}</p>')
 
         add("<h2>How to read this</h2>")
+        reach = window_reach(rated)
         add(
             "<p><b>paid miners</b> is the number of UIDs that earned anything in the "
             "epoch observed. <b>top-1 share</b> is the largest single supplier's fraction "
             "of that paid set. A paid set shrinking while top-1 rises is the shape a "
-            "subnet would have if it came to depend on one operator; four reads over two "
-            "days cannot show that it has.</p>"
+            "subnet would have if it came to depend on one operator. "
+            + (
+                f"The longest series here is {reach[0]} reads over {reach[1]:.1f} "
+                "days, and that cannot show that it has.</p>"
+                if reach
+                else "No subnet has enough history for this to say anything yet.</p>"
+            )
         )
         add(
             "<p><b>top-1 share</b> and its <b>Δ</b> are the first and last read. "
@@ -375,30 +373,28 @@ def render(
         )
         # The previous sentence here said the subnets that move are "usually small
         # enough that a single operator joining or leaving accounts for it". The
-        # store says otherwise: of the 15 subnets that moved on 2026-12-01 the
-        # paid set shifted by up to 27 UIDs, which is not one operator. An
+        # store says otherwise: the largest subnet's paid set has moved by more
+        # than a hundred UIDs between two reads, which is not one operator. An
         # explanation the rows do not support is the same defect as a number the
         # rows do not support, so the spread is counted and stated instead.
-        shifts = sorted(abs(t.delta_earning) for t in moved)
-        if shifts:
-            mid = shifts[len(shifts) // 2] if len(shifts) % 2 else (
-                shifts[len(shifts) // 2 - 1] + shifts[len(shifts) // 2]
-            ) / 2
-            spread = (
-                f"by a median of {mid:g} UIDs, from {shifts[0]} to {shifts[-1]}"
-                if len(shifts) > 1
-                else f"by {shifts[0]} UID{'' if shifts[0] == 1 else 's'}"
-            )
+        spread = moved_spread(moved)
+        if spread:
+            # The window sentence used to be typed here as "over a day and a half";
+            # the same quantity, typed by hand four times across two renderers, gave
+            # four different answers. It comes from window_reach now.
             add(
-                f'<p class="note">{narrow} subnet(s) narrowed and {wide} widened over '
-                f"this window. {len(flat)} of {len(rated)} subnets held their structure. "
-                f"Among the {len(moved)} that moved, the paid-set count moved {spread} — "
+                f'<p class="note">{breakdown} Among the {len(moved)} that moved, '
+                f"the paid-set count moved {spread} — "
                 "a zero there means the count held while the concentration shifted. How "
                 "much that means depends on the size of the paid set — one miner joining "
                 "a set of three is a different event from one miner joining a set of nine "
-                "hundred — so the counts sit in the table beside the reading. Over a day "
-                "and a half this is not a finding about the network; it becomes one as the "
-                "window lengthens.</p>"
+                "hundred — so the counts sit in the table beside the reading. "
+                + (
+                    f"Over {reach[1]:.1f} days this is not a finding about the network; "
+                    if reach
+                    else "This is not yet a finding about the network; "
+                )
+                + "it becomes one as the window lengthens.</p>"
             )
         add(
             "<p><b>This is not investment advice and says nothing about price.</b> A "

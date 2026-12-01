@@ -656,6 +656,137 @@ def window_blocks(
     return min(blocks), max(blocks), len(blocks), total
 
 
+def window_reach(trends: Sequence[Trend]) -> tuple[int, float] | None:
+    """How far the evidence actually reaches: (reads in the longest series, days).
+
+    This number used to be typed into four sentences by hand — "four reads over
+    two days", "a little over a day", "over a day and a half" — and all four were
+    wrong within a day of being written, because the recorder adds a pass twice a
+    day and prose does not. Coverage was printing the true window a few lines
+    above a sentence that contradicted it. Those sentences now read this one.
+
+    The *longest* series, not the typical one, on purpose. A caveat drawn from
+    the worst-covered subnet flatters the report; if even the best-covered series
+    cannot establish a claim, that is the honest limit to state.
+    """
+    if not trends:
+        return None
+    return max(t.points for t in trends), max(t.span_days for t in trends)
+
+
+#: Reading -> how the closing summary names it. One entry per reading the
+#: renderers can emit, because the sentence that used these counted only
+#: *narrowed* and *widened*: on 2026-12-01 that produced "0 subnet(s) narrowed
+#: and 4 widened" directly above a table holding six "fewer paid miners" rows.
+#: A summary that is not a partition of the table under it is a contradiction a
+#: reader has to resolve on their own.
+READING_SUMMARY: tuple[tuple[str, str], ...] = (
+    ("stable over this window", "held their structure"),
+    ("supply base narrowing on both measures", "narrowed on both measures"),
+    ("supply base narrowing", "narrowed"),
+    ("fewer paid miners", "paid fewer miners"),
+    ("more concentrated", "became more concentrated"),
+    ("mixed — more miners, but more concentrated", "paid more miners into a more concentrated set"),
+    ("supply base widening", "widened"),
+    ("less concentrated", "became less concentrated"),
+)
+
+
+def unchanged_sentences(trends: Sequence[Trend]) -> list[str]:
+    """What the subnets the reading calls stable actually did, in sentences.
+
+    One heading used to cover three unlike cases, and the sentence under it said
+    all of them moved by nothing measurable. That was false twice over on
+    2026-12-01: 42 went 5 paid miners to 6 and 31 went 245 to 250, both inside
+    the reading concentration thresholds, so both counted as stable - and both
+    had a changed count printed in the CSV. A heading is a claim about every
+    row under it, so the cases that differ get their own sentence.
+
+    Returns plain sentences with ** for emphasis: markdown emits them as-is,
+    the HTML page turns them into <b>. One wording, two pages.
+    """
+    stable = [t for t in trends if t.reading == "stable over this window"]
+    nobody = [t for t in stable if t.paid_nobody]
+    held = [t for t in stable if not t.paid_nobody and t.delta_earning == 0]
+    grew = [t for t in stable if not t.paid_nobody and t.delta_earning > 0]
+
+    def _name(t: Trend) -> str:
+        return f"{t.netuid} ({t.name or '—'})"
+
+    out: list[str] = []
+    if held:
+        out.append(
+            f"{len(held)} subnet(s) finished the window with the same paid count "
+            "they started it with, and a top-1 share the reading calls no "
+            f"direction: {', '.join(_name(t) for t in held)}."
+        )
+    if grew:
+        out.append(
+            f"{len(grew)} subnet(s) gained paid miners while the share held inside "
+            "that range — the count moved and the structure did not: "
+            + ", ".join(
+                f"{_name(t)} {t.earning_then} → {t.earning_now}" for t in grew
+            )
+            + ". They are listed here rather than in the table above because the "
+            "reading is about structure; the count is in the CSV."
+        )
+    if nobody:
+        out.append(
+            f"**{len(nobody)} more paid no miner at all** — 0 UIDs earned on every "
+            f"read: {', '.join(_name(t) for t in nobody)}. They are listed "
+            "separately because stability is the wrong word for them: a subnet "
+            "whose miner payout is zero on every read has no payout structure to "
+            "hold, and the zero is the observation."
+        )
+    return out
+
+
+def reading_breakdown(trends: Sequence[Trend]) -> list[tuple[int, str]]:
+    """(count, phrase) for each reading present, in READING_SUMMARY order.
+
+    The counts sum to ``len(trends)``; a reading with no phrase here is appended
+    under its own label rather than dropped, so the sum stays honest and a test
+    can fail on the unnamed label instead of a reader noticing a missing row.
+    """
+    seen: dict[str, int] = {}
+    for t in trends:
+        seen[t.reading] = seen.get(t.reading, 0) + 1
+    out = [(seen.pop(key), phrase) for key, phrase in READING_SUMMARY if key in seen]
+    out.extend((n, key) for key, n in seen.items())
+    return out
+
+
+def reading_breakdown_sentence(trends: Sequence[Trend]) -> str:
+    """The partition of the table, as one sentence: "17 held, 6 paid fewer, ...".
+    """
+    parts = reading_breakdown(trends)
+    if not parts:
+        return ""
+    total = sum(n for n, _ in parts)
+    listed = ", ".join(f"{n} {phrase}" for n, phrase in parts)
+    return f"Of the {total} subnets with a direction here, {listed}."
+
+
+def moved_spread(trends: Sequence[Trend]) -> str:
+    """How far the paid-set count moved, across the subnets that moved at all.
+
+    Reads like "by a median of 12.5 UIDs, from 2 to 111". A distribution, because
+    the obvious alternative — "moves are usually one operator joining or leaving"
+    — is false in this report's own table: the paid set of the largest subnet in
+    the store has moved by more than a hundred UIDs between two reads. An
+    explanation the rows do not support is the same defect as a number the rows
+    do not support.
+    """
+    shifts = sorted(abs(t.delta_earning) for t in trends)
+    if not shifts:
+        return ""
+    if len(shifts) == 1:
+        return f"by {shifts[0]} UID{'' if shifts[0] == 1 else 's'}"
+    half = len(shifts) // 2
+    mid = shifts[half] if len(shifts) % 2 else (shifts[half - 1] + shifts[half]) / 2
+    return f"by a median of {mid:g} UIDs, from {shifts[0]} to {shifts[-1]}"
+
+
 def chain_summary(*, store: Path | None = None) -> str:
     """Which chain the reads came from, as far as the store can prove.
 
@@ -1008,6 +1139,10 @@ def render_report(
 
     rated = [t for t in trends if t.enough_points]
     pending = [t for t in trends if not t.enough_points]
+    # Computed once, here, so every sentence below that says how far the window
+    # reaches reads the same two numbers as the Coverage block. Typed by hand,
+    # they disagreed with it within a day.
+    reach = window_reach(rated)
 
     reading_order = {
         "supply base narrowing on both measures": 0,
@@ -1106,10 +1241,17 @@ def render_report(
             lines.append(para)
             lines.append("")
 
-    moved = [
-        t for t in rated
-        if not (t.reading == "stable over this window" and t.delta_earning == 0)
-    ]
+    # One criterion, and it is the reading's own: a subnet belongs under
+    # "Moving" exactly when the label printed beside it says something happened.
+    # This page used to require *both* a moved reading and a moved count, so two
+    # rows whose reading was "stable over this window" sat in the Moving table —
+    # the label contradicting the heading it was under. The HTML renderer was
+    # fixed to one predicate first; this is the same fix, in the file a reader is
+    # more likely to open.
+    def _moved(t: Trend) -> bool:
+        return t.reading != "stable over this window"
+
+    moved = [t for t in rated if _moved(t)]
 
     if moved:
         lines.append("## Moving")
@@ -1129,41 +1271,47 @@ def render_report(
     else:
         lines.append("## Moving")
         lines.append("")
+        _so_far = (
+            f"Over the window covered so far — {reach[1]:.1f} days — "
+            if reach
+            else "With no window yet, "
+        )
         lines.append(
-            "Nothing moved. Over the window covered so far — a little over a day — "
+            f"Nothing moved. {_so_far}"
             "every subnet with enough history held its structure unchanged. That is "
             "an honest reading of a short window, not a finding about the network; "
             "the report becomes informative as the window lengthens."
         )
         lines.append("")
 
-    stable = [t for t in rated if t.reading == "stable over this window" and t.delta_earning == 0]
+    stable = [t for t in rated if not _moved(t)]
     if stable:
-        # "Unchanged" grouped two unlike things under one word. A subnet paying
-        # five miners the same five every read is stable; a subnet where no
-        # miner earned on any read has no payout structure to keep, and the
-        # heading made its emptiness read as health.
-        nobody = [t for t in stable if t.paid_nobody]
-        held = [t for t in stable if not t.paid_nobody]
+        # "Unchanged" covered three unlike cases under one sentence, and the
+        # sentence was false for the ones whose count moved without the share
+        # moving. The wording lives in one place now; both pages read it.
         lines.append("## Unchanged")
         lines.append("")
-        if held:
-            lines.append(
-                f"{len(held)} subnet(s) moved by nothing measurable over this window: "
-                + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in held)
-                + "."
-            )
+        for sentence in unchanged_sentences(rated):
+            lines.append(sentence)
             lines.append("")
-        if nobody:
-            lines.append(
-                f"**{len(nobody)} more paid no miner at all** — 0 UIDs earned on every "
-                "read: "
-                + ", ".join(f"{t.netuid} ({(t.name or '—')})" for t in nobody)
-                + ". They are listed separately because stability is the wrong word for "
-                "them: a subnet whose miner payout is zero on every read has no payout "
-                "structure to hold, and the zero is the observation."
+
+    if moved:
+        lines.append(
+            reading_breakdown_sentence(rated) + " Among the "
+            f"{len(moved)} that moved, the paid-set count moved "
+            f"{moved_spread(moved)} — a zero there means the count held while the "
+            "concentration shifted. How much that means depends on the size of the "
+            "paid set: one miner joining a set of three is a different event from one "
+            "miner joining a set of nine hundred, so the counts sit in the table "
+            "beside the reading. "
+            + (
+                f"Over {reach[1]:.1f} days this is not a finding about the network; "
+                if reach
+                else "This is not yet a finding about the network; "
             )
-            lines.append("")
+            + "it becomes one as the window lengthens."
+        )
+        lines.append("")
 
     lines.append("## How to read this")
     lines.append("")
@@ -1171,8 +1319,13 @@ def render_report(
         "`paid miners` is the number of UIDs that earned anything in the epoch "
         "observed. `top-1` is the largest single supplier's share of that paid "
         "set. A paid set shrinking while top-1 rises is the shape a subnet would "
-        "have if it came to depend on one operator; four reads over two days "
-        "cannot show that it has."
+        "have if it came to depend on one operator. "
+        + (
+            f"The longest series here is {reach[0]} reads over {reach[1]:.1f} "
+            "days, and that cannot show that it has."
+            if reach
+            else "No subnet has enough history for this to say anything yet."
+        )
     )
     lines.append("")
     lines.append(

@@ -25,8 +25,8 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 17:40
-SCOPE: — (released: 0.9.13, block-anchored window + network column)
+SINCE:  2026-12-01 18:40
+SCOPE:  — (released: 0.9.14, one window number + a summary that adds up)
 ```
 
 ## Why a file and not a convention

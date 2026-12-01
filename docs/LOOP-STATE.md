@@ -5,10 +5,21 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 16:45 (netuid 15's 94.9% was described as a capture and
-is a design — the subnet's own weight module builds it. §2.2.1 of docs/subnets.md
-now separates the read from the inference, and a test keeps the doc honest. Also
-fixed §2.3, still claiming the series had no data. 420 tests.)
+Last updated: 2026-12-01 18:35 (0.9.14 — the report stated its own window four
+times as prose, in four different sentences, with four different answers, all of
+them stale: "four reads over two days", "a little over a day", "over a day and a
+half", while Coverage printed 2.8 days a few lines above. `window_reach()` is the
+one source now. Same round: the closing summary counted only narrowed/widened and
+printed "0 narrowed" over six "fewer paid miners" rows — it is a partition of the
+table now; "Unchanged" said *moved by nothing measurable* while listing 42
+(5→6) and 31 (245→250), so the stable set is split three ways and each case gets
+its own sentence; and the markdown Moving table still carried rows whose own
+reading said "stable over this window", the predicate the HTML page stopped using
+yesterday. 442 tests.)
+
+Previous header (2026-12-01 17:30, 0.9.13 — the report's window was two
+timestamps, un-checkable by anyone else, while every observation carried a block
+height. Block window added, `network` recorded per observation.)
 
 Previous header (2026-12-01 14:35, 0.9.11 — the CSV is the published evidence and
 had no legend. Twelve columns, and `earning_gini` vs `incentive_gini_all` are

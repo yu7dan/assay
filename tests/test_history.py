@@ -605,10 +605,8 @@ def test_a_subnet_that_never_paid_a_miner_is_not_called_unchanged(tmp_path):
     assert silent.reading == paying.reading == "stable over this window"
 
     text = H.render_report([silent, paying], as_of="2026-12-01", color=False)
-    assert "1 subnet(s) moved by nothing measurable" in text
-    assert "1 more paid no miner at all" in text
-    # The paying one belongs to the first sentence, the silent one to the second.
-    held_line = next(ln for ln in text.splitlines() if "moved by nothing measurable" in ln)
+    # The paying one belongs to the held sentence, the silent one to the second.
+    held_line = next(ln for ln in text.splitlines() if "same paid count" in ln)
     silent_line = next(ln for ln in text.splitlines() if "paid no miner at all" in ln)
     assert "58" in held_line and "10 (" not in held_line
     assert "10 (TestSubnet" in silent_line and "58" not in silent_line
