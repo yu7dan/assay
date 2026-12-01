@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.9.6 — 2026-12-01
+
+### `assay check --netuid 2` — the missing link between measuring and judging
+
+`history` said SN2 narrowed on both measures: paid miners 3 → 2, top-1 share
+33.6% → 50.3%. `check` could judge a mechanism, but only if you handed it a
+repository — so the step in between was "search the web and hope". A guessed
+repository produces a verdict about code that is not the mechanism, which is
+worse than no verdict.
+
+A subnet that wants to be found publishes its URL on chain, in
+`SubtensorModule.SubnetIdentitiesV2`. That is the owner's own signed claim, and
+it is now the only source accepted:
+
+```
+$ assay check --netuid 2 --function score
+  netuid 2 (DaniLabs) publishes https://github.com/DaniLabsAI/subnet on chain — using it
+  repository at ~/.cache/assay/repos/DaniLabsAI-subnet
+```
+
+- `assay.repo` resolves the identity, validates that the URL is a GitHub
+  repository (the fetch is a GitHub tarball), and unpacks it under
+  `~/.cache/assay/repos/` so a second run does not refetch.
+- No identity, or an identity with no `github_repo`, exits **3 with the reason**
+  rather than guessing from the subnet name.
+- The tarball is untrusted input: absolute paths, `..` members and links are
+  refused before anything is written.
+- A tarball, not `git clone` — a failed GET is a clear failure and a partial
+  clone is a confusing one.
+
+The whole loop is now three commands, each naming its source: `history` says
+which subnet moved, `scan` says what its paid set looks like, `check --netuid`
+says what its code does under pressure.
+
+### SN2 was checked, and stopped at the environment
+
+`--function score` named the real rule (`src/danilabs_validator/reports.py:134`)
+rather than the weight-hashing helper the scanner ranked first, and the
+environment built from the repository's own `pyproject.toml`: four packages,
+resolved cleanly. It then hit the wall documented in `docs/ENVIRONMENTS.md` —
+`bittensor-wallet==4.1.1` ships a macOS arm64 extension that links
+`/opt/homebrew/opt/openssl@3/lib/libssl.3.dylib` by absolute path, so it does not
+import on a machine without Homebrew.
+
+Two of the three repositories checked now stop there, both on the same pinned
+dependency. That is a packaging fact about the ecosystem, not a defect in either
+subnet, and the report says so instead of producing a verdict.
+
+
 ## 0.9.5 — 2026-12-01
 
 ### The series exports as one CSV, so the report can be checked

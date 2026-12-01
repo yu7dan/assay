@@ -266,8 +266,8 @@ already believes their mechanism is worth testing; enormous for someone merely
 curious.
 
 ```bash
-git clone https://github.com/your-org/your-subnet && cd your-subnet
-assay check .                      # a whole repo
+assay check --netuid 2             # find the repo from the subnet's on-chain identity
+assay check .                      # or a repo you already have
 assay check hparams/rewards.py     # or the one file you already suspect
 assay check . --install            # build this repo's dependencies first
 ```

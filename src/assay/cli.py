@@ -127,7 +127,17 @@ def _build_parser() -> argparse.ArgumentParser:
         "check",
         help="scan a subnet repository, generate an adapter, and run the suite",
     )
-    check.add_argument("repo", help="path to a cloned subnet repository")
+    check.add_argument(
+        "repo",
+        nargs="?",
+        help="path to a cloned subnet repository (omit when using --netuid)",
+    )
+    check.add_argument(
+        "--netuid",
+        type=int,
+        help="resolve the repository from this netuid's on-chain identity, then check it",
+    )
+    check.add_argument("--network", default="finney", help="network for --netuid (default finney)")
     check.add_argument("--function", help="name the scoring function explicitly")
     check.add_argument("--scenario", "-s", action="append", help="run only these scenarios")
     check.add_argument("--format", "-f", choices=["table", "json"], default="table")
@@ -766,7 +776,27 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     from . import check as check_mod
 
-    target = _Path(args.repo).expanduser()
+    if args.netuid is not None:
+        from . import repo as repo_mod
+
+        if args.repo:
+            print("assay: give a repository path or --netuid, not both", file=sys.stderr)
+            return 2
+        try:
+            url, subnet_name = repo_mod.repo_url(args.netuid, network=args.network)
+            label = f"netuid {args.netuid}" + (f" ({subnet_name})" if subnet_name else "")
+            print(f"  {label} publishes {url} on chain — using it", file=sys.stderr)
+            target = repo_mod.fetch(url)
+            print(f"  repository at {target}", file=sys.stderr)
+        except repo_mod.RepoUnavailable as exc:
+            print(f"assay: no repository to check — {exc}", file=sys.stderr)
+            return 3
+    elif not args.repo:
+        print("assay: give a repository path, or --netuid to resolve one from the chain", file=sys.stderr)
+        return 2
+    else:
+        target = _Path(args.repo).expanduser()
+
     if not target.exists():
         print(f"assay: {target} does not exist", file=sys.stderr)
         return 2

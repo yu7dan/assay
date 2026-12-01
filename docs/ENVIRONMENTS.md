@@ -54,6 +54,7 @@ anything.
 | `desearch-ai/subnet-22` | imports, scaffold | imports, scaffold |
 | `macrocosm-os/prompting` | `unsupported operand type(s) for |: '_Any' and 'NoneType'` | dependencies resolve; fails on a system library (below) |
 | `taoshidev/proprietary-trading-network` | imports, scaffold | see below |
+| `DaniLabsAI/subnet` (SN2) | `ModuleNotFoundError: bittensor_wallet`, `certifi` | dependencies resolve; fails on the same system library |
 
 SN22 needed Python 3.10+ and seven packages. Neither is hard; both were reported
 as "could not import the rule", which is true and useless. That message now names
@@ -80,6 +81,14 @@ $ otool -L .../bittensor_wallet.cpython-312-darwin.so
 That path exists only on a machine with Homebrew's `openssl@3` installed. On a
 Mac without it, the import fails with a message about a directory the reader has
 never heard of. Version 4.1.1, the current one, still does this.
+
+Two of the three repositories checked now stop here — SN2 (`DaniLabsAI/subnet`)
+as well as `macrocosm-os/prompting` — and both declare the same pinned
+`bittensor-wallet==4.1.1`. That makes it the most common wall in practice,
+ahead of the data model: it is a packaging fact about a dependency the whole
+ecosystem shares, so it is not something any single subnet can be blamed for,
+and it is why the message says "belongs to the machine" rather than naming a
+subnet error.
 
 This is worth naming precisely because it is not a subnet defect and not an assay
 defect: it is a published artifact that only runs on its author's machine. A tool

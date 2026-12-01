@@ -5,9 +5,31 @@ someone who already believes their mechanism is worth testing, and enormous for
 someone who is merely curious. So `check` removes it.
 
 ```bash
-git clone https://github.com/your-org/your-subnet && cd your-subnet
-assay check .                      # a whole repo
+assay check --netuid 2             # find the repo, then check it
+assay check .                      # a repo you already have
 assay check hparams/rewards.py     # or the one file you already suspect
+```
+
+`--netuid` reads the repository URL the subnet published on chain
+(`github_repo` in `SubnetIdentitiesV2`), fetches it as a tarball, and checks it.
+That is the only source it accepts: a subnet's on-chain identity is its owner's
+own claim, while a search result is a guess that produces a confident verdict
+about somebody else's code.
+
+```bash
+$ assay check --netuid 2 --function score
+  netuid 2 (DaniLabs) publishes https://github.com/DaniLabsAI/subnet on chain — using it
+  repository at ~/.cache/assay/repos/DaniLabsAI-subnet
+```
+
+A netuid that published no `github_repo` exits 3 with that reason rather than
+guessing from the subnet's name. The whole loop from measurement to verdict is
+then three commands, and each one names its source:
+
+```bash
+assay history --all --report    # which subnet moved
+assay scan --top 30             # what its paid set looks like now
+assay check --netuid 2          # what its code does under pressure
 ```
 
 A single file is scanned exactly like a directory holding only that file, and a
