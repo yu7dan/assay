@@ -25,11 +25,10 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 02:58
-SCOPE:  — (released: site/lib/docs.ts — the reproduced-rules page claimed SN22
-        "fails none of them" and "# 6 of 7"; the tool prints 5 passed / 1 failed
-        (sybil 0.422) / 1 INVALID. Heading, the seven-row table and the recap now
-        match the run, and docs/LOOP-PROMPT.md's one-line summary of SN22 too)
+SINCE:  2026-12-02 05:26
+SCOPE:  — (released: the band behind "more concentrated" was two unnamed literals
+        and no page stated them; TOP1_RISE_BAND/TOP1_FALL_BAND plus
+        direction_band_sentence() now print it in both report pages, 10 tests)
 ```
 
 ## Why a file and not a convention

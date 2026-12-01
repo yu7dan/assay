@@ -33,6 +33,7 @@ from .history import (
     panel_window_sentence,
     reads_derivation,
     unchanged_sentences,
+    direction_band_sentence,
     reading_breakdown_sentence,
     table_window,
     window_blocks,
@@ -417,6 +418,7 @@ def render(
             "the subnet's concentration moved in both directions during the window and "
             "the delta describes two endpoints rather than a trend.</p>"
         )
+        add(f"<p>{_bold(_esc(direction_band_sentence()))}</p>")
         add(
             "<p>A share is only read off a paid set of <b>two or more miners</b>. "
             "With nobody paid the profile records 0.0 and with exactly one paid "

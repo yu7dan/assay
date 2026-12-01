@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.9.32 — 2026-12-02
+
+### The verb on the page was decided by two numbers the page never printed
+
+`_reading_of` is what turns four measurements into "more concentrated",
+"fewer paid miners", "supply base narrowing on both measures". It has always
+compared the top-1 delta against two literals:
+
+```python
+more_concentrated = delta > 0.10
+less_concentrated = delta < -0.02
+```
+
+Ten points up, two points down. Nothing printed them. The report said *stable
+over this window* or *more concentrated* as if the label were the measurement,
+and a reader looking at netuid 24's 978 → 867 paid miners with top-1 0.69% →
+3.17% got "fewer paid miners" beside a **+2.5%** delta and no way to learn that
+2.5 points sits below the rise band. It is a real question, and the page's only
+answer was to be read by whoever wrote it.
+
+It is worse than an unstated rule, because this file already contains the
+opposite promise. The 0.9.12 entry, under "the delta described two reads":
+
+> A "this subnet turned mid-window" flag was written first and thrown away —
+> separating a 0.2-point overshoot from a 35-point swing needs a tolerance, and
+> this project has been burned once already by a constant it chose itself.
+
+That was written about a flag, and the tolerance it refused went into the
+labels three releases later without a line anywhere saying so. A page that
+declines a constant and then uses one silently is the same defect as a stale
+number, one layer down.
+
+Both numbers are now named module constants, `TOP1_RISE_BAND` and
+`TOP1_FALL_BAND`, and `direction_band_sentence()` prints them in "How to read
+this" on both pages — one sentence, written once, because the two renderers had
+already drifted apart on a rounding rule once (0.9.22). It says what they are:
+this report's own line for when a word is worth printing, not a measurement and
+not a subnet's threshold — no subnet source defines what "more concentrated"
+means, which is why `check`'s rule (thresholds come from the mechanism under
+test) cannot supply this one. It also says the bands differ in size, because
+they do: a rise must clear ten points, a fall two. The asymmetry is not a
+principle; it is the current convention, printed so that it can be argued with,
+and every read is in the CSV so a reader can apply a different one.
+
+No label changes. Netuid 24 stays "fewer paid miners", netuid 25 stays "mixed",
+the two reversals stay reversals — the constants hold the values the literals
+held. What changes is that the page now states the rule it is already using,
+and a test retunes the constants to prove the prose follows them instead of
+being retyped beside them. Ten tests in `tests/test_reading_band.py`, suite
+527 → 537.
+
 ## 0.9.31 — 2026-12-02
 
 ### A fifth real adapter: SN44, where the exponent is the mechanism

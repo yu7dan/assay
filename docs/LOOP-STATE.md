@@ -5,7 +5,29 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 04:30 (0.9.29 — the report and the data under it were
+Last updated: 2026-12-02 05:25 (0.9.32 — the verb on the report page was decided
+by two numbers the page never printed. `_reading_of` calls "more concentrated"
+above a ten-point rise and "less concentrated" below a two-point fall; both were
+literals, no document stated them, and the 0.9.12 entry in `CHANGELOG.md` says
+this project refuses to choose such a tolerance at all. Netuid 24 was the row
+that showed it: 978 → 867 paid miners, top-1 0.69% → 3.17%, printed as
+`+2.5%` beside "fewer paid miners", with nothing to tell a reader that 2.5
+points is under the band. They are `TOP1_RISE_BAND` / `TOP1_FALL_BAND` now and
+`direction_band_sentence()` prints them in "How to read this" on both pages —
+one sentence in `history.py`, because the two renderers have drifted on wording
+before. It says what they are: a reporting convention, not a measurement and not
+a subnet threshold, asymmetric (ten up, two down) because that is the current
+convention rather than a principle, with the CSV cited for a reader who would
+draw the line elsewhere. No label changes — the constants hold the literals'
+values. 10 tests in `tests/test_reading_band.py`, suite 527 → 537, one of them
+retunes the constants and asserts the prose follows. Site facts synced by
+`node scripts/sync-facts.mjs` (0.9.30 → 0.9.32, 527 → 537); the instruction that
+said to do that by hand was itself stale, corrected under Next up. **0.9.30 and
+0.9.31 were never recorded here** — the scan now reads 130 of 130 subnets, and
+`examples/real/` gained a fifth adapter, SN44, whose `** 12` exponent turns a
+1.5× quality gap into 129.7× of emission and lets a copier keep 63.5%.)
+
+Previous header (2026-12-02 04:30, 0.9.29 — the report and the data under it were
 never joined. `structure-<date>.html` has said since 0.9.19 that "the whole
 series exports as one CSV" and then printed a command to regenerate it; the site
 serves page and CSV from one directory and the page carried no link to it, so a
@@ -262,8 +284,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.31 |
-| Tests | 527 passing |
+| Version | v0.9.32 |
+| Tests | 537 passing |
 | Commands | 12 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-02.csv` — 152 chain reads, 31 subnets |
@@ -338,9 +360,12 @@ nobody has done so.
    curl, no user agent, no `Sec-Fetch` header; `/` alone still needs the proxy
    (direct is 000, which means nothing). So the checkpoint is intermittent, a
    403 was never evidence the deploy broke, and the correct read of a 403 is
-   "ask a browser", not "the site is down". The live pages read 0.9.23 while
-   the report they serve was written by 0.9.22 — correct, not stale: a page is
-   credited to the release that generated it.
+   "ask a browser", not "the site is down". The live pages read **0.9.30** on
+   2026-12-02 05:15 — the deploy carrying 0.9.31 had not run yet — while the
+   report they serve was written by 0.9.32: correct, not stale, since a page is
+   credited to the release that generated it. `node scripts/sync-facts.mjs` in
+   `site/` is what moves the site's numbers; the sentence this replaced said
+   0.9.23 and had been overtaken by six releases.
 
 ## Next up (ordered, replace when done)
 
@@ -357,9 +382,10 @@ item left standing is a wasted iteration — same defect as a stale number.
    `taoshidev/vanta-network`), run `check <file>`, fill the TODOs from its own
    source — **thresholds from that source, never from the harness** — and put the
    verdict in `examples/real/` with the block it was read at.
-2. **Add a fifth real adapter** (`examples/real/`) — five is a category. Prefer
-   one that groups by coldkey somewhere, since that is what the library rewards
-   after 0.7.9.
+2. ~~Add a fifth real adapter~~ — **done in 0.9.31**: SN44
+   (`sn44_score_vision.py`), five files in `examples/real/`. It was written as a
+   pending item here while the release that closed it was one commit away, which
+   is how a to-do list teaches the next iteration to redo finished work.
 3. **Look at the site on a phone.** Never checked at 390px. The report page grew
    two tables and a paragraph in the last two rounds.
 4. **Verify a clean-machine install including the `[chain]` extra.** Every
@@ -371,10 +397,12 @@ item left standing is a wasted iteration — same defect as a stale number.
 6. **Watch for hand-typed numbers.** `make status-check` covers
    `docs/STATUS.md`, the README badge *and* the README status table (whole file
    compared, so any edit there fails until regenerated), and this file's live
-   block. It does not cover the site's `lib/facts.json` (sync it by hand from
-   `docs/STATUS.md` after every release — 0.9.20 shipped with it two releases
-   behind) or prose elsewhere in `README.md`. Any number typed by hand is a
-   future lie; the ones in this directory's other documents are the open case.
+   block. The site's `lib/facts.json` is **generated**, not typed —
+   `node scripts/sync-facts.mjs` in `site/`, which parses STATUS.md and exits
+   non-zero rather than guessing. This item said to sync it by hand and gave the
+   wrong reason ("does not cover it"); 0.9.32 synced it that way and the file
+   had sat at 0.9.30 / 527 since 0.9.30. Run the script after every release.
+   Prose elsewhere in `README.md` is still the open case.
 
 **Network notes for the next iteration** (learned the hard way): `api.github.com`
 and `raw.githubusercontent.com` both work but are flaky — a fetch timed out once

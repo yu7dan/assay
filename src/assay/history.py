@@ -558,6 +558,49 @@ _WIDENING = frozenset(
 )
 
 
+#: How far top-1 has to move between the first and last read before the report
+#: prints a direction instead of a flat share. Share units, so 0.10 is ten
+#: points of the paid set.
+#:
+#: Two numbers, not one, and they are not the same size: a rise has to clear ten
+#: points, a fall two. Neither comes from a subnet's source — no subnet defines
+#: what *more concentrated* means — so these are the report's own line for when
+#: the word is worth printing. That is a different thing from the thresholds
+#: `check` and `scan` use, which must come from the mechanism under test.
+#:
+#: They were two literals inside ``_reading_of`` until 0.9.32, and no page
+#: stated them: netuid 24 printed ``+2.5%`` beside "fewer paid miners" with
+#: nothing to tell a reader that 2.5 points sits below the rise band, and the
+#: 0.9.12 entry claims the project refuses to choose such a tolerance at all.
+#: ``direction_band_sentence()`` prints them on both report pages, and a test
+#: pins that prose to these values so retuning one cannot leave the other
+#: behind.
+TOP1_RISE_BAND = 0.10
+TOP1_FALL_BAND = 0.02
+
+
+def direction_band_sentence() -> str:
+    """The band, in words, for a page that prints the labels it decides.
+
+    Written once here because both renderers print it — the same reason
+    ``unchanged_sentences`` lives in this module. Numbers are formatted from the
+    constants, so a reader is told the rule the code actually applies.
+    """
+    rise = f"{TOP1_RISE_BAND * 100:.0f}"
+    fall = f"{TOP1_FALL_BAND * 100:.0f}"
+    return (
+        "A word for the direction is only printed when top-1 moves by more than "
+        f"**{rise} points** between the first and last read, or by more than "
+        f"**{fall} points** the other way; a smaller movement prints as no "
+        "direction, and the Δ beside it is still the measured change. The two "
+        "bands are not the same size, and neither is read from a subnet's code "
+        "— no subnet defines what \"more concentrated\" means, so this is the "
+        "report's own line for when the word is worth printing, stated here so "
+        "a label can be checked against the numbers next to it. Every read is "
+        "in the CSV for a reader who would draw that line somewhere else."
+    )
+
+
 def _is_narrowing(reading: str) -> bool | None:
     """Which family a label belongs to, or None when it belongs to neither."""
     if reading in _NARROWING:
@@ -582,8 +625,8 @@ def _reading_of(
     fewer_miners = paid_now - paid_then < 0
     delta = top1_now - top1_then
 
-    more_concentrated = delta > 0.10
-    less_concentrated = delta < -0.02
+    more_concentrated = delta > TOP1_RISE_BAND
+    less_concentrated = delta < -TOP1_FALL_BAND
 
     if more_miners and more_concentrated:
         return "mixed — more miners, but more concentrated"
@@ -2039,6 +2082,8 @@ def render_report(
         "moved in both directions during the window and the delta describes two "
         "endpoints rather than a trend."
     )
+    lines.append("")
+    lines.append(direction_band_sentence())
     lines.append("")
     lines.append(
         "A share is only read off a paid set of **two or more miners**. With "
