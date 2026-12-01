@@ -25,8 +25,8 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-01 18:40
-SCOPE:  — (released: 0.9.14, one window number + a summary that adds up)
+SINCE:  2026-12-01 18:50
+SCOPE:  — (released: 0.9.15, one window number + a summary that adds up + the PyPI page)
 ```
 
 ## Why a file and not a convention

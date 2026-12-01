@@ -5,7 +5,15 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-01 18:35 (0.9.14 — the report stated its own window four
+Last updated: 2026-12-01 18:50 (0.9.15 — the README is the PyPI long description,
+so a README fix after the tag never reached the page readers land on: 0.9.14
+shipped with the netuid 2 block still saying 4 observations / 1.5 days / 3 → 2 /
+narrowing, and "122 chain reads … 2.3 days", while the store held 5 reads / 2.0
+days / 3 → 10 / widening and 152 reads / 2.8 days. No code changed; the release
+exists so PyPI and `main` state what the store says. 442 tests, verified from
+PyPI in a clean 3.12 venv.)
+
+Previous header (2026-12-01 18:35, 0.9.14 — the report stated its own window four
 times as prose, in four different sentences, with four different answers, all of
 them stale: "four reads over two days", "a little over a day", "over a day and a
 half", while Coverage printed 2.8 days a few lines above. `window_reach()` is the
@@ -15,7 +23,7 @@ table now; "Unchanged" said *moved by nothing measurable* while listing 42
 (5→6) and 31 (245→250), so the stable set is split three ways and each case gets
 its own sentence; and the markdown Moving table still carried rows whose own
 reading said "stable over this window", the predicate the HTML page stopped using
-yesterday. 442 tests.)
+yesterday.)
 
 Previous header (2026-12-01 17:30, 0.9.13 — the report's window was two
 timestamps, un-checkable by anyone else, while every observation carried a block
