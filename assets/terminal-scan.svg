@@ -29,8 +29,8 @@
   <text class="t" x="22" y="349" fill="#c9d1d9">       5  Hone              242  98.8%   0.7% 0.200    0.209  paid set spread</text>
   <text class="t" x="22" y="368" fill="#c9d1d9">      42  CADmind             6   1.6%  20.7% 0.180    0.987  paid set spread</text>
   <text class="t" x="22" y="387" fill="#c9d1d9">       8  Vanta              18   7.5%   7.0% 0.177    0.938  paid set spread</text>
-  <text class="t" x="22" y="406" fill="#c9d1d9">       2  —                   0   0.0%   0.0% 0.000    0.000  no registered miners</text>
-  <text class="t" x="22" y="425" fill="#c9d1d9">       1  —                   0   0.0%   0.0% 0.000    0.000  no registered miners</text>
+  <text class="t" x="22" y="406" fill="#c9d1d9">       1  —                   0   0.0%   0.0% 0.000    0.000  no registered miners</text>
+  <text class="t" x="22" y="425" fill="#c9d1d9">       2  —                   0   0.0%   0.0% 0.000    0.000  no registered miners</text>
   <text class="t" x="22" y="444" fill="#c9d1d9">       3  —                   0   0.0%   0.0% 0.000    0.000  no registered miners</text>
   <text class="t" x="22" y="463" fill="#30363d">  ────────────────────────────────────────────────────────────────────────────────────────────────────</text>
   <text class="t" x="22" y="482" fill="#c9d1d9">  thin supply (&lt;5 paid miners): 4/14   validators only (no miner paid): 0/14   median paid count 4   median gini* 0.416</text>
