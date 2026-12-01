@@ -29,8 +29,12 @@ _PROBE = textwrap.dedent(
     import enum, json, sys
 
     # What `from enum import StrEnum` sees on Python 3.10 — the attribute is
-    # simply not there, so the import raises ImportError.
-    del enum.StrEnum
+    # simply not there, so the import raises ImportError. Guarded, because on a
+    # real 3.10 there is nothing to delete and `del` raises AttributeError: this
+    # test shipped unguarded and failed on its own subject version in CI, which
+    # is the same bug one level up.
+    if hasattr(enum, "StrEnum"):
+        del enum.StrEnum
 
     from assay.health import Stage, State, state_of, stage_of
 

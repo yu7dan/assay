@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.36 — 2026-12-02
+
+### The test for the 3.10 bug had the 3.10 bug
+
+0.9.35's `tests/test_enum_backport.py` reproduces the condition by deleting
+`enum.StrEnum` before importing the module. Unguarded:
+
+```python
+del enum.StrEnum
+```
+
+On 3.11+ that attribute exists and the delete works. On 3.10 — the version the
+test exists for — it was never there, and `del` raises `AttributeError: StrEnum`
+inside the probe, so the test failed on its own subject version. `compat (3.10)`
+stayed red on the 0.9.35 release, which is the third time in an hour that a
+signal about 3.10 was read as noise.
+
+The guard is `if hasattr(enum, "StrEnum")`. It is one line, and worth a release
+because the sdist carries the tests: anyone running the suite on 3.10 from
+`assay-bittensor==0.9.35` would hit it.
+
+Also note how the wrong reading happened. 0.9.35's entry says the suite passes on
+"a real 3.10.22", and that run did pass — against a virtualenv created from the
+*working tree*, where `/tmp/venv310` had been installed earlier. The reading that
+counts is a clean checkout of the committed sha in its own interpreter:
+
+```
+git clone . /tmp/assay-ci310 && cd /tmp/assay-ci310 && git checkout 16a2fbe
+uv venv --python 3.10 .venv310 && VIRTUAL_ENV=.venv310 uv pip install -e ".[chain,dev]"
+.venv310/bin/python -m pytest -q
+```
+
+which reproduces CI exactly. Same lesson as the store rows this evening: measure
+the thing the claim is about, not a nearby thing that is easier to measure.
+
 ## 0.9.35 — 2026-12-02
 
 ### On the oldest supported Python, one command did not exist
