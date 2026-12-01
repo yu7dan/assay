@@ -254,10 +254,17 @@ nobody has done so.
    `/reports/<slug>` URL. What is still missing is anyone to cite them.
 8. ~~**The site's deployment is unverified from here.**~~ **Checked
    2026-12-01, through a proxy.** The root, `/reports`, every report slug and
-   the CSV all return 200, and a pushed commit reaches the live page in about
+   the CSV all returned 200, and a pushed commit reached the live page in about
    two minutes. The earlier "DNS is intercepted, do not read a failed fetch as
    a signal" note was right: a direct fetch returns 000 and means nothing.
-   **Use `https_proxy=http://127.0.0.1:7897` for any check of the live site.**
+   **Then 2026-12-02: the proxy+agent recipe stopped working.** Every request,
+   direct or via `127.0.0.1:7897`, Safari UA or Chrome UA, with
+   `Sec-Fetch-Mode: navigate`, comes back `403` with
+   `x-vercel-mitigated: challenge` — a [Vercel Security
+   Checkpoint](https://vercel.com/docs/security/vercel-firewall), which a shell
+   fetch cannot pass. So a 403 says nothing about whether the deploy landed;
+   the site has to be looked at in a browser. Do not chase a 403 as a broken
+   deployment.
 
 ## Next up (ordered, replace when done)
 
