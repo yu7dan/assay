@@ -2,9 +2,11 @@
 
 > **PAUSED 2026-12-02 09:20 by the owner.** The hourly cron job (`924dd6b5`,
 > `assay-loop`) is disabled, not removed — resume with
-> `alma cron enable 924dd6b5`. Nothing is half-finished: the tree is clean and
-> 0.9.40 is released. Two things are deliberately waiting on time rather than on
-> work: the board's change columns need a second day of yield data
+> `alma cron enable 924dd6b5`. One round was already in flight when the job was
+> stopped and landed after it: 0.9.41, the citation block, written up in the
+> header below. Nothing is half-finished — the tree is clean and 0.9.41 is
+> released. Two things are deliberately waiting on time rather than on work: the
+> board's change columns need a second day of yield data
 > (`tools/fetch_yield.py`), and the next iteration should re-read this file
 > before acting on any claim below.
 
@@ -13,7 +15,32 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 08:25 (0.9.38 — **the evidence file did not contain the
+Last updated: 2026-12-02 09:25 (0.9.41 — **the page a stranger cites could not
+say which file they were reading.** `structure-<date>.html` is served at a URL
+made of its own name, and the name carries a day, not a document: re-running the
+report later the same day rewrites it. The markdown said so since 0.9.30; the
+HTML — the page the site actually serves — did not, so a reader who cited a
+number off it was citing a moving target with no way to name the version they
+had. Both pages now print the sha256 of the export beside them, with its row
+count and the last block in it (`history.citation`, one string, printed twice —
+0.9.20 and 0.9.22 were both "the two pages drifted"). The reader recomputes it
+with `shasum -a 256 series-<date>.csv`, no tool of ours installed. The rows and
+block are read out of the bytes being hashed, not from the trends, so
+`--netuid 28 --report` cannot cite three numbers about a different set. Two
+identifiers on purpose: the version names the code that computed the readings,
+the hash names the rows. Same block: the footer's `%Z` renders empty on this
+machine, so the page printed "2026-12-02 08:21" — a bare wall clock on a page
+whose every other timestamp is UTC — and now prints `+0800` plus the same
+instant in `Z`. Found while doing it: the published markdown was written by
+0.9.37 and its column table listed thirteen columns for a fourteen-column CSV
+(`pass` arrived in 0.9.38), so the site was serving a page that did not document
+the file under it. Regenerated, and `test_the_published_pages_document_every_
+column_their_export_has` now goes red when a column is added and the pair is not
+rewritten. 8 tests in `tests/test_citation.py`, 601 total, status-check clean.
+The CSV did not change: same 182 rows, same `092c1314` before and after — only
+the prose around it.
+
+Previous header (2026-12-02 08:25, 0.9.38 — **the evidence file did not contain the
 fact the page cited it for.** The report prints "182 chain reads … 180 in the 6
 full passes, 2 in the earlier record", and `series-<date>.csv` is described on
 the page and in its own legend as the rows that number came from. It was not
@@ -387,8 +414,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.40 |
-| Tests | 593 passing |
+| Version | v0.9.41 |
+| Tests | 601 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.41 — 2026-12-02
+
+### The page a stranger cites could not say which file they were reading
+
+A report is written to `structure-<date>.html`, the site serves it at a URL made
+of that name, and the name carries a day — not a document. Re-running the report
+later the same day rewrites the page with the reads that have since arrived. The
+markdown said so; **the HTML, which is the page the site actually serves, did
+not**. So a reader who cited a number from it was citing a moving target with no
+way to say which version they had.
+
+Both pages now print the sha256 of the export beside them, with its row count and
+the last block in it:
+
+> series-2026-12-02.csv — 182 rows, last block 9,629,950 — has sha256 092c1314…
+
+The reader recomputes it with `shasum -a 256 series-2026-12-02.csv`, no tool of
+ours installed. Two identifiers instead of one, because they name different
+things: the version names the code that computed the readings, the hash names the
+rows. One string, produced by `history.citation` and printed by both renderers —
+0.9.20 and 0.9.22 were both "the two pages drifted", and a second copy of this
+paragraph is a third chance to.
+
+Three smaller things in the same block:
+
+- The footer's `%Z` renders empty on this machine, so the page said "2026-12-02
+  08:21" with no timezone on a page whose every other timestamp is UTC. It now
+  prints the offset and the same instant in UTC.
+- The row count and block are read out of the bytes being hashed, not recomputed
+  from the trends — `--netuid 28 --report` would otherwise cite a file three
+  numbers about a different set.
+- The published markdown was written by 0.9.37 and its column table was one
+  column behind the CSV it cites (`pass` arrived in 0.9.38). Regenerated, plus a
+  test that goes red when a column is added and the published pair is not
+  rewritten.
+
 ## 0.9.40 — 2026-12-02
 
 ### A link that looked like one and landed on our own 404

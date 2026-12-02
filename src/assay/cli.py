@@ -9,6 +9,7 @@ Exit codes are the contract with CI:
 from __future__ import annotations
 
 import argparse
+import hashlib as _hashlib
 import json
 import sys
 from pathlib import Path
@@ -1261,17 +1262,47 @@ def cmd_history(args: argparse.Namespace) -> int:
         # state, so the citation needs both or neither.
         chain_note = hist_mod.chain_summary(store=store)
 
+        # The export is built before the page that cites it, because the citation
+        # names the export's row count, its last block and -- the identifier that
+        # survives the file being rewritten -- its sha256. A hash computed from
+        # anything other than the bytes that get written would be a number about
+        # a different file, which is the class of defect this whole project is
+        # about. So the text is hashed once and written as bytes below.
+        csv_name = f"series-{today}.csv"
+        csv_text = hist_mod.render_csv(
+            store=store, netuids=list(args.netuid) if args.netuid else None
+        )
+        csv_sha256 = _hashlib.sha256(csv_text.encode("utf-8")).hexdigest()
+
+        # Local wall clock with its offset, plus the same instant in UTC: the
+        # footer used to print `%Z`, which is empty on this machine, so the page
+        # said "2026-12-02 08:21" with no timezone on a page whose every other
+        # timestamp is UTC. A reader cannot place that, and a citation cannot use it.
+        now_local = _dt.datetime.now().astimezone()
+        generated_local = now_local.strftime("%Y-%m-%d %H:%M %z").strip()
+        generated_utc = now_local.astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+        cite, stamp = hist_mod.citation(
+            version=__version__,
+            csv_name=csv_name,
+            csv_text=csv_text,
+            csv_sha256=csv_sha256,
+            generated_local=generated_local,
+            generated_utc=generated_utc,
+        )
+
         if as_page:
             from . import render_report as page_mod
 
-            generated = _dt.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
             text = page_mod.render(
                 trends,
                 as_of=today,
-                generated=generated,
+                generated=generated_local,
                 thin=thin,
                 panel_info=panel_info,
                 chain=chain_note,
+                cite=cite,
+                stamp=stamp,
             )
         else:
             text = hist_mod.render_report(
@@ -1281,6 +1312,8 @@ def cmd_history(args: argparse.Namespace) -> int:
                 thin=thin,
                 panel_info=panel_info,
                 chain=chain_note,
+                cite=cite,
+                stamp=stamp,
             )
 
         out.write_text(text + "\n", encoding="utf-8")
@@ -1290,16 +1323,11 @@ def cmd_history(args: argparse.Namespace) -> int:
         # invocation writes all three: a reader who copies the directory gets a
         # working link, and the scope follows the query the same way `--csv`
         # does, so a `--netuid 28` report is not backed by every subnet's rows.
-        csv_out = out.parent / f"series-{today}.csv"
-        csv_out.write_text(
-            hist_mod.render_csv(
-                store=store, netuids=list(args.netuid) if args.netuid else None
-            ),
-            encoding="utf-8",
-        )
+        csv_out = out.parent / csv_name
+        csv_out.write_bytes(csv_text.encode("utf-8"))
         legend_out = out.parent / f"series-{today}.columns.md"
         legend_out.write_text(hist_mod.render_csv_dictionary(today), encoding="utf-8")
-        print(f"wrote {csv_out} and {legend_out}", file=sys.stderr)
+        print(f"wrote {csv_out} and {legend_out} (sha256 {csv_sha256[:16]}…)", file=sys.stderr)
 
         # The export is dated by the run, not by the page's filename, because
         # that is the date the page's text prints and links. So a page written

@@ -25,14 +25,13 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 08:28
-SCOPE:  — (released: 0.9.38. The series CSV carries a `pass` column, so the
-        report's "180 in the 6 full passes" can be counted from the evidence
-        file instead of re-derived from minute-rounded timestamps with a
-        second, forty-times-wider gap constant. `tools/gen_status.py` reads
-        the column now. Still open and NOT mine: `src/assay/cli.py` and
-        `data/scan-2026-12-02.json` carry another worker's uncommitted edits;
-        leaning them alone.)
+SINCE:  2026-12-02 09:26
+SCOPE:  — (released: 0.9.41. The page prints the sha256 of the export beside
+        it, with that export's row count and last block, from one string both
+        renderers print; the footer states its UTC offset instead of `%Z`, which
+        is empty on this machine. The published markdown was one column behind
+        its own CSV (`pass`) and has been regenerated. `data/scan-2026-12-02.json`
+        was committed by the owner's assistant at 09:17, not by me.)
 ```
 
 ## Why a file and not a convention
