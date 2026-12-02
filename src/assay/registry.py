@@ -29,6 +29,33 @@ DATA = ROOT / "data"
 RAO_PER_TAO = 1_000_000_000
 
 
+def _repo_url(value: object) -> str:
+    """A clickable repository URL from whatever the owner typed.
+
+    `SubtensorModule.Identities` stores free text, and 118 of 119 owners wrote a
+    full URL. SN57 wrote `roa-network/roa-subnet` — the GitHub `owner/repo`
+    shorthand. Left alone it renders as a relative href, so the cell looks like a
+    link and lands on this site's own 404.
+
+    Only the shorthand is expanded. Anything already carrying a scheme, and
+    anything that is not a plausible `owner/repo` pair, is returned as written:
+    guessing at a string this shape is how a link ends up pointing somewhere the
+    owner never named.
+    """
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text:
+        return ""
+    if "://" in text or text.startswith("git@"):
+        return text
+    if text.count("/") == 1:
+        head, tail = text.split("/")
+        if head and tail and " " not in text and "." not in head:
+            return f"https://github.com/{head}/{tail}"
+    return text
+
+
 def _f(value: object) -> float | None:
     """A float from a registry value, or None.
 
@@ -158,7 +185,7 @@ def build(
                 registration_open=reg.get("registration_allowed"),
                 sampled=sampled,
                 age_days=age_in_days(reg.get("block"), reg.get("registered_at")),
-                github_repo=reg.get("github_repo") or "",
+                github_repo=_repo_url(reg.get("github_repo")),
                 subnet_url=reg.get("subnet_url") or "",
                 about=reg.get("about") or "",
                 miner_emission_tao=_f(reg.get("miner_emission_tao")),

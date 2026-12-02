@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.40 — 2026-12-02
+
+### A link that looked like one and landed on our own 404
+
+0.9.39 shipped SN57 Roa's repository as `roa-network/roa-subnet`, because that is
+what the owner wrote into `SubtensorModule.Identities` — free text, and 118 of
+119 owners typed a full URL. Rendered as an href it is *relative*, so the cell
+looked identical to every other Code button and resolved to
+`assay-bittensor.vercel.app/subnets/roa-network/roa-subnet`.
+
+`_repo_url` expands the GitHub shorthand and nothing else. Anything carrying a
+scheme, a `git@` remote, a deeper path, or a space passes through untouched —
+guessing at a string this shape is how a link ends up pointing where the owner
+never named. Two tests: one pins the expansion and its boundary, the other
+asserts no checked-in row can ship a relative repository.
+
+Found by reading the deployed RSC payload rather than the page it renders to. A
+relative href is indistinguishable from an absolute one in a screenshot.
+
 ## 0.9.39 — 2026-12-02
 
 ### Where to read a subnet, read from the chain

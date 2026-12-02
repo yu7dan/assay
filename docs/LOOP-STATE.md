@@ -379,8 +379,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.39 |
-| Tests | 591 passing |
+| Version | v0.9.40 |
+| Tests | 593 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |

@@ -102,3 +102,51 @@ def test_every_exported_row_carries_the_identity_keys() -> None:
     published = [r for r in rows if r["github_repo"]]
     assert published, "no row carried a repository; the join dropped them all"
     assert payload["network_total_tao"] > 0
+
+
+def test_repository_shorthand_becomes_a_url_and_nothing_else_does() -> None:
+    """`Identities` is free text, so one owner wrote GitHub's `owner/repo`
+    shorthand. Left alone it renders as a relative href — a cell that looks like
+    a link and lands on this site's own 404.
+
+    The second half is the important half: this must expand *only* the shorthand.
+    Guessing at a string this shape is how a link points somewhere the owner
+    never named.
+    """
+    from assay.registry import _repo_url
+
+    assert _repo_url("roa-network/roa-subnet") == "https://github.com/roa-network/roa-subnet"
+
+    unchanged = [
+        "https://github.com/taostat/blockmachine/",
+        "http://example.invalid/x/y",
+        "git@github.com:a/b.git",
+        "just-a-name",
+        "a/b/c",
+        "owner/repo name",
+        "",
+        None,
+    ]
+    for value in unchanged:
+        got = _repo_url(value)
+        if value is not None and value.startswith(("http", "git@")):
+            assert got == value, f"{value!r} should pass through, got {got!r}"
+        elif value in ("", None):
+            assert got == "", f"{value!r} should become empty, got {got!r}"
+        else:
+            assert not got.startswith("https://github.com/"), (
+                f"{value!r} is not the shorthand and must not be rewritten, got {got!r}"
+            )
+
+
+def test_no_checked_in_row_ships_a_relative_repository() -> None:
+    """The board renders whatever the join produces, so the join has to be the
+    thing that guarantees clickability — not the component."""
+    states = registry.build()
+    if not states:
+        pytest.skip("registry is empty")
+    relative = [
+        (s.netuid, s.github_repo) for s in states
+        if s.github_repo and not s.github_repo.startswith(("http", "git@"))
+    ]
+    assert not relative, f"relative repositories would 404 on the site: {relative[:5]}"
