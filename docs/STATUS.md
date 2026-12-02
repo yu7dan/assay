@@ -16,8 +16,8 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.38 |
-| Tests | 588 passing |
+| Version | v0.9.39 |
+| Tests | 591 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
 | Panel | 32 subnets · 182 chain reads since 2026-11-28 · `assay history` |

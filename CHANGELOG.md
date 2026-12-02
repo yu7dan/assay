@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.9.39 — 2026-12-02
+
+### Where to read a subnet, read from the chain
+
+`assay health` now carries each subnet's own claim about itself — `github_repo`,
+`subnet_url`, `about` — from `SubtensorModule.Identities`. These are committed
+by the subnet owner, not scraped, so they sit in the same evidence class as the
+payout columns beside them.
+
+Two paths to the same data, measured: `metagraph().identity` costs 20.0s per
+subnet because it builds the whole metagraph; `read('subnet_identity', netuid=n)`
+costs 2.57s. Four minutes for all 130 instead of forty, which is the difference
+between a column that gets refreshed and a survey that happens once.
+
+On the 2026-12-02 read: 119/130 published a repository, 118 a site, 124 at
+least one. **Six published neither** — SN84 ansuz, SN109 armeni, SN130 sha,
+SN86 OnSale, SN16 bitads, SN59 agent-arena. `has_source` is that verdict, kept
+distinct from "we did not look".
+
+The payout columns (`miner_tao`, `per_miner_tao`, `alpha_price`,
+`share_of_network`, `network_total_tao`) also moved into `SubnetState`. They were
+already in the JSON the site reads but were produced by a generator this tree did
+not contain, so `assay health -f json` on a clean checkout wrote 18 keys where the
+site expected 21. Same values: 200.65 TAO per round network total, SN19 22.5178.
+
+`tools/fetch_identity.py` fills the registry. `tests/test_identity.py` runs the
+exporter and asserts every row carries all five keys — removing one fails it with
+the offending netuids.
+
 ## 0.9.38 — 2026-12-02
 
 ### The evidence file now says which pass each row came from
