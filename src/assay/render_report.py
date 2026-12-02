@@ -543,7 +543,10 @@ def render(
     add(
         '<p class="note">The readings in the table are derived; the CSV is the '
         "measurements they are derived from, so a reader can redo the arithmetic "
-        "without trusting this page.</p>"
+        "without trusting this page. That includes the pass split above: the "
+        "<code>pass</code> column carries the grouping, so counting the subnets "
+        "per pass gives the panel back without anyone having to guess where one "
+        "pass ends and the next begins.</p>"
     )
 
     add("<h3>What each column is</h3>")

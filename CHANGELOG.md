@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.9.38 — 2026-12-02
+
+### The evidence file now says which pass each row came from
+
+`reports/series-<date>.csv` is described as the rows a report was computed from.
+For the panel split it was not enough. The report prints "**182** chain reads …
+180 in the 6 full passes, 2 in the earlier record", and getting that back out of
+the file meant knowing that a pass is a run of reads within twenty minutes —
+`PASS_GAP_SECONDS` in `history.py` — then guessing how the minute-rounded
+`observed_at_utc` interacts with it. A reader holding only the evidence had to
+invent a threshold to check a number, which is the one thing this project does
+not ask of anyone.
+
+The export carries a `pass` column now: one index per recording pass, numbered
+from 1 oldest first, absolute to the store so a `--netuid` narrowing keeps its
+numbers. Group the rows by it, count the subnets in each pass, and the widest
+pass is the panel — 182 rows, 6 passes of 30, 2 left over. `pass_numbers()`
+feeds it from the same `_grouped()` walk `passes()` uses, so the report's count
+and the file's column cannot disagree about where a pass ends.
+
+The second rule this removes: `tools/gen_status.py` derived the same pass count
+from the CSV's timestamps with `PASS_GAP_MINUTES = 120` — forty times the
+module's twenty minutes, a fact computed twice with different answers waiting
+to happen. `docs/STATUS.md` reads the column now, and refuses to print if the
+rows with a pass number do not add up to the rows. The timestamp rule survives
+only as a fallback for exports written before this column existed.
+
+`tests/test_csv_pass.py` (6 tests) pins the column against the module's rule,
+the narrowed export, the legend, and the committed export reproducing its own
+report's split with no store and no internals.
+
 ## 0.9.37 — 2026-12-02
 
 ### A paid set that emptied was printing as a rounding step

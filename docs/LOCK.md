@@ -25,18 +25,14 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 07:30
-SCOPE:  — (released: 0.9.37. A subnet that paid miners earlier and pays none at
-        the last read gets its own reading, "stopped paying miners", instead of
-        the same "fewer paid miners" as a subnet that lost one. netuid 2 is the
-        row: 3·3·2·2·10·0 paid, 249 miners still registered, and a live re-read
-        found every unit of emission on validators. The guard is the registered
-        count, without which this fires on the block-1 rows 0.9.33 removed.
-        Also: the reversal section ("What a single read would have got wrong")
-        was markdown-only; it now comes from `reversal_sentences()` and both
-        pages print it. Still open and NOT mine: `src/assay/cli.py`,
-        `tools/fetch_yield.py`, `data/health-*`, and the `data/scan-*` /
-        `data/registry-*` edits — another worker is writing those right now.
+SINCE:  2026-12-02 08:28
+SCOPE:  — (released: 0.9.38. The series CSV carries a `pass` column, so the
+        report's "180 in the 6 full passes" can be counted from the evidence
+        file instead of re-derived from minute-rounded timestamps with a
+        second, forty-times-wider gap constant. `tools/gen_status.py` reads
+        the column now. Still open and NOT mine: `src/assay/cli.py` and
+        `data/scan-2026-12-02.json` carry another worker's uncommitted edits;
+        leaning them alone.)
 ```
 
 ## Why a file and not a convention

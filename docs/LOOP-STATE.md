@@ -5,7 +5,35 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 07:30 (0.9.36 — **the test for the 3.10 bug carried the
+Last updated: 2026-12-02 08:25 (0.9.38 — **the evidence file did not contain the
+fact the page cited it for.** The report prints "182 chain reads … 180 in the 6
+full passes, 2 in the earlier record", and `series-<date>.csv` is described on
+the page and in its own legend as the rows that number came from. It was not
+enough: a pass is a run of reads within twenty minutes (`PASS_GAP_SECONDS` in
+`history.py`) and `observed_at_utc` is minute-rounded, so a reader holding only
+the file had to guess a threshold before the split would come back out. The
+export now carries a `pass` column, absolute to the store so a `--netuid`
+narrowing keeps its numbers, written by `pass_numbers()` from the same
+`_grouped()` walk `passes()` uses — one rule, so the page and the file cannot
+disagree about where a pass ends. Second rule removed with it:
+`tools/gen_status.py` had been recomputing the same pass count from the CSV's
+timestamps with its own `PASS_GAP_MINUTES = 120`, forty times the module's
+twenty minutes, and the page printed whichever one you asked. It reads the
+column now and refuses to print if the rows with a pass number do not add up to
+the rows; the timestamp rule survives only as a fallback for pre-0.9.38
+exports. `tests/test_csv_pass.py` (6) pins the column against the module's
+grouping, the narrowed export, the legend, and — the one that matters — the
+committed export reproducing its own report's split with no store and no
+internals. 588 tests. `make status-check` clean.
+
+This header also catches up with 0.9.37, released 07:26 into this same tree and
+never written down here: a paid set that emptied (netuid 2, 3·3·2·2·10·0 with
+249 still registered) gets its own reading, "stopped paying miners", guarded on
+the registered count so a failed fetch cannot wear it, and the reversal section
+now renders on both pages. Two workers have been in this tree all night; the
+lock has the scopes.
+
+Previous header (2026-12-02 07:30, 0.9.36 — **the test for the 3.10 bug carried the
 3.10 bug.** 0.9.35's `test_enum_backport` probe did `del enum.StrEnum` to
 reproduce 3.10; on 3.10 that attribute was never there and `del` raises
 `AttributeError`, so the test failed on its own subject version and `compat
@@ -351,8 +379,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.37 |
-| Tests | 582 passing |
+| Version | v0.9.38 |
+| Tests | 588 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |

@@ -353,34 +353,69 @@ class Panel:
         return tuple(sorted(seen))
 
 
+def _stamped(*, store: Path | None = None) -> list[tuple[float, int]]:
+    """Every read in the store as ``(ts, netuid)``, oldest first."""
+    store = store or DEFAULT_STORE
+    stamped: list[tuple[float, int]] = []
+    for netuid in available_netuids(store=store):
+        for obs in load(netuid, store=store):
+            stamped.append((obs.ts, netuid))
+    stamped.sort()
+    return stamped
+
+
+def _grouped(
+    stamped: Sequence[tuple[float, int]], gap: float
+) -> list[list[tuple[float, int]]]:
+    """Split time-ordered reads into passes at every gap wider than ``gap``.
+
+    One rule, in one place: the report's pass count, the panel's window and the
+    CSV's ``pass`` column all come from here, so they cannot disagree about
+    where a pass ends.
+    """
+    out: list[list[tuple[float, int]]] = []
+    for ts, netuid in stamped:
+        if out and ts - out[-1][-1][0] <= gap:
+            out[-1].append((ts, netuid))
+        else:
+            out.append([(ts, netuid)])
+    return out
+
+
 def passes(*, store: Path | None = None, gap: float = PASS_GAP_SECONDS) -> list[Pass]:
     """Group the whole store into recording passes, oldest first.
 
     Reads every file once. At the volume this store will ever see that is
     cheaper than maintaining an index that could disagree with the files.
     """
-    store = store or DEFAULT_STORE
-    stamped: list[tuple[float, int]] = []
-    for netuid in available_netuids(store=store):
-        for obs in load(netuid, store=store):
-            stamped.append((obs.ts, netuid))
-    if not stamped:
-        return []
-    stamped.sort()
+    return [
+        Pass(
+            group[0][0],
+            group[-1][0],
+            tuple(sorted({netuid for _, netuid in group})),
+        )
+        for group in _grouped(_stamped(store=store or DEFAULT_STORE), gap)
+    ]
 
-    out: list[Pass] = []
-    start = stamped[0][0]
-    members: list[int] = [stamped[0][1]]
-    last = stamped[0][0]
-    for ts, netuid in stamped[1:]:
-        if ts - last > gap:
-            out.append(Pass(start, last, tuple(sorted(members))))
-            start, members = ts, [netuid]
-        else:
-            members.append(netuid)
-        last = ts
-    out.append(Pass(start, last, tuple(sorted(members))))
-    return out
+
+def pass_numbers(
+    *, store: Path | None = None, gap: float = PASS_GAP_SECONDS
+) -> dict[tuple[int, float], int]:
+    """Which pass each read belongs to, numbered from 1 in time order.
+
+    The CSV writes this beside every row. The grouping is not recoverable from
+    the file otherwise: ``observed_at_utc`` is rounded to the minute and the
+    rule that separates two passes is a constant in this module, so a reader
+    holding only the rows would have to invent a threshold to get the report's
+    "6 full passes" back. A file that states the grouping ends that.
+    """
+    numbers: dict[tuple[int, float], int] = {}
+    for index, group in enumerate(
+        _grouped(_stamped(store=store or DEFAULT_STORE), gap), 1
+    ):
+        for ts, netuid in group:
+            numbers[(netuid, ts)] = index
+    return numbers
 
 
 def panel(*, store: Path | None = None) -> Panel:
@@ -1769,6 +1804,7 @@ CSV_COLUMNS = (
     "incentive_gini_all",
     "earning_uids",
     "network",
+    "pass",
 )
 
 #: What each column means, in the order the export writes them.
@@ -1819,6 +1855,16 @@ CSV_COLUMN_DOCS: tuple[tuple[str, str], ...] = (
         "was given. Empty on rows written before 0.9.13, which did not record "
         "it; empty means not recorded, not \"mainnet\".",
     ),
+    (
+        "pass",
+        "Which recording pass this row was taken in, numbered from 1 oldest "
+        "first. A pass is one recorder invocation — every read within 20 "
+        "minutes of the one before it — so the rows sharing a number were read "
+        "together. A report's panel window comes from the passes that read the "
+        "whole panel, which is the number of subnets in the widest pass; with "
+        "this column that is a count over the rows rather than a rule the "
+        "reader has to infer from minute-round timestamps.",
+    ),
 )
 
 
@@ -1840,6 +1886,11 @@ def render_csv_dictionary(as_of: str | None = None) -> str:
     for name, doc in CSV_COLUMN_DOCS:
         lines.append(f"| `{name}` | {doc} |")
     lines += [
+        "",
+        "The `pass` column is how the report's own pass split comes back out of "
+        "this file: group the rows by it, count the subnets in each pass, and "
+        "the widest pass is the panel. No threshold is needed to reapply it, "
+        "which is why the grouping is a column and not a note.",
         "",
         "Concentration columns describe the *shape* of the payout at the moment of "
         "the read. They say nothing about price, and a concentration is not by "
@@ -1872,6 +1923,10 @@ def render_csv(
     wanted = sorted(available_netuids(store=store)) if netuids is None else sorted(
         dict.fromkeys(netuids)
     )
+    # Pass numbers are absolute to the store, not to the export: a file narrowed
+    # to one subnet still says "this was pass 4", which is what lets it be read
+    # beside the full series and beside the page.
+    numbers = pass_numbers(store=store)
     out = [",".join(CSV_COLUMNS)]
     for netuid in wanted:
         for o in load(netuid, store=store):
@@ -1889,6 +1944,7 @@ def render_csv(
                 f"{o.incentive_gini_all:.6f}",
                 " ".join(str(u) for u in o.earning_uids),
                 o.network,
+                str(numbers.get((o.netuid, o.ts), "")),
             ]
             out.append(",".join(_csv_cell(c) for c in row))
     return "\n".join(out) + "\n"

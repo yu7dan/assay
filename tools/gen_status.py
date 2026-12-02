@@ -206,18 +206,34 @@ def series_shape() -> dict | None:
     if not stamps:
         return None
 
-    # Passes are counted over rows, not over distinct timestamps: the CSV records
-    # to the minute, so a 30-subnet pass holds 28 different minutes and counting
-    # the minutes would invent four missing reads.
+    # Passes come from the CSV's own `pass` column, written by the release that
+    # recorded the rows. This page used to re-derive them here with its own
+    # two-hour gap — a second rule for the same fact, forty times the module's
+    # twenty minutes — so a pass that stalled would be one pass on the report
+    # and two on this page. A pre-0.9.38 export has no column; for those the
+    # timestamps are still the only evidence, and that fallback is the reason
+    # the column exists at all.
     ordered = sorted(stamps)
-    sized: list[int] = []
-    previous: datetime | None = None
-    for when in ordered:
-        if previous is not None and (when - previous).total_seconds() <= PASS_GAP_MINUTES * 60:
-            sized[-1] += 1
-        else:
-            sized.append(1)
-        previous = when
+    by_pass: dict[str, int] = {}
+    for row in rows:
+        number = (row.get("pass") or "").strip()
+        if number:
+            by_pass[number] = by_pass.get(number, 0) + 1
+    if by_pass:
+        sized = [by_pass[key] for key in sorted(by_pass, key=int)]
+        if sum(sized) != len(rows):
+            raise SystemExit(
+                f"{path.name}: {sum(sized)} rows carry a pass number, {len(rows)} rows total"
+            )
+    else:
+        sized = []
+        previous: datetime | None = None
+        for when in ordered:
+            if previous is not None and (when - previous).total_seconds() <= PASS_GAP_MINUTES * 60:
+                sized[-1] += 1
+            else:
+                sized.append(1)
+            previous = when
     # The threshold is the package's own, imported rather than retyped: a page
     # that says "enough history to read" has to mean what the report means.
     from assay.history import MIN_POINTS_FOR_TREND
