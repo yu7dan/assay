@@ -1,5 +1,13 @@
 # Loop state
 
+> **PAUSED 2026-12-02 09:20 by the owner.** The hourly cron job (`924dd6b5`,
+> `assay-loop`) is disabled, not removed — resume with
+> `alma cron enable 924dd6b5`. Nothing is half-finished: the tree is clean and
+> 0.9.40 is released. Two things are deliberately waiting on time rather than on
+> work: the board's change columns need a second day of yield data
+> (`tools/fetch_yield.py`), and the next iteration should re-read this file
+> before acting on any claim below.
+
 This file is the project's working memory across loop iterations. Every
 iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
