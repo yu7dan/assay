@@ -9,6 +9,7 @@ Exit codes are the contract with CI:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -1451,9 +1452,11 @@ def cmd_health(args: argparse.Namespace) -> int:
     counts = registry_mod.stage_counts(registry_mod.build())
 
     if args.format == "json":
+        network_total = sum(s.miner_emission_tao or 0.0 for s in states)
         payload = {
             "as_of_scan": registry_mod.load_scan()[1],
             "counts": counts,
+            "network_total_tao": round(network_total, 2),
             "subnets": [
                 {
                     "netuid": s.netuid,
@@ -1470,6 +1473,25 @@ def cmd_health(args: argparse.Namespace) -> int:
                     "age_days": round(s.age_days, 1) if s.age_days is not None else None,
                     "sampled": s.sampled,
                     "enterable": s.is_enterable,
+                    # Payout in TAO. `emission` above is alpha-denominated and
+                    # is not comparable across subnets; these are what reached
+                    # miners in the epoch read, and what that is per paid UID.
+                    "miner_tao": round(s.miner_emission_tao, 4)
+                    if s.miner_emission_tao is not None
+                    else None,
+                    "per_miner_tao": round(s.per_paid_miner_tao, 4)
+                    if s.per_paid_miner_tao is not None
+                    else None,
+                    "alpha_price": s.alpha_price_tao,
+                    "share_of_network": round(
+                        (s.miner_emission_tao or 0.0) / network_total, 4
+                    )
+                    if network_total
+                    else None,
+                    # What the owner published, from `SubtensorModule.Identities`.
+                    "github_repo": s.github_repo,
+                    "subnet_url": s.subnet_url,
+                    "about": s.about,
                 }
                 for s in states
             ],

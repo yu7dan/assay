@@ -215,6 +215,35 @@ class SubnetState:
     #: when the read was not reliable enough to state.
     sampled: str | None = None
 
+    # — the subnet's own claim about itself, committed to the chain —
+    #
+    # `SubtensorModule.Identities` is written by the owner, not scraped. That is
+    # why these sit beside the payout columns instead of in a separate "links"
+    # file: a board whose premise is "every cell is a chain read" cannot put its
+    # only off-chain data where a reader cannot see the seam.
+    #
+    # Empty is a finding. Eleven subnets on today's read have published no
+    # repository at all, and that is a fact about what a depositor can inspect.
+    github_repo: str = ""
+    subnet_url: str = ""
+    about: str = ""
+
+    # — payout, in TAO, from the same read as `paid_miners` —
+    #
+    # `emission` above is denominated in the subnet's own alpha and is not
+    # comparable across subnets; these two are TAO. Half a subnet's emission
+    # goes to validator permits, so `miner_emission_tao` is already what reaches
+    # miners, and `per_paid_miner_tao` divides it over UIDs with non-zero
+    # incentive — not over `registered`, which would understate it.
+    miner_emission_tao: float | None = None
+    per_paid_miner_tao: float | None = None
+    alpha_price_tao: float | None = None
+
+    @property
+    def has_source(self) -> bool:
+        """Did the owner publish anything to read before you pay to enter?"""
+        return bool(self.github_repo or self.subnet_url)
+
     @property
     def fill_ratio(self) -> float | None:
         if not self.max_slots:
@@ -276,6 +305,12 @@ def state_of(
     audited: bool = False,
     sampled: str | None = None,
     age_days: float | None = None,
+    github_repo: str = "",
+    subnet_url: str = "",
+    about: str = "",
+    miner_emission_tao: float | None = None,
+    per_paid_miner_tao: float | None = None,
+    alpha_price_tao: float | None = None,
 ) -> SubnetState:
     """Build a `SubnetState`, deriving both the verdict and the stage."""
     return SubnetState(
@@ -303,6 +338,12 @@ def state_of(
         registration_open=registration_open,
         age_days=age_days,
         sampled=sampled,
+        github_repo=github_repo,
+        subnet_url=subnet_url,
+        about=about,
+        miner_emission_tao=miner_emission_tao,
+        per_paid_miner_tao=per_paid_miner_tao,
+        alpha_price_tao=alpha_price_tao,
     )
 
 

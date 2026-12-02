@@ -29,6 +29,21 @@ DATA = ROOT / "data"
 RAO_PER_TAO = 1_000_000_000
 
 
+def _f(value: object) -> float | None:
+    """A float from a registry value, or None.
+
+    `tools/fetch_yield.py` writes these as strings so they round-trip exactly
+    through `json.dump`; a missing key and a zero are different facts and both
+    survive that way.
+    """
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _newest(pattern: str) -> Path | None:
     found = sorted(DATA.glob(pattern))
     return found[-1] if found else None
@@ -143,6 +158,12 @@ def build(
                 registration_open=reg.get("registration_allowed"),
                 sampled=sampled,
                 age_days=age_in_days(reg.get("block"), reg.get("registered_at")),
+                github_repo=reg.get("github_repo") or "",
+                subnet_url=reg.get("subnet_url") or "",
+                about=reg.get("about") or "",
+                miner_emission_tao=_f(reg.get("miner_emission_tao")),
+                per_paid_miner_tao=_f(reg.get("per_paid_miner_tao")),
+                alpha_price_tao=_f(reg.get("alpha_price_tao")),
             )
         )
 

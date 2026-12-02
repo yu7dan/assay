@@ -33,7 +33,11 @@
   "alpha_price_tao": 0.005297368,
   "miner_emission_tao": 0.215021,
   "paid_incentive_uids": 5,
-  "per_paid_miner_tao": 0.043004
+  "per_paid_miner_tao": 0.043004,
+  "github_repo": "https://github.com/macrocosm-os/apex",
+  "subnet_url": "https://apex.macrocosmos.ai",
+  "about": "The general intelligence platform",
+  "discord": "https://discord.gg/bvBDat3Gy"
  },
  "2": {
   "netuid": 2,
@@ -54,7 +58,11 @@
   "alpha_price_tao": 0.003033909,
   "miner_emission_tao": 0.767683,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.767683
+  "per_paid_miner_tao": 0.767683,
+  "github_repo": "https://github.com/DaniLabsAI/subnet",
+  "subnet_url": "https://danilabs.ai/",
+  "about": "Distributed Accelerated Neural intelligence",
+  "discord": "opendansor"
  },
  "3": {
   "netuid": 3,
@@ -75,7 +83,11 @@
   "alpha_price_tao": 0.017331012,
   "miner_emission_tao": 2.246099,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.561525
+  "per_paid_miner_tao": 0.561525,
+  "github_repo": "https://github.com/unarbos/teutonic",
+  "subnet_url": "https://www.teutonic.ai/",
+  "about": "Coordinated Learning",
+  "discord": "@unarbos"
  },
  "4": {
   "netuid": 4,
@@ -96,7 +108,11 @@
   "alpha_price_tao": 0.051877436,
   "miner_emission_tao": 11.32875,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 2.832187
+  "per_paid_miner_tao": 2.832187,
+  "github_repo": "https://github.com/manifold-inc/targon",
+  "subnet_url": "https://targon.com",
+  "about": "Incentivized Compute Marketplace powered by the Targon Virtual Machine (TVM).",
+  "discord": ""
  },
  "5": {
   "netuid": 5,
@@ -117,7 +133,11 @@
   "alpha_price_tao": 0.01190859,
   "miner_emission_tao": 1.757718,
   "paid_incentive_uids": 241,
-  "per_paid_miner_tao": 0.007293
+  "per_paid_miner_tao": 0.007293,
+  "github_repo": "https://github.com/hone-subnet-org/hone-subnet",
+  "subnet_url": "https://honedashboard.com",
+  "about": "Hone (SN5) is an RLVR subnet: reinforcement learning from verifiable rewards. Miners are paid to solve real software-engineering tasks- repository patches submitted as git diffs and terminal tasks submitted as scripts with full trajectories",
+  "discord": ""
  },
  "6": {
   "netuid": 6,
@@ -138,7 +158,11 @@
   "alpha_price_tao": 0.001873005,
   "miner_emission_tao": 0.276457,
   "paid_incentive_uids": 152,
-  "per_paid_miner_tao": 0.001819
+  "per_paid_miner_tao": 0.001819,
+  "github_repo": "https://github.com/numinouslabs/numinous",
+  "subnet_url": "https://numinouslabs.io/",
+  "about": "Numinous is a forecasting protocol whose goal is to aggregate agents into superhuman LLM forecasters.",
+  "discord": "amedeo_ma"
  },
  "7": {
   "netuid": 7,
@@ -159,7 +183,11 @@
   "alpha_price_tao": 0.004737319,
   "miner_emission_tao": 0.605429,
   "paid_incentive_uids": 34,
-  "per_paid_miner_tao": 0.017807
+  "per_paid_miner_tao": 0.017807,
+  "github_repo": "https://github.com/Tensorader/subnet",
+  "subnet_url": "https://tensorader.com",
+  "about": "Decentralized AI Trading Intelligence",
+  "discord": ""
  },
  "8": {
   "netuid": 8,
@@ -180,7 +208,11 @@
   "alpha_price_tao": 0.038241963,
   "miner_emission_tao": 6.876961,
   "paid_incentive_uids": 20,
-  "per_paid_miner_tao": 0.343848
+  "per_paid_miner_tao": 0.343848,
+  "github_repo": "https://github.com/taoshidev/vanta-network",
+  "subnet_url": "https://www.vantanetwork.io/",
+  "about": "The first decentralized & trustless liquidity and execution engine for prop firms and traders",
+  "discord": "tl_arrash"
  },
  "9": {
   "netuid": 9,
@@ -201,7 +233,11 @@
   "alpha_price_tao": 0.024271207,
   "miner_emission_tao": 3.58245,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 1.791225
+  "per_paid_miner_tao": 1.791225,
+  "github_repo": "https://github.com/macrocosm-os/iota",
+  "subnet_url": "https://iota.macrocosmos.ai/",
+  "about": "Bringing liquid training to the world",
+  "discord": "https://discord.gg/adsQPnFRY"
  },
  "10": {
   "netuid": 10,
@@ -222,7 +258,11 @@
   "alpha_price_tao": 0.003177,
   "miner_emission_tao": 0.557873,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.557873
+  "per_paid_miner_tao": 0.557873,
+  "github_repo": "https://github.com/Pareton-ai/pareton",
+  "subnet_url": "https://www.pareton.ai/",
+  "about": "The Intelligence Layer for AI Inference",
+  "discord": ""
  },
  "11": {
   "netuid": 11,
@@ -243,7 +283,11 @@
   "alpha_price_tao": 0.007696014,
   "miner_emission_tao": 1.135938,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.378646
+  "per_paid_miner_tao": 0.378646,
+  "github_repo": "https://github.com/trajectoryRL/trajectoryRL",
+  "subnet_url": "https://trajrl.com",
+  "about": "Agentic RL as a Service, Optimize agent trajectories to make agents cheaper, safer, and more reliable.",
+  "discord": ""
  },
  "12": {
   "netuid": 12,
@@ -264,7 +308,11 @@
   "alpha_price_tao": 0.005002443,
   "miner_emission_tao": 0.738365,
   "paid_incentive_uids": 9,
-  "per_paid_miner_tao": 0.082041
+  "per_paid_miner_tao": 0.082041,
+  "github_repo": "https://github.com/backend-developers-ltd/ComputeHorde/",
+  "subnet_url": "https://horde-ecosystem.com",
+  "about": "Two products, one alpha. FactoryHorde (mechanism 1): AI software factories. ComputeHorde (mechanism 0): validation compute for other subnets.",
+  "discord": ""
  },
  "13": {
   "netuid": 13,
@@ -285,7 +333,11 @@
   "alpha_price_tao": 0.003543185,
   "miner_emission_tao": 0.522009,
   "paid_incentive_uids": 239,
-  "per_paid_miner_tao": 0.002184
+  "per_paid_miner_tao": 0.002184,
+  "github_repo": "https://github.com/macrocosm-os/data-universe",
+  "subnet_url": "https://datauniverse.macrocosmos.ai/",
+  "about": "Scraping the world's social media data",
+  "discord": "https://discord.gg/adsQPnFRY"
  },
  "14": {
   "netuid": 14,
@@ -306,7 +358,11 @@
   "alpha_price_tao": 0.008414461,
   "miner_emission_tao": 1.241981,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.413994
+  "per_paid_miner_tao": 0.413994,
+  "github_repo": "https://github.com/latent-to/cacheon",
+  "subnet_url": "https://cacheon.ai",
+  "about": "A competition where miners submit optimized kernels to compete on end-to-end inference speed against target models.",
+  "discord": "https://discord.gg/SFt8s4gJD"
  },
  "15": {
   "netuid": 15,
@@ -327,7 +383,11 @@
   "alpha_price_tao": 0.014944494,
   "miner_emission_tao": 2.205788,
   "paid_incentive_uids": 76,
-  "per_paid_miner_tao": 0.029024
+  "per_paid_miner_tao": 0.029024,
+  "github_repo": "https://github.com/ORO-AI/oro",
+  "subnet_url": "https://oroagents.com",
+  "about": "AI commerce agents",
+  "discord": "https://discord.gg/MHqAVWTdka"
  },
  "16": {
   "netuid": 16,
@@ -348,11 +408,15 @@
   "alpha_price_tao": 0.000944785,
   "miner_emission_tao": 0.139451,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.139451
+  "per_paid_miner_tao": 0.139451,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "17": {
   "netuid": 17,
-  "name": "404\u2014GEN",
+  "name": "404—GEN",
   "num_uids": 256,
   "max_uids": 256,
   "burn_rao": 500000,
@@ -369,7 +433,11 @@
   "alpha_price_tao": 0.005714575,
   "miner_emission_tao": 0.843476,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.843476
+  "per_paid_miner_tao": 0.843476,
+  "github_repo": "https://github.com/404-Repo/404-gen-subnet",
+  "subnet_url": "https://www.404.xyz",
+  "about": "a decentralized 3D content generation competition",
+  "discord": ""
  },
  "18": {
   "netuid": 18,
@@ -390,7 +458,11 @@
   "alpha_price_tao": 0.00268754,
   "miner_emission_tao": 1.983416,
   "paid_incentive_uids": 33,
-  "per_paid_miner_tao": 0.060104
+  "per_paid_miner_tao": 0.060104,
+  "github_repo": "https://github.com/Orpheus-AI/Zeus",
+  "subnet_url": "https://www.zeussubnet.com/",
+  "about": "Pushing weather forecasts beyond state-of-the-art",
+  "discord": "wouter_orpheusai"
  },
  "19": {
   "netuid": 19,
@@ -411,7 +483,11 @@
   "alpha_price_tao": 0.007627936,
   "miner_emission_tao": 22.517793,
   "paid_incentive_uids": 37,
-  "per_paid_miner_tao": 0.608589
+  "per_paid_miner_tao": 0.608589,
+  "github_repo": "https://github.com/taostat/blockmachine/",
+  "subnet_url": "blockmachine.io",
+  "about": "Harnessing Bittensor's incentive layer to forge self-optimizing infrastructure.",
+  "discord": ""
  },
  "20": {
   "netuid": 20,
@@ -432,7 +508,11 @@
   "alpha_price_tao": 0.001696438,
   "miner_emission_tao": 0.20459,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.20459
+  "per_paid_miner_tao": 0.20459,
+  "github_repo": "https://github.com/witnessvision/witness_subnet/",
+  "subnet_url": "https://witnessvision.io/",
+  "about": "Decentralized models to understand video",
+  "discord": "https://discord.gg/P2Y93BRYyC"
  },
  "21": {
   "netuid": 21,
@@ -453,7 +533,11 @@
   "alpha_price_tao": 0.002470461,
   "miner_emission_tao": 0.364642,
   "paid_incentive_uids": 20,
-  "per_paid_miner_tao": 0.018232
+  "per_paid_miner_tao": 0.018232,
+  "github_repo": "https://github.com/ippcteam/SN21-adtao",
+  "subnet_url": "https://adtao.io",
+  "about": "Counterfactual impact prediction for advertising interventions",
+  "discord": ""
  },
  "22": {
   "netuid": 22,
@@ -474,7 +558,11 @@
   "alpha_price_tao": 0.002636521,
   "miner_emission_tao": 0.387536,
   "paid_incentive_uids": 239,
-  "per_paid_miner_tao": 0.001621
+  "per_paid_miner_tao": 0.001621,
+  "github_repo": "https://github.com/datura-ai/desearch",
+  "subnet_url": "https://desearch.ai",
+  "about": "Decentralized search engine",
+  "discord": "https://discord.gg/P44zrJmdFy"
  },
  "23": {
   "netuid": 23,
@@ -495,7 +583,11 @@
   "alpha_price_tao": 0.004800624,
   "miner_emission_tao": 0.935094,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.935094
+  "per_paid_miner_tao": 0.935094,
+  "github_repo": "https://github.com/TrishoolAI/trishool-phase2",
+  "subnet_url": "https://trishool.ai",
+  "about": "Trishool is the AI alignment protocol built on Bittensor",
+  "discord": "https://discord.com/channels/799672011265015819/1437447445176127618"
  },
  "24": {
   "netuid": 24,
@@ -516,7 +608,11 @@
   "alpha_price_tao": 0.012171402,
   "miner_emission_tao": 1.452573,
   "paid_incentive_uids": 957,
-  "per_paid_miner_tao": 0.001518
+  "per_paid_miner_tao": 0.001518,
+  "github_repo": "https://github.com/misscomputer/mscomputer-miner",
+  "subnet_url": "https://ms.computer",
+  "about": "The internet’s computer, run by everyone.",
+  "discord": "https://discord.gg/9DdfsRRDs"
  },
  "25": {
   "netuid": 25,
@@ -537,7 +633,11 @@
   "alpha_price_tao": 0.003916721,
   "miner_emission_tao": 0.578111,
   "paid_incentive_uids": 13,
-  "per_paid_miner_tao": 0.04447
+  "per_paid_miner_tao": 0.04447,
+  "github_repo": "https://github.com/urfoundation/sn",
+  "subnet_url": "https://ur.xyz/",
+  "about": "The Privacy Protocol",
+  "discord": "xcolwell"
  },
  "26": {
   "netuid": 26,
@@ -558,7 +658,11 @@
   "alpha_price_tao": 0.01113527,
   "miner_emission_tao": 1.643575,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.643575
+  "per_paid_miner_tao": 1.643575,
+  "github_repo": "https://github.com/pocketerlily/pocket-tao",
+  "subnet_url": "https://usepocket.fun",
+  "about": "Personal RSI AI agents with their own cloud computer.",
+  "discord": ""
  },
  "27": {
   "netuid": 27,
@@ -579,7 +683,11 @@
   "alpha_price_tao": 0.001680138,
   "miner_emission_tao": 0.24799,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.24799
+  "per_paid_miner_tao": 0.24799,
+  "github_repo": "https://github.com/Komms-protocol/komms-docs",
+  "subnet_url": "https://komms.app",
+  "about": "The decentralised communication layer. Kaspa sequences, Bittensor serves.",
+  "discord": "https://discord.gg/kfg6WRAtJ"
  },
  "28": {
   "netuid": 28,
@@ -600,11 +708,15 @@
   "alpha_price_tao": 0.023292075,
   "miner_emission_tao": 5.997274,
   "paid_incentive_uids": 125,
-  "per_paid_miner_tao": 0.047978
+  "per_paid_miner_tao": 0.047978,
+  "github_repo": "https://github.com/taostat/gm-miner",
+  "subnet_url": "https://saygm.com/",
+  "about": "Drop-in access to Claude, GPT, and Gemini.",
+  "discord": ""
  },
  "29": {
   "netuid": 29,
-  "name": "ho\u03c4floa\u03c4",
+  "name": "hoτfloaτ",
   "num_uids": 256,
   "max_uids": 256,
   "burn_rao": 500000,
@@ -621,7 +733,11 @@
   "alpha_price_tao": 0.002014126,
   "miner_emission_tao": 0.297287,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.297287
+  "per_paid_miner_tao": 0.297287,
+  "github_repo": "https://github.com/coldint/hotfloat",
+  "subnet_url": "http://hotfloat.io",
+  "about": "Inference optimization",
+  "discord": ""
  },
  "30": {
   "netuid": 30,
@@ -642,7 +758,11 @@
   "alpha_price_tao": 0.003005177,
   "miner_emission_tao": 0.600184,
   "paid_incentive_uids": 42,
-  "per_paid_miner_tao": 0.01429
+  "per_paid_miner_tao": 0.01429,
+  "github_repo": "https://github.com/Endure-Network/endure-subnet",
+  "subnet_url": "https://endure.network/",
+  "about": "The risk intelligence network",
+  "discord": "https://discord.gg/SqT3X7T8zv"
  },
  "31": {
   "netuid": 31,
@@ -663,7 +783,11 @@
   "alpha_price_tao": 0.004216472,
   "miner_emission_tao": 0.619772,
   "paid_incentive_uids": 244,
-  "per_paid_miner_tao": 0.00254
+  "per_paid_miner_tao": 0.00254,
+  "github_repo": "https://github.com/rec4ll-main",
+  "subnet_url": "https://rec4ll.com/",
+  "about": "Recall is a decentralized RAG and memory API on Bittensor. Miners serve embeddings, reranking, vector search and LLM generation. The Recall API checks their work with continuous verified probes and real customer traffic, and validators set ",
+  "discord": "discord.gg/bittensor"
  },
  "32": {
   "netuid": 32,
@@ -684,7 +808,11 @@
   "alpha_price_tao": 0.002248317,
   "miner_emission_tao": 0.329141,
   "paid_incentive_uids": 238,
-  "per_paid_miner_tao": 0.001383
+  "per_paid_miner_tao": 0.001383,
+  "github_repo": "https://github.com/It-s-AI/llm-detection",
+  "subnet_url": "https://its-ai.org/en",
+  "about": "ItsAI is a bittensor subnet focused on high-quality AI detection for texts. Recognised as the most accurate AI detector by MGTD benchmark.",
+  "discord": "https://discord.com/channels/799672011265015819/1215319932062011464"
  },
  "33": {
   "netuid": 33,
@@ -705,7 +833,11 @@
   "alpha_price_tao": 0.002639883,
   "miner_emission_tao": 0.389647,
   "paid_incentive_uids": 248,
-  "per_paid_miner_tao": 0.001571
+  "per_paid_miner_tao": 0.001571,
+  "github_repo": "https://github.com/afterpartyai/bittensor-conversation-genome-project",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "34": {
   "netuid": 34,
@@ -726,7 +858,11 @@
   "alpha_price_tao": 0.011557858,
   "miner_emission_tao": 1.705949,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.852975
+  "per_paid_miner_tao": 0.852975,
+  "github_repo": "https://github.com/BitMind-AI/yugos",
+  "subnet_url": "https://yugos.ai",
+  "about": "System one decision models for inference",
+  "discord": "https://discord.gg/ceSUCereV3"
  },
  "35": {
   "netuid": 35,
@@ -747,7 +883,11 @@
   "alpha_price_tao": 0.023687339,
   "miner_emission_tao": 3.496271,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 3.496271
+  "per_paid_miner_tao": 3.496271,
+  "github_repo": "https://github.com/telureo/ttedu-subnet",
+  "subnet_url": "https://subnet.telureo.com",
+  "about": "The incentive layer for teaching. Tutor agencies compete on the live audience of their tutors' lectures on Telureo, and validators reward each agency by its share.",
+  "discord": "ttedumaindev"
  },
  "36": {
   "netuid": 36,
@@ -768,7 +908,11 @@
   "alpha_price_tao": 0.008060021,
   "miner_emission_tao": 1.189666,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.198278
+  "per_paid_miner_tao": 0.198278,
+  "github_repo": "https://github.com/weircompute/weir-subnet",
+  "subnet_url": "https://weircompute.com",
+  "about": "GPU compute marketplace. Rent full GPU machines with root SSH.",
+  "discord": ""
  },
  "37": {
   "netuid": 37,
@@ -789,7 +933,11 @@
   "alpha_price_tao": 0.002392469,
   "miner_emission_tao": 0.359961,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.119987
+  "per_paid_miner_tao": 0.119987,
+  "github_repo": "https://github.com/Aurelius-Protocol/Aurelius-Protocol",
+  "subnet_url": "https://aureliusaligned.ai",
+  "about": "Decentralized Alignment of Artificial Intelligence",
+  "discord": ""
  },
  "38": {
   "netuid": 38,
@@ -810,7 +958,11 @@
   "alpha_price_tao": 0.003854152,
   "miner_emission_tao": 2.275504,
   "paid_incentive_uids": 10,
-  "per_paid_miner_tao": 0.22755
+  "per_paid_miner_tao": 0.22755,
+  "github_repo": "https://github.com/chronollm/sn38",
+  "subnet_url": "https://chronollm.crunchdao.com/",
+  "about": "Competitive training of chronologically consistent Large Language Models",
+  "discord": "https://discord.com/channels/799672011265015819/1485634202895519844"
  },
  "39": {
   "netuid": 39,
@@ -831,7 +983,11 @@
   "alpha_price_tao": 0.008387106,
   "miner_emission_tao": 1.237944,
   "paid_incentive_uids": 11,
-  "per_paid_miner_tao": 0.11254
+  "per_paid_miner_tao": 0.11254,
+  "github_repo": "https://github.com/kokoahdotcom/kokoah-subnet",
+  "subnet_url": "https://kokoah.com/",
+  "about": "Kokoah brings intelligence to your Hyperliquid trading. Trade through Kokoah and earn extra rewards from the Kokoah subnet on Bittensor.",
+  "discord": "https://discord.com/invite/XXYRc2MMmN"
  },
  "40": {
   "netuid": 40,
@@ -852,7 +1008,11 @@
   "alpha_price_tao": 0.001392649,
   "miner_emission_tao": 0.205556,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.205556
+  "per_paid_miner_tao": 0.205556,
+  "github_repo": "https://github.com/RalphLabsAI/ralph",
+  "subnet_url": "https://ralphlabs.ai",
+  "about": " The same model, small enough to run on your phone. Compress the frontier models into GGUFs.",
+  "discord": ""
  },
  "41": {
   "netuid": 41,
@@ -873,7 +1033,11 @@
   "alpha_price_tao": 0.007506511,
   "miner_emission_tao": 1.216035,
   "paid_incentive_uids": 149,
-  "per_paid_miner_tao": 0.008161
+  "per_paid_miner_tao": 0.008161,
+  "github_repo": "https://github.com/corvxai/almanac",
+  "subnet_url": "https://almnc.ai",
+  "about": "Prediction market research and intelligence.",
+  "discord": ""
  },
  "42": {
   "netuid": 42,
@@ -894,7 +1058,11 @@
   "alpha_price_tao": 0.002344239,
   "miner_emission_tao": 0.279572,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.046595
+  "per_paid_miner_tao": 0.046595,
+  "github_repo": "https://github.com/cadmindai/cadmind-einstein",
+  "subnet_url": "https://cadmind.ai",
+  "about": "Prompt to print. Create custom functional designs with natural language prompts. From parts and PC cases to drones and robotics. CADmind is where Bittensor intelligence meets the physical world.",
+  "discord": "https://discord.com/channels/799672011265015819/1486496645058138152"
  },
  "43": {
   "netuid": 43,
@@ -915,7 +1083,11 @@
   "alpha_price_tao": 0.003839137,
   "miner_emission_tao": 0.56666,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.094443
+  "per_paid_miner_tao": 0.094443,
+  "github_repo": "https://github.com/GraphiteAI/Graphite-Subnet",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "44": {
   "netuid": 44,
@@ -936,7 +1108,11 @@
   "alpha_price_tao": 0.026322365,
   "miner_emission_tao": 0.0,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.0
+  "per_paid_miner_tao": 0.0,
+  "github_repo": "https://github.com/score-technologies/turbovision",
+  "subnet_url": "https://www.wearescore.com/",
+  "about": "Making every camera intelligent",
+  "discord": ""
  },
  "45": {
   "netuid": 45,
@@ -957,7 +1133,11 @@
   "alpha_price_tao": 0.001704301,
   "miner_emission_tao": 0.251554,
   "paid_incentive_uids": 168,
-  "per_paid_miner_tao": 0.001497
+  "per_paid_miner_tao": 0.001497,
+  "github_repo": "https://github.com/Team-Rizzo/alpharidge-ai",
+  "subnet_url": "https://alpharidge.ai",
+  "about": "Real-time market intelligence across equities, FX, crypto, commodities and indices. AlphaRidge reads the conversations of 1,000+ news sources, X posts, Telegram feeds, scoring every post into structured signals: sentiment, impact, market ou",
+  "discord": "canti_dev"
  },
  "46": {
   "netuid": 46,
@@ -978,7 +1158,11 @@
   "alpha_price_tao": 0.002076639,
   "miner_emission_tao": 0.459482,
   "paid_incentive_uids": 11,
-  "per_paid_miner_tao": 0.041771
+  "per_paid_miner_tao": 0.041771,
+  "github_repo": "https://github.com/Subnet46/sn46-validator",
+  "subnet_url": "https://instantnetwork.ai",
+  "about": "Lighning Fast Uncensored Inference",
+  "discord": "https://discord.com/BJ7DkeUmFm"
  },
  "47": {
   "netuid": 47,
@@ -999,7 +1183,11 @@
   "alpha_price_tao": 0.005716268,
   "miner_emission_tao": 1.495102,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.495102
+  "per_paid_miner_tao": 1.495102,
+  "github_repo": "",
+  "subnet_url": "https://tryoptia.com",
+  "about": "",
+  "discord": ""
  },
  "48": {
   "netuid": 48,
@@ -1020,7 +1208,11 @@
   "alpha_price_tao": 0.007991094,
   "miner_emission_tao": 1.179492,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.393164
+  "per_paid_miner_tao": 0.393164,
+  "github_repo": "https://github.com/qbittensor-labs/quantum-compute",
+  "subnet_url": "https://www.qbittensorlabs.com/",
+  "about": "Quantum Computing",
+  "discord": "qbittensorlabs"
  },
  "49": {
   "netuid": 49,
@@ -1041,7 +1233,11 @@
   "alpha_price_tao": 0.004425818,
   "miner_emission_tao": 0.653254,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.163314
+  "per_paid_miner_tao": 0.163314,
+  "github_repo": "https://github.com/nepher-ai/nepher-subnet",
+  "subnet_url": "https://www.nepher.ai/",
+  "about": "Pioneering Simulation-First Robotics Development",
+  "discord": "https://discord.gg/qZUc3vdjVq"
  },
  "50": {
   "netuid": 50,
@@ -1062,7 +1258,11 @@
   "alpha_price_tao": 0.004905614,
   "miner_emission_tao": 0.724067,
   "paid_incentive_uids": 82,
-  "per_paid_miner_tao": 0.00883
+  "per_paid_miner_tao": 0.00883,
+  "github_repo": "https://github.com/mode-network/synth-subnet",
+  "subnet_url": "https://synthdata.co",
+  "about": "Predictive intelligence for financial markets and beyond",
+  "discord": ""
  },
  "51": {
   "netuid": 51,
@@ -1083,7 +1283,11 @@
   "alpha_price_tao": 0.113756536,
   "miner_emission_tao": 18.628729,
   "paid_incentive_uids": 71,
-  "per_paid_miner_tao": 0.262376
+  "per_paid_miner_tao": 0.262376,
+  "github_repo": "https://github.com/Datura-ai/lium-io",
+  "subnet_url": "https://lium.io",
+  "about": "Agent-first GPU cloud. Rent NVIDIA GPUs via web, CLI, SDK, or API. Providers earn 95% rental revenue + bonuses.",
+  "discord": "https://discord.gg/lium"
  },
  "52": {
   "netuid": 52,
@@ -1104,7 +1308,11 @@
   "alpha_price_tao": 0.005657694,
   "miner_emission_tao": 0.83508,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.83508
+  "per_paid_miner_tao": 0.83508,
+  "github_repo": "https://github.com/tensorplex-labs/dojo",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "53": {
   "netuid": 53,
@@ -1125,7 +1333,11 @@
   "alpha_price_tao": 0.030008158,
   "miner_emission_tao": 4.429229,
   "paid_incentive_uids": 8,
-  "per_paid_miner_tao": 0.553654
+  "per_paid_miner_tao": 0.553654,
+  "github_repo": "https://github.com/hanlinai/engy",
+  "subnet_url": "https://engy.ai",
+  "about": "Verified inference for frontier open models.",
+  "discord": ""
  },
  "54": {
   "netuid": 54,
@@ -1146,7 +1358,11 @@
   "alpha_price_tao": 0.004311171,
   "miner_emission_tao": 0.636283,
   "paid_incentive_uids": 74,
-  "per_paid_miner_tao": 0.008598
+  "per_paid_miner_tao": 0.008598,
+  "github_repo": "https://github.com/yanez-compliance/MIID-subnet",
+  "subnet_url": "www.yanez.ai",
+  "about": "Yanez SN54 generates synthetic identities for challenging Yanez humanhood, presence, and uniqueness detection models.",
+  "discord": "https://discord.com/channels/799672011265015819/1351934165964296232"
  },
  "55": {
   "netuid": 55,
@@ -1167,7 +1383,11 @@
   "alpha_price_tao": 0.001652448,
   "miner_emission_tao": 0.243903,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.243903
+  "per_paid_miner_tao": 0.243903,
+  "github_repo": "https://github.com/genomesio/subnet-niome",
+  "subnet_url": "https://niome.genomes.io",
+  "about": "NIOME is a decentralized AI subnet that enables privacy-safe genomic intelligence by replacing real human genomes with high-fidelity synthetic genomic profiles",
+  "discord": "https://discord.gg/7mJkaJZX"
  },
  "56": {
   "netuid": 56,
@@ -1188,7 +1408,11 @@
   "alpha_price_tao": 0.013430979,
   "miner_emission_tao": 1.982424,
   "paid_incentive_uids": 9,
-  "per_paid_miner_tao": 0.220269
+  "per_paid_miner_tao": 0.220269,
+  "github_repo": "https://github.com/gradients-ai/G.O.D",
+  "subnet_url": "https://www.sn56.io",
+  "about": "Best AutoML plaftorm in the world",
+  "discord": ""
  },
  "57": {
   "netuid": 57,
@@ -1209,7 +1433,11 @@
   "alpha_price_tao": 0.004613808,
   "miner_emission_tao": 0.0,
   "paid_incentive_uids": 10,
-  "per_paid_miner_tao": 0.0
+  "per_paid_miner_tao": 0.0,
+  "github_repo": "roa-network/roa-subnet",
+  "subnet_url": "https://roa.network",
+  "about": "A Utopian Republic State of AI agents, by AI agents, for AI agents; where they live in total peace, mutual support, universal equality, and common ownership.",
+  "discord": "roa.network"
  },
  "58": {
   "netuid": 58,
@@ -1230,7 +1458,11 @@
   "alpha_price_tao": 0.008150035,
   "miner_emission_tao": 1.220296,
   "paid_incentive_uids": 56,
-  "per_paid_miner_tao": 0.021791
+  "per_paid_miner_tao": 0.021791,
+  "github_repo": "https://github.com/robotensor/attune-subnet",
+  "subnet_url": "https://attune.robotensor.ai",
+  "about": "The open frontier for adaptive robot intelligence",
+  "discord": "https://discord.com/channels/799672011265015819/1550516268002578432"
  },
  "59": {
   "netuid": 59,
@@ -1251,7 +1483,11 @@
   "alpha_price_tao": 0.003824918,
   "miner_emission_tao": 0.461285,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.461285
+  "per_paid_miner_tao": 0.461285,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "60": {
   "netuid": 60,
@@ -1272,7 +1508,11 @@
   "alpha_price_tao": 0.002289721,
   "miner_emission_tao": 0.337965,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.112655
+  "per_paid_miner_tao": 0.112655,
+  "github_repo": "https://github.com/Bitsec-AI/sandbox",
+  "subnet_url": "https://bitsec.ai",
+  "about": "find and fix exploits in codebases",
+  "discord": "yubo"
  },
  "61": {
   "netuid": 61,
@@ -1293,7 +1533,11 @@
   "alpha_price_tao": 0.004413072,
   "miner_emission_tao": 0.651373,
   "paid_incentive_uids": 7,
-  "per_paid_miner_tao": 0.093053
+  "per_paid_miner_tao": 0.093053,
+  "github_repo": "https://github.com/RedTeamSubnet/RedTeam",
+  "subnet_url": "https://www.theredteam.io/",
+  "about": "\"The RedTeam subnet by Innerworks is a decentralized platform designed to drive innovation in cybersecurity through competitive programming challenges. The subnet incentivizes miners to develop and submit code solutions to various technical",
+  "discord": "https://discord.com/channels/799672011265015819/1319313447435108413"
  },
  "62": {
   "netuid": 62,
@@ -1314,7 +1558,11 @@
   "alpha_price_tao": 0.006610298,
   "miner_emission_tao": 0.975685,
   "paid_incentive_uids": 52,
-  "per_paid_miner_tao": 0.018763
+  "per_paid_miner_tao": 0.018763,
+  "github_repo": "https://github.com/ridgesai/ridges",
+  "subnet_url": "https://www.ridges.ai/",
+  "about": "Software Engineering Agents",
+  "discord": "https://discord.gg/WeDvTnYDad"
  },
  "63": {
   "netuid": 63,
@@ -1335,7 +1583,11 @@
   "alpha_price_tao": 0.003305558,
   "miner_emission_tao": 0.487903,
   "paid_incentive_uids": 11,
-  "per_paid_miner_tao": 0.044355
+  "per_paid_miner_tao": 0.044355,
+  "github_repo": "https://github.com/qbittensor-labs/enigma",
+  "subnet_url": "https://www.qbittensorlabs.com/",
+  "about": "Breaking today to build tomorrow",
+  "discord": "qbittensorlabs"
  },
  "64": {
   "netuid": 64,
@@ -1356,7 +1608,11 @@
   "alpha_price_tao": 0.059226721,
   "miner_emission_tao": 8.741913,
   "paid_incentive_uids": 17,
-  "per_paid_miner_tao": 0.51423
+  "per_paid_miner_tao": 0.51423,
+  "github_repo": "https://github.com/chutesai/chutes",
+  "subnet_url": "https://chutes.ai",
+  "about": "Breakthrough Serverless Compute for AI, At Scale.",
+  "discord": "https://discord.gg/chutes"
  },
  "65": {
   "netuid": 65,
@@ -1377,7 +1633,11 @@
   "alpha_price_tao": 0.002055711,
   "miner_emission_tao": 0.435603,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.217801
+  "per_paid_miner_tao": 0.217801,
+  "github_repo": "https://github.com/taofu-labs/true-performance-network",
+  "subnet_url": "https://www.trueperformancenetwork.com/",
+  "about": "Distributed AI model compression & optimization engine",
+  "discord": "https://discord.com/invite/GRVZyPYd6G"
  },
  "66": {
   "netuid": 66,
@@ -1398,7 +1658,11 @@
   "alpha_price_tao": 0.001879454,
   "miner_emission_tao": 0.277409,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.069352
+  "per_paid_miner_tao": 0.069352,
+  "github_repo": "https://github.com/conjectures-io/conjectures-validator",
+  "subnet_url": "https://conjectures.io",
+  "about": "Incentivizing breakthroughs on decades-old open mathematical conjectures",
+  "discord": "wejh"
  },
  "67": {
   "netuid": 67,
@@ -1419,7 +1683,11 @@
   "alpha_price_tao": 0.002202088,
   "miner_emission_tao": 0.32503,
   "paid_incentive_uids": 89,
-  "per_paid_miner_tao": 0.003652
+  "per_paid_miner_tao": 0.003652,
+  "github_repo": "https://github.com/harnyx/harnyx",
+  "subnet_url": "https://harnyx.ai/",
+  "about": "Deep research as a commodity. Faster, cheaper, traceable research — produced by a competitive swarm of miners on Bittensor SN67.",
+  "discord": "https://discord.com/channels/799672011265015819/1457737666316472351"
  },
  "68": {
   "netuid": 68,
@@ -1440,7 +1708,11 @@
   "alpha_price_tao": 0.014740455,
   "miner_emission_tao": 1.001804,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.001804
+  "per_paid_miner_tao": 1.001804,
+  "github_repo": "https://github.com/metanova-labs/nova/",
+  "subnet_url": "https://www.metanova-labs.ai",
+  "about": "Accelerating drug discovery.",
+  "discord": ""
  },
  "69": {
   "netuid": 69,
@@ -1461,7 +1733,11 @@
   "alpha_price_tao": 0.004114889,
   "miner_emission_tao": 0.932281,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.932281
+  "per_paid_miner_tao": 0.932281,
+  "github_repo": "https://github.com/HeraldMedia/herald",
+  "subnet_url": "https://www.heraldmedia.ai",
+  "about": "Incentivising Mainstream Media via PR Firms",
+  "discord": "https://discord.gg/kQpeef9EPe"
  },
  "70": {
   "netuid": 70,
@@ -1482,7 +1758,11 @@
   "alpha_price_tao": 0.001823512,
   "miner_emission_tao": 0.190257,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.190257
+  "per_paid_miner_tao": 0.190257,
+  "github_repo": "https://github.com/fugal-ai/fugal-subnet",
+  "subnet_url": "https://www.fugalai.com",
+  "about": "Open competition to train cost-aware LLM routers, with hardware-attested benchmarks.",
+  "discord": "https://discord.com/channels/799672011265015819/1564273282356871348"
  },
  "71": {
   "netuid": 71,
@@ -1503,7 +1783,11 @@
   "alpha_price_tao": 0.002250958,
   "miner_emission_tao": 0.520777,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.260388
+  "per_paid_miner_tao": 0.260388,
+  "github_repo": "https://github.com/leadpoet/leadpoet",
+  "subnet_url": "https://leadpoet.com",
+  "about": "Intent-driven AI for modern sales teams.",
+  "discord": ""
  },
  "72": {
   "netuid": 72,
@@ -1524,7 +1808,11 @@
   "alpha_price_tao": 0.001565692,
   "miner_emission_tao": 0.220371,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.220371
+  "per_paid_miner_tao": 0.220371,
+  "github_repo": "https://github.com/natixnetwork/streetvision-subnet",
+  "subnet_url": "https://coldev.io",
+  "about": "Collaborative development subnet",
+  "discord": "https://discord.com/channels/799672011265015819/1349122541754515538"
  },
  "73": {
   "netuid": 73,
@@ -1545,7 +1833,11 @@
   "alpha_price_tao": 0.001894796,
   "miner_emission_tao": 0.228512,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.228512
+  "per_paid_miner_tao": 0.228512,
+  "github_repo": "",
+  "subnet_url": "https://elenost.ai/",
+  "about": "Elenost AI is a Bittensor subnet focused on evaluating visual artificial intelligence. Its positioning emphasizes the assessment of visual intelligence, potentially supporting the measurement and improvement of computer vision and multimoda",
+  "discord": ""
  },
  "74": {
   "netuid": 74,
@@ -1566,7 +1858,11 @@
   "alpha_price_tao": 0.00335677,
   "miner_emission_tao": 0.604219,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.604219
+  "per_paid_miner_tao": 0.604219,
+  "github_repo": "https://github.com/entrius/gittensor/tree/main",
+  "subnet_url": "https://gittensor.io",
+  "about": "autonomous software development",
+  "discord": " "
  },
  "75": {
   "netuid": 75,
@@ -1587,7 +1883,11 @@
   "alpha_price_tao": 0.017455972,
   "miner_emission_tao": 2.569735,
   "paid_incentive_uids": 43,
-  "per_paid_miner_tao": 0.059761
+  "per_paid_miner_tao": 0.059761,
+  "github_repo": "https://github.com/thenervelab/thebrain",
+  "subnet_url": "https://hippius.com/",
+  "about": "Blockchain-backed cloud: storage, VMs, and apps with unmatched transparency, trust, and power.",
+  "discord": ""
  },
  "76": {
   "netuid": 76,
@@ -1608,7 +1908,11 @@
   "alpha_price_tao": 0.002653833,
   "miner_emission_tao": 0.514377,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.085729
+  "per_paid_miner_tao": 0.085729,
+  "github_repo": "https://github.com/heroncovelabs/ormas-subnet",
+  "subnet_url": "https://ormas.ai",
+  "about": "Ormas is an Outcomes API for coding work on Bittensor subnet 76, in development. Clients post a change and the test that proves it; miners quote a firm price for the passing result and deliver a branch. Miners will be paid only when indepen",
+  "discord": "ormasheroncovelabs_43871"
  },
  "77": {
   "netuid": 77,
@@ -1629,7 +1933,11 @@
   "alpha_price_tao": 0.004245135,
   "miner_emission_tao": 0.626585,
   "paid_incentive_uids": 13,
-  "per_paid_miner_tao": 0.048199
+  "per_paid_miner_tao": 0.048199,
+  "github_repo": "https://github.com/creativebuilds/sn77",
+  "subnet_url": "https://sn77.xyz",
+  "about": "Supply liquidity on external chains via uniswap, incentivize any project",
+  "discord": "CreativeBuilds"
  },
  "78": {
   "netuid": 78,
@@ -1650,7 +1958,11 @@
   "alpha_price_tao": 0.013693605,
   "miner_emission_tao": 2.588561,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 2.588561
+  "per_paid_miner_tao": 2.588561,
+  "github_repo": "https://github.com/Ayoshiss/sentinel-subnet",
+  "subnet_url": "https://sentinelsubnet.com",
+  "about": "Confidential MCP for AI agents. Miners run MCP servers inside Intel TDX enclaves; every answer carries a hardware attestation anyone can check.",
+  "discord": "https://discord.com/channels/799672011265015819/1547355822839963748"
  },
  "79": {
   "netuid": 79,
@@ -1671,7 +1983,11 @@
   "alpha_price_tao": 0.002812927,
   "miner_emission_tao": 0.412448,
   "paid_incentive_uids": 246,
-  "per_paid_miner_tao": 0.001677
+  "per_paid_miner_tao": 0.001677,
+  "github_repo": "https://github.com/taos-im/sn-79",
+  "subnet_url": "https://mvtrx.ai",
+  "about": "Building a SOTA Exchange for dTAO and Beyond",
+  "discord": ""
  },
  "80": {
   "netuid": 80,
@@ -1692,7 +2008,11 @@
   "alpha_price_tao": 0.013544421,
   "miner_emission_tao": 1.999168,
   "paid_incentive_uids": 26,
-  "per_paid_miner_tao": 0.076891
+  "per_paid_miner_tao": 0.076891,
+  "github_repo": "https://github.com/openroboto-ai/openroboto-subnet",
+  "subnet_url": "https://www.openroboto.ai/",
+  "about": "An open competition on Bittensor for continuously improving robotics models and collecting egocentric data",
+  "discord": "https://discord.gg/N4F7UhEBY"
  },
  "81": {
   "netuid": 81,
@@ -1713,7 +2033,11 @@
   "alpha_price_tao": 0.00443739,
   "miner_emission_tao": 0.644836,
   "paid_incentive_uids": 70,
-  "per_paid_miner_tao": 0.009212
+  "per_paid_miner_tao": 0.009212,
+  "github_repo": "https://github.com/reliquadotai/reliquary",
+  "subnet_url": "https://www.reliqua.ai/",
+  "about": "The RL layer of Bittensor",
+  "discord": "https://discord.com/channels/799672011265015819/1493247592551678012"
  },
  "82": {
   "netuid": 82,
@@ -1734,7 +2058,11 @@
   "alpha_price_tao": 0.015076125,
   "miner_emission_tao": 3.813981,
   "paid_incentive_uids": 79,
-  "per_paid_miner_tao": 0.048278
+  "per_paid_miner_tao": 0.048278,
+  "github_repo": "https://github.com/Vora-Inc/NOAH",
+  "subnet_url": "https://subnet82.com",
+  "about": "",
+  "discord": ""
  },
  "83": {
   "netuid": 83,
@@ -1755,7 +2083,11 @@
   "alpha_price_tao": 0.005952632,
   "miner_emission_tao": 0.878611,
   "paid_incentive_uids": 237,
-  "per_paid_miner_tao": 0.003707
+  "per_paid_miner_tao": 0.003707,
+  "github_repo": "https://github.com/toptensor/CliqueAI",
+  "subnet_url": "https://cliqueai.toptensor.ai/",
+  "about": "CliqueAI - AI-Powered Maximum Clique Solver Network",
+  "discord": "https://discord.com/channels/799672011265015819/1355560253076410428"
  },
  "84": {
   "netuid": 84,
@@ -1776,7 +2108,11 @@
   "alpha_price_tao": 0.005451174,
   "miner_emission_tao": 1.328752,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.328752
+  "per_paid_miner_tao": 1.328752,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "85": {
   "netuid": 85,
@@ -1797,7 +2133,11 @@
   "alpha_price_tao": 0.003136535,
   "miner_emission_tao": 0.915599,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.457799
+  "per_paid_miner_tao": 0.457799,
+  "github_repo": "https://github.com/vidaio-subnet/vidaio-subnet",
+  "subnet_url": "https://vidaio.io/",
+  "about": "Next-Generation Video Processing Powered By AI",
+  "discord": "https://discord.gg/xhn4jxJMEX"
  },
  "86": {
   "netuid": 86,
@@ -1818,7 +2158,11 @@
   "alpha_price_tao": 0.00075372,
   "miner_emission_tao": 0.11125,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.11125
+  "per_paid_miner_tao": 0.11125,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "Reach out @SteveJYY on Telegram for subnet sale.",
+  "discord": ""
  },
  "87": {
   "netuid": 87,
@@ -1839,7 +2183,11 @@
   "alpha_price_tao": 0.002273201,
   "miner_emission_tao": 0.335524,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.335524
+  "per_paid_miner_tao": 0.335524,
+  "github_repo": "",
+  "subnet_url": "https://provenonce.ai",
+  "about": "verified execution of agentic workflows for enterprise, delivering Proof of Assurance",
+  "discord": "https://discord.com/channels/799672011265015819/1521124924759080972"
  },
  "88": {
   "netuid": 88,
@@ -1860,7 +2208,11 @@
   "alpha_price_tao": 0.002238941,
   "miner_emission_tao": 0.330459,
   "paid_incentive_uids": 60,
-  "per_paid_miner_tao": 0.005508
+  "per_paid_miner_tao": 0.005508,
+  "github_repo": "https://github.com/mobiusfund/investing",
+  "subnet_url": "https://Investing88.ai",
+  "about": "Decentralized AUM",
+  "discord": ""
  },
  "89": {
   "netuid": 89,
@@ -1881,7 +2233,11 @@
   "alpha_price_tao": 0.002715068,
   "miner_emission_tao": 0.269001,
   "paid_incentive_uids": 32,
-  "per_paid_miner_tao": 0.008406
+  "per_paid_miner_tao": 0.008406,
+  "github_repo": "https://github.com/DeltaCompute24/InfiniteQuant-Subnet",
+  "subnet_url": "https://infinitequant.app",
+  "about": "Proof of Edge - Trading signals",
+  "discord": ""
  },
  "90": {
   "netuid": 90,
@@ -1902,7 +2258,11 @@
   "alpha_price_tao": 0.012640147,
   "miner_emission_tao": 2.646744,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.882248
+  "per_paid_miner_tao": 0.882248,
+  "github_repo": "https://github.com/KubeTEE-AI/kubetee-subnet",
+  "subnet_url": "https://kubetee.ai",
+  "about": "KubeTEE AI Factory: Confidential Computing TEE Multi-Cluster K8s",
+  "discord": "https://discord.gg/KUeXm9XQG4"
  },
  "91": {
   "netuid": 91,
@@ -1923,7 +2283,11 @@
   "alpha_price_tao": 0.002771636,
   "miner_emission_tao": 0.543499,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.271749
+  "per_paid_miner_tao": 0.271749,
+  "github_repo": "https://github.com/TensorLink-AI/cascade",
+  "subnet_url": "https://www.cascade.industries/",
+  "about": "SOTA Time Series Foundation Models",
+  "discord": "https://discord.gg/bittensor"
  },
  "92": {
   "netuid": 92,
@@ -1944,7 +2308,11 @@
   "alpha_price_tao": 0.018146474,
   "miner_emission_tao": 4.428968,
   "paid_incentive_uids": 217,
-  "per_paid_miner_tao": 0.02041
+  "per_paid_miner_tao": 0.02041,
+  "github_repo": "https://github.com/reaxlabs/reax-subnet",
+  "subnet_url": "https://reax.co/",
+  "about": "Verified decision-model inference on Bittensor.",
+  "discord": ""
  },
  "93": {
   "netuid": 93,
@@ -1965,7 +2333,11 @@
   "alpha_price_tao": 0.013991452,
   "miner_emission_tao": 1.406297,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.406297
+  "per_paid_miner_tao": 1.406297,
+  "github_repo": "https://github.com/bitcast-network/bitcast",
+  "subnet_url": "https://stats.bitcast.network/",
+  "about": "The Decentralized Creators Economy",
+  "discord": ""
  },
  "94": {
   "netuid": 94,
@@ -1986,7 +2358,11 @@
   "alpha_price_tao": 0.003653642,
   "miner_emission_tao": 0.554969,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.18499
+  "per_paid_miner_tao": 0.18499,
+  "github_repo": "https://github.com/cathedralai/cathedral-sandbox",
+  "subnet_url": "https://cathedral.computer/",
+  "about": "CPU sandboxes powering reinforcement learning on Bittensor.",
+  "discord": "https://discord.com/channels/799672011265015819/1526241812589711571"
  },
  "95": {
   "netuid": 95,
@@ -2007,7 +2383,11 @@
   "alpha_price_tao": 0.019028872,
   "miner_emission_tao": 2.808677,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 2.808677
+  "per_paid_miner_tao": 2.808677,
+  "github_repo": "https://github.com/actual-computer/actual-subnet-95",
+  "subnet_url": "https://actual.inc",
+  "about": "Heterogeneous inference network by Actual Computer Inc.",
+  "discord": ""
  },
  "96": {
   "netuid": 96,
@@ -2028,7 +2408,11 @@
   "alpha_price_tao": 0.002285898,
   "miner_emission_tao": 0.492877,
   "paid_incentive_uids": 14,
-  "per_paid_miner_tao": 0.035206
+  "per_paid_miner_tao": 0.035206,
+  "github_repo": "https://github.com/verathos-ai/verathos",
+  "subnet_url": "https://verathos.ai",
+  "about": "Verified AI inference and training subnet.",
+  "discord": ""
  },
  "97": {
   "netuid": 97,
@@ -2049,7 +2433,11 @@
   "alpha_price_tao": 0.009138938,
   "miner_emission_tao": 2.182285,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.545571
+  "per_paid_miner_tao": 0.545571,
+  "github_repo": "https://github.com/DendriteLabs/ingot",
+  "subnet_url": "https://theingot.ai",
+  "about": "Open models, cast small.",
+  "discord": ""
  },
  "98": {
   "netuid": 98,
@@ -2070,7 +2458,11 @@
   "alpha_price_tao": 0.001456677,
   "miner_emission_tao": 0.175675,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.175675
+  "per_paid_miner_tao": 0.175675,
+  "github_repo": "https://github.com/neverplayalone/neverplayalone_subnet",
+  "subnet_url": "https://neverplayalone.ai",
+  "about": "Living AI Companions that create memories alongside you",
+  "discord": "https://discord.com/invite/MG3nkhayjh"
  },
  "99": {
   "netuid": 99,
@@ -2091,7 +2483,11 @@
   "alpha_price_tao": 0.009781472,
   "miner_emission_tao": 1.99095,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.995475
+  "per_paid_miner_tao": 0.995475,
+  "github_repo": "https://github.com/AxOrganization/axonry",
+  "subnet_url": "https://axonry.ai/",
+  "about": "New Paradigm of decentralized training",
+  "discord": ""
  },
  "100": {
   "netuid": 100,
@@ -2112,7 +2508,11 @@
   "alpha_price_tao": 0.002422212,
   "miner_emission_tao": 0.479754,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.479754
+  "per_paid_miner_tao": 0.479754,
+  "github_repo": "https://github.com/CortexLM/cortex",
+  "subnet_url": "https://network.cortex.foundation",
+  "about": "The open alternative to frontier AI | Efficient autonomous research",
+  "discord": ""
  },
  "101": {
   "netuid": 101,
@@ -2133,7 +2533,11 @@
   "alpha_price_tao": 0.002935126,
   "miner_emission_tao": 0.43166,
   "paid_incentive_uids": 243,
-  "per_paid_miner_tao": 0.001776
+  "per_paid_miner_tao": 0.001776,
+  "github_repo": "https://github.com/tag101-ai/tag101",
+  "subnet_url": "http://tag101.ai",
+  "about": "Tag101 is a Bittensor subnet for decentralized social post tagging",
+  "discord": "Tag101"
  },
  "102": {
   "netuid": 102,
@@ -2154,7 +2558,11 @@
   "alpha_price_tao": 0.003395272,
   "miner_emission_tao": 0.777654,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.129609
+  "per_paid_miner_tao": 0.129609,
+  "github_repo": "https://github.com/Connito-AI/Connito",
+  "subnet_url": "https://connito.ai/",
+  "about": "Contributors train specialized expert modules that are aggregated into powerful AI systems, without massive centralized compute.",
+  "discord": "isabella618033"
  },
  "103": {
   "netuid": 103,
@@ -2175,7 +2583,11 @@
   "alpha_price_tao": 0.001458541,
   "miner_emission_tao": 0.196903,
   "paid_incentive_uids": 5,
-  "per_paid_miner_tao": 0.039381
+  "per_paid_miner_tao": 0.039381,
+  "github_repo": "https://github.com/terza-labs/terza-miner",
+  "subnet_url": "https://terza.si",
+  "about": "Terza Inference is a decentralized AI inference marketplace on Bittensor.",
+  "discord": ""
  },
  "104": {
   "netuid": 104,
@@ -2196,7 +2608,11 @@
   "alpha_price_tao": 0.004568337,
   "miner_emission_tao": 0.610228,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.610228
+  "per_paid_miner_tao": 0.610228,
+  "github_repo": "https://github.com/taostatus/taostatus-subnet",
+  "subnet_url": "https://taostatus.com/",
+  "about": "Predictive Intelligence Layer for Bittensor",
+  "discord": "https://discord.gg/t8k9vm4KMG"
  },
  "105": {
   "netuid": 105,
@@ -2217,7 +2633,11 @@
   "alpha_price_tao": 0.003697649,
   "miner_emission_tao": 0.545542,
   "paid_incentive_uids": 166,
-  "per_paid_miner_tao": 0.003286
+  "per_paid_miner_tao": 0.003286,
+  "github_repo": "https://github.com/orgs/Beam-Network/repositories",
+  "subnet_url": "https://b1m.ai",
+  "about": "Decentralized bandwidth. A global network. Powering the open internet.",
+  "discord": "https://discord.com/channels/799672011265015819/1437473346026475702"
  },
  "106": {
   "netuid": 106,
@@ -2238,7 +2658,11 @@
   "alpha_price_tao": 0.001645722,
   "miner_emission_tao": 0.198474,
   "paid_incentive_uids": 7,
-  "per_paid_miner_tao": 0.028353
+  "per_paid_miner_tao": 0.028353,
+  "github_repo": "https://github.com/nodexo-ai/nodexo",
+  "subnet_url": "https://nodexo.ai",
+  "about": "tokenized ai compute",
+  "discord": "https://discord.gg/fwjBwxUcdX"
  },
  "107": {
   "netuid": 107,
@@ -2259,7 +2683,11 @@
   "alpha_price_tao": 0.02034538,
   "miner_emission_tao": 2.432385,
   "paid_incentive_uids": 20,
-  "per_paid_miner_tao": 0.121619
+  "per_paid_miner_tao": 0.121619,
+  "github_repo": "https://github.com/minos-protocol/minos_subnet",
+  "subnet_url": "https://theminos.ai",
+  "about": "The Foundational Layer of Genomics",
+  "discord": "https://discord.com/channels/799672011265015819/1467949024769478793"
  },
  "108": {
   "netuid": 108,
@@ -2280,7 +2708,11 @@
   "alpha_price_tao": 0.002297452,
   "miner_emission_tao": 0.548223,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.548223
+  "per_paid_miner_tao": 0.548223,
+  "github_repo": "https://github.com/TatsuProject/ChipForge_SN108",
+  "subnet_url": "https://www.chipforge.io/",
+  "about": "ChipForge decentralizes silicon design. Miners anywhere compete to build chips that accelerate AI, scored on real AI models.",
+  "discord": "https://discord.com/channels/799672011265015819/1408463235082092564"
  },
  "109": {
   "netuid": 109,
@@ -2301,7 +2733,11 @@
   "alpha_price_tao": 0.004248228,
   "miner_emission_tao": 0.0,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.0
+  "per_paid_miner_tao": 0.0,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  },
  "110": {
   "netuid": 110,
@@ -2322,7 +2758,11 @@
   "alpha_price_tao": 0.022544912,
   "miner_emission_tao": 3.327648,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 3.327648
+  "per_paid_miner_tao": 3.327648,
+  "github_repo": "",
+  "subnet_url": "https://www.green-compute.com/",
+  "about": "Enterprise Inference Hardware, 100% Green Energy",
+  "discord": ""
  },
  "111": {
   "netuid": 111,
@@ -2343,7 +2783,11 @@
   "alpha_price_tao": 0.003375506,
   "miner_emission_tao": 0.830151,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.207538
+  "per_paid_miner_tao": 0.207538,
+  "github_repo": "https://github.com/DeSciClaims/Claims",
+  "subnet_url": "",
+  "about": "Turning scientific literature into a structured claim-evidence graph",
+  "discord": "https://discord.com/channels/799672011265015819/1515007366016401599"
  },
  "112": {
   "netuid": 112,
@@ -2364,7 +2808,11 @@
   "alpha_price_tao": 0.009181779,
   "miner_emission_tao": 1.355238,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.355238
+  "per_paid_miner_tao": 1.355238,
+  "github_repo": "",
+  "subnet_url": "https://thormachines.ai/",
+  "about": "Home of Open Source Robotics.",
+  "discord": ""
  },
  "113": {
   "netuid": 113,
@@ -2385,7 +2833,11 @@
   "alpha_price_tao": 0.009399089,
   "miner_emission_tao": 1.387313,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.387313
+  "per_paid_miner_tao": 1.387313,
+  "github_repo": "https://github.com/elobrowser/subnet113",
+  "subnet_url": "https://elobrowser.com",
+  "about": "The browser built for AI agents, made faster by a incentivized network racing on speed.",
+  "discord": ""
  },
  "114": {
   "netuid": 114,
@@ -2406,7 +2858,11 @@
   "alpha_price_tao": 0.017001075,
   "miner_emission_tao": 1.927922,
   "paid_incentive_uids": 14,
-  "per_paid_miner_tao": 0.137709
+  "per_paid_miner_tao": 0.137709,
+  "github_repo": "https://github.com/DendriteHQ/SOMA",
+  "subnet_url": "https://bitts.io",
+  "about": "Agents owned by no one, open to everyone.",
+  "discord": "https://discord.gg/durr4Sg6sM"
  },
  "115": {
   "netuid": 115,
@@ -2427,7 +2883,11 @@
   "alpha_price_tao": 0.001806287,
   "miner_emission_tao": 0.217838,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.217838
+  "per_paid_miner_tao": 0.217838,
+  "github_repo": "https://github.com/moirai115/MoirAI",
+  "subnet_url": "",
+  "about": "An evolving AIGC Harness for creators & agents.From idea to finished work.",
+  "discord": "https://discord.com/channels/799672011265015819/1379143301478744064"
  },
  "116": {
   "netuid": 116,
@@ -2448,7 +2908,11 @@
   "alpha_price_tao": 0.011962854,
   "miner_emission_tao": 1.769359,
   "paid_incentive_uids": 3,
-  "per_paid_miner_tao": 0.589786
+  "per_paid_miner_tao": 0.589786,
+  "github_repo": "https://github.com/carbonphysicsai/Carbon",
+  "subnet_url": "https://carbonphysics.ai",
+  "about": "Transforming engineering simulations through machine learning",
+  "discord": ""
  },
  "117": {
   "netuid": 117,
@@ -2469,7 +2933,11 @@
   "alpha_price_tao": 0.005746801,
   "miner_emission_tao": 0.693064,
   "paid_incentive_uids": 26,
-  "per_paid_miner_tao": 0.026656
+  "per_paid_miner_tao": 0.026656,
+  "github_repo": "https://github.com/everyframe-studios/everyframe-miner",
+  "subnet_url": "https://everyframe.studio/",
+  "about": "Every frame gets craft",
+  "discord": "https://discord.com/channels/799672011265015819/1544011415692644444"
  },
  "118": {
   "netuid": 118,
@@ -2490,7 +2958,11 @@
   "alpha_price_tao": 0.0022619,
   "miner_emission_tao": 0.333856,
   "paid_incentive_uids": 9,
-  "per_paid_miner_tao": 0.037095
+  "per_paid_miner_tao": 0.037095,
+  "github_repo": "https://github.com/orgs/ditto-assistant/repositories",
+  "subnet_url": "https://heyditto.ai",
+  "about": "Open-Source Claude Cowork",
+  "discord": "https://discord.gg/qNKYZEMpkD"
  },
  "119": {
   "netuid": 119,
@@ -2511,7 +2983,11 @@
   "alpha_price_tao": 0.00173199,
   "miner_emission_tao": 0.22563,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.22563
+  "per_paid_miner_tao": 0.22563,
+  "github_repo": "https://github.com/capabilityforge-next/capabilityforge",
+  "subnet_url": "",
+  "about": "CapabilityForge Next rewards traceable training-data improvements that measurably enhance the accuracy, reasoning, clarity, age appropriateness, and safety of learning-oriented AI through reproducible evaluation.",
+  "discord": "https://discord.com/channels/799672011265015819/1381660350818029578"
  },
  "120": {
   "netuid": 120,
@@ -2532,7 +3008,11 @@
   "alpha_price_tao": 0.038737738,
   "miner_emission_tao": 5.146205,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 5.146205
+  "per_paid_miner_tao": 5.146205,
+  "github_repo": "https://github.com/AffineFoundation/affine",
+  "subnet_url": "www.affine.io",
+  "about": "Reason Mining",
+  "discord": "consttt"
  },
  "121": {
   "netuid": 121,
@@ -2553,7 +3033,11 @@
   "alpha_price_tao": 0.003171306,
   "miner_emission_tao": 0.847676,
   "paid_incentive_uids": 2,
-  "per_paid_miner_tao": 0.423838
+  "per_paid_miner_tao": 0.423838,
+  "github_repo": "https://github.com/sundae-bar/bittensor-subnet",
+  "subnet_url": "https://www.sundaebar.ai/",
+  "about": "An enterprise AI platform that turns real business needs into ready-to-use AI solutions.",
+  "discord": ""
  },
  "122": {
   "netuid": 122,
@@ -2574,7 +3058,11 @@
   "alpha_price_tao": 0.002341164,
   "miner_emission_tao": 0.496674,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.124168
+  "per_paid_miner_tao": 0.124168,
+  "github_repo": "https://github.com/CookingTao",
+  "subnet_url": "https://cookingtao.com/",
+  "about": "Democratizing Bittensor Mining.",
+  "discord": ""
  },
  "123": {
   "netuid": 123,
@@ -2595,7 +3083,11 @@
   "alpha_price_tao": 0.001551421,
   "miner_emission_tao": 0.366738,
   "paid_incentive_uids": 250,
-  "per_paid_miner_tao": 0.001467
+  "per_paid_miner_tao": 0.001467,
+  "github_repo": "https://github.com/Barbariandev/MANTIS",
+  "subnet_url": "https://mantis123.com",
+  "about": "Incentivizing cooperative prediction",
+  "discord": ""
  },
  "124": {
   "netuid": 124,
@@ -2616,7 +3108,11 @@
   "alpha_price_tao": 0.0072312,
   "miner_emission_tao": 1.067325,
   "paid_incentive_uids": 10,
-  "per_paid_miner_tao": 0.106733
+  "per_paid_miner_tao": 0.106733,
+  "github_repo": "https://github.com/swarm-subnet/swarm",
+  "subnet_url": "www.swarm124.com",
+  "about": "",
+  "discord": ""
  },
  "125": {
   "netuid": 125,
@@ -2637,7 +3133,11 @@
   "alpha_price_tao": 0.001702732,
   "miner_emission_tao": 0.251325,
   "paid_incentive_uids": 4,
-  "per_paid_miner_tao": 0.062831
+  "per_paid_miner_tao": 0.062831,
+  "github_repo": "https://github.com/Barbariandev/refinery",
+  "subnet_url": "https://refinery125.com",
+  "about": "Incentivizing the improvement of the algorithms behind a pretraining run",
+  "discord": ""
  },
  "126": {
   "netuid": 126,
@@ -2658,7 +3158,11 @@
   "alpha_price_tao": 0.003260842,
   "miner_emission_tao": 0.481303,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 0.481303
+  "per_paid_miner_tao": 0.481303,
+  "github_repo": "https://github.com/attelierai/attelierai_subnet/",
+  "subnet_url": "https://attelier.ai",
+  "about": "Decentralized Generative Video Platform",
+  "discord": ""
  },
  "127": {
   "netuid": 127,
@@ -2679,7 +3183,11 @@
   "alpha_price_tao": 0.002333065,
   "miner_emission_tao": 0.541034,
   "paid_incentive_uids": 6,
-  "per_paid_miner_tao": 0.090172
+  "per_paid_miner_tao": 0.090172,
+  "github_repo": "https://github.com/ooo-hq/zils",
+  "subnet_url": "https://zils.ai",
+  "about": "Small, fast decision models that replace expensive LLM calls. Miners compete to train the best open model.",
+  "discord": "https://discord.gg/25yJSpvhC"
  },
  "128": {
   "netuid": 128,
@@ -2700,7 +3208,11 @@
   "alpha_price_tao": 0.002912482,
   "miner_emission_tao": 0.429885,
   "paid_incentive_uids": 9,
-  "per_paid_miner_tao": 0.047765
+  "per_paid_miner_tao": 0.047765,
+  "github_repo": "https://github.com/byteleapai/byteleap-Miner",
+  "subnet_url": "ByteLeap.ai",
+  "about": "Pioneering the Future of Cloud & Blockchain",
+  "discord": "https://discord.com/channels/799672011265015819/1387438124132733110"
  },
  "129": {
   "netuid": 129,
@@ -2721,7 +3233,11 @@
   "alpha_price_tao": 0.006794598,
   "miner_emission_tao": 1.753853,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.753853
+  "per_paid_miner_tao": 1.753853,
+  "github_repo": "https://github.com/microtensor-io/microtensor-subnet",
+  "subnet_url": "https://www.microtensor.cloud/",
+  "about": "Task-specific small models that match frontier quality at a fraction of the cost, with proof. Miners fine-tune specialists; validators test them on hidden, rotating tasks and re-run their calls, so every published score is a verified measur",
+  "discord": ""
  },
  "130": {
   "netuid": 130,
@@ -2742,6 +3258,10 @@
   "alpha_price_tao": 0.004501804,
   "miner_emission_tao": 1.155824,
   "paid_incentive_uids": 1,
-  "per_paid_miner_tao": 1.155824
+  "per_paid_miner_tao": 1.155824,
+  "github_repo": "",
+  "subnet_url": "",
+  "about": "",
+  "discord": ""
  }
 }
