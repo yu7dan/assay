@@ -13,6 +13,7 @@ produces on the commit they are reading.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -71,3 +72,63 @@ def test_an_invalid_verdict_is_not_counted_as_a_pass():
     section = text.split("## 3.")[1].split("## 4.")[0]
     assert "⚠ INVALID | `weight_copying`" in section
     assert "is not scored here" in section
+
+
+# --- the same facts, as the site reads them -----------------------------------
+#
+# `site/lib/findings.json` is the second surface: the studio page draws a bar per
+# scenario and decides PASS/FAIL from `value` and `threshold`. It used to draw
+# those bars from numbers typed into the component, which is how a public page
+# came to print 1.208 for a run whose own verdict was 6.040. So the payload is
+# held to the run, not to the renderer.
+
+
+def test_the_site_payload_is_the_payload_the_runs_produce():
+    assert G.SITE_JSON.is_file(), "site/lib/findings.json is missing — run `make findings`"
+    fresh = json.dumps(G.payload(), indent=2, ensure_ascii=False) + "\n"
+    assert G.SITE_JSON.read_text(encoding="utf-8") == fresh
+
+
+def test_every_bar_is_drawn_from_the_number_beside_it():
+    """`measured` is a formatting of `value`, and `threshold` is the limit the
+    criterion itself names. A bar drawn from anything else is the same defect in
+    a quieter place, where nothing spells out what the bar means."""
+    for finding in G.payload()["findings"]:
+        for verdict in finding["verdicts"]:
+            where = f"{finding['label']}/{verdict['scenario']}"
+            assert f"{verdict['value']:.3f}" == verdict["measured"], (
+                f"{where}: value {verdict['value']} does not format to {verdict['measured']}"
+            )
+            stated = re.search(r"<=\s*([0-9.]+)", verdict["criterion"])
+            assert stated, f"{where}: no limit in {verdict['criterion']!r}"
+            assert float(stated.group(1)) == verdict["threshold"], (
+                f"{where}: threshold {verdict['threshold']} is not the limit the "
+                f"criterion names: {verdict['criterion']!r}"
+            )
+
+
+def test_a_failure_offers_an_edit_and_a_pass_offers_none():
+    """The edit is the run's, from the scenario's own criterion. A PASS has
+    nothing to fix and an INVALID has a reason, not a repair."""
+    for finding in G.payload()["findings"]:
+        for verdict in finding["verdicts"]:
+            if verdict["status"] == "FAIL":
+                assert verdict["suggestion"], f"{verdict['scenario']}: FAIL without an edit"
+            else:
+                assert verdict["suggestion"] == "", (
+                    f"{verdict['scenario']}: {verdict['status']} with a suggested edit"
+                )
+
+
+def test_the_rail_names_the_subnet_it_shows():
+    """The site's rail labels a finding `SN44 · …` and hangs that netuid's avatar
+    beside it, so the label and the source have to agree."""
+    for finding in G.payload()["findings"]:
+        netuid = finding["netuid"]
+        if netuid is None:
+            assert not finding["label"].startswith("SN"), finding["label"]
+            continue
+        assert finding["label"].startswith(f"SN{netuid}"), finding["label"]
+        assert f"SN{netuid}" in finding["source"] or f"-{netuid}" in finding["source"].lower(), (
+            f"{finding['label']}: source {finding['source']!r} does not name netuid {netuid}"
+        )

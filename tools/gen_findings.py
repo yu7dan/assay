@@ -38,6 +38,11 @@ class Subject:
     """One adapter, and why it is worth reading."""
 
     adapter: str
+    #: The short name the site's rail has room for, and the netuid whose avatar
+    #: hangs beside it. Both are facts about the subject, so they live here with
+    #: the rest of them instead of being re-typed into the renderer.
+    label: str
+    netuid: int | None
     headline: str
     source: str
     why: str
@@ -46,9 +51,16 @@ class Subject:
 #: The adapters worth a finding. Each reproduces a scoring rule from published
 #: subnet code; `examples/real/README.md` carries the same list with the source
 #: line each one was transcribed from.
+#:
+#: The `why` prose is written plain — no backticks, no asterisks. It is printed on
+#: two surfaces, one markdown and one HTML, and a sentence enriched for one of them
+#: arrives on the other with the markup showing: the site read `final_score ** 12`
+#: out loud. A single spelling survives both.
 SUBJECTS = (
     Subject(
         adapter="examples/real/subnet_template.py",
+        label="Official v11 Template",
+        netuid=None,
         headline="The template every subnet starts from fails three of seven",
         source="RaoFoundation/bittensor-subnet-template",
         why=(
@@ -62,11 +74,13 @@ SUBJECTS = (
     ),
     Subject(
         adapter="examples/real/sn34_generator_pay.py",
+        label="SN34 · BitMind",
+        netuid=34,
         headline="SN34 pays a Sybil farm 0.545 of honest weight against a 0.40 limit",
         source="BitMind-AI/bitmind-subnet (SN34), generator lane",
         why=(
             "The rule multiplies a pass rate by a claimed model price: "
-            "`pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03)`. The "
+            "pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03). The "
             "price term is self-reported, so eight hotkeys from one operator that "
             "claim the cheapest model still clear the anti-Sybil threshold on volume "
             "alone."
@@ -74,23 +88,27 @@ SUBJECTS = (
     ),
     Subject(
         adapter="examples/real/sn22_paid_volume.py",
+        label="SN22 · DEsearch",
+        netuid=22,
         headline="SN22 holds five of seven — one refused, one broke",
         source="desearch-ai/subnet-22",
         why=(
-            "Weight is `perc × share_i / sum(shares)` over verified rows per pool, "
+            "Weight is perc × share_i / sum(shares) over verified rows per pool, "
             "behind a binary pass/fail verdict, with 30% to an emission-control "
-            "hotkey. This is the case the tool reports as *not proven* rather than "
+            "hotkey. This is the case the tool reports as not proven rather than "
             "passed: SN22 rejects copies by assigning a payload to one task, which "
-            "opaque payloads cannot express, so `weight_copying` comes back INVALID "
+            "opaque payloads cannot express, so weight_copying comes back INVALID "
             "with a reason instead of a verdict."
         ),
     ),
     Subject(
         adapter="examples/real/sn44_score_vision.py",
+        label="SN44 · Score Vision",
+        netuid=44,
         headline="SN44's curve turns a stale replay into 6× the honest reward",
         source="Score-technologies/score-vision (SN44)",
         why=(
-            "`final_score ** 12` normalised — quality 0.65, speed 0.35, then a curve "
+            "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
             "steep enough that a 1.5× quality gap becomes 129.7× the emission. A "
             "stale replay is not merely tolerated: it out-earns every honest miner "
             "in the sample."
@@ -100,9 +118,14 @@ SUBJECTS = (
 
 
 def run_adapter(adapter: str) -> dict:
-    """One real run. No fixture, no cache, no threshold of our choosing."""
+    """One real run. No fixture, no cache, no threshold of our choosing.
+
+    `--suggest` is asked for because a FAIL that says only "did it break" is the
+    half of the answer a subnet owner cannot use: the site prints the other half,
+    and it has to be the run's own arithmetic rather than a diff someone drew.
+    """
     out = subprocess.run(
-        [str(ASSAY), "run", adapter, "-f", "json", "--no-color"],
+        [str(ASSAY), "run", adapter, "-f", "json", "--suggest", "--no-color"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -258,6 +281,8 @@ def payload() -> dict:
         findings.append(
             {
                 "slug": _anchor(subject.headline)[:60].strip("-"),
+                "label": subject.label,
+                "netuid": subject.netuid,
                 "headline": subject.headline,
                 "source": subject.source,
                 "adapter": subject.adapter,
@@ -271,7 +296,13 @@ def payload() -> dict:
                         "status": v["status"],
                         "criterion": v["criterion"],
                         "measured": _fmt(v["value"]),
+                        # The two numbers `measured` was formatted from. The site
+                        # draws a bar and decides PASS/FAIL from these, so a
+                        # reader who hashes the JSON has what the bar drew.
+                        "value": round(float(v["value"]), 6),
+                        "threshold": float(v["threshold"]),
                         "detail": v.get("detail", ""),
+                        "suggestion": v.get("suggestion", ""),
                     }
                     for v in report["verdicts"]
                 ],

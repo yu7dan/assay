@@ -6,9 +6,9 @@ name per date: `structure-<date>.md` and its `.html` twin are the report,
 the tool rewrote is moved to `superseded/`, keeping its content and naming the
 version that printed it.
 
-<!-- gen:reports-current -->**Start here:** [`structure-2026-12-03.md`](structure-2026-12-03.md) (`structure-2026-12-03.html` for the page the site serves).
+<!-- gen:reports-current -->**Start here:** [`structure-2026-12-04.md`](structure-2026-12-04.md) (`structure-2026-12-04.html` for the page the site serves).
 
-Its evidence is `series-2026-12-03.csv` — 372 rows over 130 subnets, window 2026-11-28T16:04Z → 2026-12-03T14:29Z, blocks 9,604,793 → 9,641,997.<!-- /gen:reports-current -->
+Its evidence is `series-2026-12-04.csv` — 502 rows over 130 subnets, window 2026-11-28T16:04Z → 2026-12-03T22:27Z, blocks 9,604,793 → 9,644,390.<!-- /gen:reports-current -->
 
 ## Citing a number from one of these
 

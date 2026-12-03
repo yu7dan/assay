@@ -5,26 +5,37 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 06:10 (**the verdict was the average of the copies
-while the number printed beside the limit was the worst one.** Track B1's
-follow-up: `weight_copying` builds two copiers of one miner, states its criterion
-per pair — "copier weight / original weight <= 0.25" — and printed the worst pair
-in its detail line, but judged the *mean*. So a mechanism that paid one copy
-0.837x its target and starved the other at 0.663x collected 0.750 and read as
-less broken than the 0.837 displayed beside its own criterion; on SN44 the same
-gap was 0.635 against a printed 0.820. The verdict is now the worst pair: one
-number, the one the criterion names, the one on the line. `--suggest` for this
-scenario changed shape with it, in both directions — against a mean the single
-edit it named was sufficient only if it happened to move the average far enough,
-and it named one of two pairs that were both over; it now lists every pair over
-the limit with the ceiling that pair's own target sets, computed from the same
-`_pairs()` rows `measure()` judged. 6 tests in `tests/test_copy_pairs.py`, the
-first of them the regression itself (0.02 and 0.40 average to 0.21 under a 0.25
-limit and must still fail). Every committed surface that carried the number was
-regenerated rather than retyped: FINDINGS and `site/lib/findings.json` by `make
-findings`, `examples/real/README.md`'s two rows plus its provenance note by
-re-running the adapters, `docs/checkpoint-1.md`'s evidence block by `make status`.
-Six other scenarios, every threshold and the INVALID rule are untouched.
+Last updated: 2026-12-04 07:55 (**the studio drew numbers no run had
+produced.** `site/components/audit-studio.tsx` — the first panel on /tools/check,
+/cli and /ci — carried five mechanisms × seven scenarios × two states of
+hand-typed measurements, and only the handful moved last round were true: SN44's
+`stale_replay` read 1.208 against the 6.040 its own finding recorded,
+`collusion_ring` 0.41 against 0.000, `sybil_farm` 0.29 against 0.003,
+`noise_flood` 0.012 against 0.000, SN22's four rows invented outright, and a
+green "Apply Hardened Fix" column of 35 numbers that no mechanism in this
+repository has ever printed. Behind it sat a diff pane with a `-`/`+` patch and
+a file path (`scorevision/validator/reward.py`) nobody had checked, and a
+reference mechanism invoked as `examples/hardened_harmonic.py`, which does not
+exist. The panel is now the runs: `tools/gen_findings.py` gained `label`,
+`netuid`, and per verdict `value`, `threshold` and `suggestion`, and the sandbox
+draws its rail labels, exit pills, bar widths, PASS/FAIL tone, the failing
+sentence and the "smallest edit each failure implies" block from
+`site/lib/findings.json`. The patch pane, the two 35-number columns, the toggle
+that applied them and the `.fix-switch`/`.diff-*`/`.ide-code-pane` CSS are
+deleted rather than filled in — a demonstration that cannot be applied is a
+picture, and pictures do not audit. The CI tab's PR-comment preview and the CLI
+tab's `assay run --suggest` transcript come from the same file, so a number that
+moves in a run moves in all three places at once. Six tests in
+`tests/test_findings.py` hold the second surface to the first: the committed JSON
+is the payload the runs produce, `measured` reformats `value`, `threshold` is the
+limit the criterion names, every FAIL carries an edit and every other verdict
+carries none, and the rail's `SN44` label matches its netuid and its source.
+Two defects were fixed on the way and both were visible in a screenshot: the
+studio headline rendered `#111318` on `#0b0d11` in dark mode, because the
+`@astryxdesign` base sheet colours `h1` from a token that does not follow
+`html[data-theme]`, and the narrative paragraphs showed literal backticks and
+asterisks because the generator had written them for a markdown page. The prose
+is now one spelling that survives both surfaces.
 
 Known, not fixed, and each wants a round of its own:
 
@@ -33,26 +44,36 @@ Known, not fixed, and each wants a round of its own:
   miners", a later one says "65 with a usable sample; median 24 paid miners per
   subnet". Two snapshots typed a day apart, disagreeing on a public page, and it
   now also says v0.9.44 in two places. One edit should do all three, computed from
-  the newest `site/lib/data/` scan and stated once. Not attempted this round:
-  `ego-browser` is not installed on this machine, so there is no logged-in
-  session to edit the page with — the text below is ready for whoever has one.
+  the newest `site/lib/data/` scan and stated once. Not attempted this round
+  either: no browser tooling on this machine (`ego`, `ego-lite`, `herdr` all
+  absent), so there is still no logged-in session to edit the page with — the
+  text below is ready for whoever has one.
 
   > 0.9.45 changes one published number: SN44's `weight_copying` reads **0.820**,
   > not 0.635 (the criterion was always per copy; the verdict averaged the two
   > copiers). Ranked harmonic reads 0.837, not 0.750. Everything else on
   > [the findings page](https://assay-bittensor.vercel.app/docs/evidence/findings)
   > is unchanged.
-- `site/components/audit-studio.tsx` (the first panel on Check/CLI/CI) still
-  carries invented values for the runs it names — SN44's stale_replay 1.208
-  against a real 6.040, collusion_ring 0.41 against 0.000, sybil_farm 0.29
-  against 0.003, noise_flood 0.012 against 0.000, and SN22's four rows are
-  invented outright. Only the rows this round moved are honest now
-  (weight_copying 0.820, v11 0.959). Next round: derive every `vulnRows` entry
-  from `site/lib/findings.json`, or delete the panel — a table of numbers under a
-  command that does not print them is the defect, wearing a demo's clothes.
-- The same site panels (`check-workbench.tsx`, `ci-builder.tsx`, `cli-catalog.tsx`)
-  still type their numbers by hand; they were corrected by hand this round, which
-  is the pattern `lib/facts.ts` already ended for the version.
+- The CLI playground's chain transcripts are still typed into the component,
+  though each one is an exact transcription of a dated artifact: `health` and
+  `scan` of the 2026-12-02 files, `fidelity` of the 2026-11-28 run recorded in
+  `docs/STATUS.md` (its old "max TVD 0.008" is gone — no file carried that max),
+  `conformance`/`init`/`list`/`report` of runs of the shipped binary. They will
+  drift exactly as the sandbox did. Two of them already had: `report` claimed
+  1,142 bytes where the template's markdown table is 1,331, and `scan` claimed
+  "119 repos · 72 Discord" that no committed scan file contains. Next round:
+  derive the two chain transcripts from `site/lib/data/` (a server component can
+  pass them down; the JSON is too big to import into a `"use client"` module) and
+  delete the rest, or record each command's output as an artifact beside it.
+- `assay check` has no recorded transcript anywhere in the repo, so the studio no
+  longer prints one: the flagship entry in the CLI playground is `assay run …
+  --suggest`, which the site can prove. A `check` entry comes back when there is
+  a run of it to cite — ideally `assay check --netuid 44` on a clone, which would
+  also test the discovery path the docs promise.
+- `docs/LOOP-STATE.md`'s previous header claimed `check-workbench.tsx`,
+  `ci-builder.tsx` and `cli-catalog.tsx` still typed their numbers by hand. Those
+  three files no longer exist; the note was two rounds stale and is deleted here
+  rather than carried forward.
 
 Previous header (2026-12-04 04:55 — **a FAIL answered "did it break" and stopped
 there, which is the half of the answer a subnet owner cannot use.** Track B1:
@@ -509,10 +530,10 @@ this file opens with.
 | | |
 |---|---|
 | Version | v0.9.45 |
-| Tests | 640 passing |
+| Tests | 644 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
-| Evidence | `reports/series-2026-12-03.csv` — 372 chain reads, 130 subnets |
+| Evidence | `reports/series-2026-12-04.csv` — 502 chain reads, 130 subnets |
 <!-- /gen:live -->
 
 The rows below are judgement and status, not counts:

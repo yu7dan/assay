@@ -25,12 +25,18 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 06:15
-SCOPE:  — (released: 0.9.45. `weight_copying` judges the worst copier/target
-        pair, not the mean of the pairs — the criterion is per pair and the
-        detail line always printed the worst. 6 tests in
-        `tests/test_copy_pairs.py`; FINDINGS, `site/lib/findings.json`,
-        `examples/real/README.md` and the checkpoint transcript regenerated.)
+SINCE:  2026-12-04 08:05
+SCOPE:  — (released: the studio's sandbox is drawn from the runs.
+        `site/components/audit-studio.tsx` lost its hand-typed measurement
+        columns, its fabricated patch panes, its "Apply Hardened Fix" toggle and
+        the 35-number hardened column behind it; every label, bar, limit,
+        PASS/FAIL tone and suggested edit now comes from
+        `site/lib/findings.json`, which `tools/gen_findings.py` emits from
+        `assay run -f json --suggest`. The payload gained `label`, `netuid`,
+        `value`, `threshold`, `suggestion`; 6 tests in `tests/test_findings.py`
+        hold the second surface to the first. Also released: the dark-mode
+        studio headline, which the @astryxdesign base sheet had painted
+        #111318 on #0b0d11, and the markdown backticks in the narrative prose.)
 ```
 
 ## Why a file and not a convention

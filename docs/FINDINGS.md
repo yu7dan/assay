@@ -39,7 +39,7 @@ assay run examples/real/subnet_template.py
 
 *Source rule:* `BitMind-AI/bitmind-subnet (SN34), generator lane`
 
-The rule multiplies a pass rate by a claimed model price: `pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03)`. The price term is self-reported, so eight hotkeys from one operator that claim the cheapest model still clear the anti-Sybil threshold on volume alone.
+The rule multiplies a pass rate by a claimed model price: pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03). The price term is self-reported, so eight hotkeys from one operator that claim the cheapest model still clear the anti-Sybil threshold on volume alone.
 
 ```
 assay run examples/real/sn34_generator_pay.py
@@ -61,7 +61,7 @@ assay run examples/real/sn34_generator_pay.py
 
 *Source rule:* `desearch-ai/subnet-22`
 
-Weight is `perc × share_i / sum(shares)` over verified rows per pool, behind a binary pass/fail verdict, with 30% to an emission-control hotkey. This is the case the tool reports as *not proven* rather than passed: SN22 rejects copies by assigning a payload to one task, which opaque payloads cannot express, so `weight_copying` comes back INVALID with a reason instead of a verdict.
+Weight is perc × share_i / sum(shares) over verified rows per pool, behind a binary pass/fail verdict, with 30% to an emission-control hotkey. This is the case the tool reports as not proven rather than passed: SN22 rejects copies by assigning a payload to one task, which opaque payloads cannot express, so weight_copying comes back INVALID with a reason instead of a verdict.
 
 ```
 assay run examples/real/sn22_paid_volume.py
@@ -85,7 +85,7 @@ assay run examples/real/sn22_paid_volume.py
 
 *Source rule:* `Score-technologies/score-vision (SN44)`
 
-`final_score ** 12` normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. A stale replay is not merely tolerated: it out-earns every honest miner in the sample.
+final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. A stale replay is not merely tolerated: it out-earns every honest miner in the sample.
 
 ```
 assay run examples/real/sn44_score_vision.py
