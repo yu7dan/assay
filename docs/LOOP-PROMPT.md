@@ -107,8 +107,11 @@ already be true on `main` — the record cites the repo, never the reverse.
 
 - `assay` on PyPI as `assay-bittensor`; `assay` was taken. Trusted Publishing, so
   there is no token — the upload runs in GitHub Actions.
-- A recorder runs twice a day (`launchd`, `io.as2ay.history`) and its store is
-  `~/.cache/assay/history/`, one JSONL per netuid.
+- A recorder runs twice a day (`launchd`, `io.as2ay.history`, script at
+  `~/.local/bin/assay-record-history`) and its store is
+  `~/.cache/assay/history/`, one JSONL per netuid. Since 0.9.42 the panel is
+  `--top 130` — every registered subnet. A change here is a change to a file
+  outside this repo, so note it in `LOOP-STATE.md` when it moves.
 - `assay history --report|--html|--csv|--csv-docs` write a dated page and its
   export; `make publish-reports` moves the set into `site/reports/`, refusing a
   partial one. The site serves them from there.
