@@ -440,7 +440,7 @@ this file opens with.
 | | |
 |---|---|
 | Version | v0.9.43 |
-| Tests | 618 passing |
+| Tests | 623 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-03.csv` — 372 chain reads, 130 subnets |

@@ -1,4 +1,4 @@
-.PHONY: status status-check daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check findings findings-check daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -80,6 +80,16 @@ status:
 
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
+	. .venv/bin/activate && python tools/gen_findings.py --check
+
+# The findings page is generated from runs, never typed: every measured value on
+# it comes out of `assay run -f json` for the adapter beside it, and every hash is
+# that adapter's bytes. A hand-copied verdict is what 0.9.20 and 0.9.22 both were.
+findings:
+	. .venv/bin/activate && python tools/gen_findings.py
+
+findings-check:
+	. .venv/bin/activate && python tools/gen_findings.py --check
 
 # The whole daily export in one command, for the recorder to call and for a
 # person to reproduce: today's page and its markdown twin, the series CSV and

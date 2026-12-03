@@ -88,13 +88,14 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->618<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->623<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
 | **Conformance** | `btauth/1` golden vectors match byte for byte |
 | **Real subnet findings** | SN34 `sybil_farm` 0.020 → **0.545 FAIL** after the attack was split in two |
-| **Recorded series** | 31 subnets, 152 chain reads, 2.8-day window, blocks 9,604,793 → 9,626,349 |
+| **Recorded series** | <!-- gen:series-row -->130 subnets, 372 chain reads, 4.9-day window, blocks 9,604,793 → 9,641,997<!-- /gen:series-row --> |
+| **Findings** | [four defects measured in shipped subnet code](docs/FINDINGS.md), each with the command that reproduces it |
 
 **What is *not* proven:** that any subnet has been made safer by this. There are no real users yet, and no subnet has changed a rule because of a report from this tool. That is the honest state, and it is on the [status page](docs/STATUS.md) rather than buried here.
 
@@ -182,7 +183,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.43 · 618 tests · 372 chain reads · 130 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.43 · 623 tests · 372 chain reads · 130 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -198,7 +199,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->618<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->623<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

@@ -61,6 +61,7 @@ README_TESTS_OPEN = "<!-- gen:tests -->"
 README_MAKE_TESTS_OPEN = "<!-- gen:make-tests -->"
 README_COMMANDS_OPEN = "<!-- gen:commands -->"
 README_PIN_OPEN = "<!-- gen:pin -->"
+README_SERIES_ROW_OPEN = "<!-- gen:series-row -->"
 README_STATUS_OPEN = "<!-- gen:readme-status -->"
 README_STATUS_CLOSE = "<!-- /gen:readme-status -->"
 #: The CI matrix is the evidence for the supported range, so it is the thing
@@ -313,6 +314,23 @@ def build_series() -> str:
     return "\n".join(lines)
 
 
+def build_readme_series_row() -> str:
+    """The README's one-line series summary, counted from the committed export.
+
+    This row was typed by hand and still said "31 subnets, 152 chain reads,
+    2.8-day window" two releases after the export had grown to 130 subnets and
+    372 reads — the defect the generator exists to prevent, in the first table a
+    reader meets.
+    """
+    shape = series_shape()
+    if shape is None:
+        return "no export committed"
+    return (
+        f"{shape['subnets']} subnets, {shape['reads']} chain reads, "
+        f"{shape['days']}-day window, blocks {shape['block_first']:,} → {shape['block_last']:,}"
+    )
+
+
 def build_readme_status() -> str:
     """README's status table: the three numbers a reader checks first."""
     version = package_version()
@@ -540,6 +558,12 @@ def render_readme() -> str:
             lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1
         )
     tests = str(test_count())
+    text = splice_inline(
+        text,
+        README_SERIES_ROW_OPEN,
+        README_SERIES_ROW_OPEN.replace("<!-- gen:", "<!-- /gen:"),
+        build_readme_series_row(),
+    )
     for open_marker, value in (
         (README_TESTS_OPEN, tests),
         (README_MAKE_TESTS_OPEN, tests),

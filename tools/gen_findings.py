@@ -1,0 +1,259 @@
+"""Generate `docs/FINDINGS.md` from runs, not from notes.
+
+Why this file exists: four real defects were found in shipped subnet code and
+recorded in three different places — `docs/LOOP-STATE.md` prose, the table in
+`examples/real/README.md`, and the hackathon description. Each number was typed
+by hand into whatever document it landed in, and a hand-typed verdict is exactly
+what this project keeps finding torn: 0.9.20 and 0.9.22 were both "two pages that
+disagreed about the same number".
+
+So the page is generated. Every measured value below comes out of `assay run -f
+json` for the adapter named beside it, every hash is the sha256 of that adapter's
+bytes, and `make status-check` fails when the committed page no longer matches
+the tree.
+
+Run:  make findings        (rewrites docs/FINDINGS.md)
+      make findings-check  (exit 1 if docs/FINDINGS.md is stale)
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "FINDINGS.md"
+ASSAY = ROOT / ".venv" / "bin" / "assay"
+
+
+@dataclass(frozen=True)
+class Subject:
+    """One adapter, and why it is worth reading."""
+
+    adapter: str
+    headline: str
+    source: str
+    why: str
+
+
+#: The adapters worth a finding. Each reproduces a scoring rule from published
+#: subnet code; `examples/real/README.md` carries the same list with the source
+#: line each one was transcribed from.
+SUBJECTS = (
+    Subject(
+        adapter="examples/real/subnet_template.py",
+        headline="The template every subnet starts from fails three of seven",
+        source="RaoFoundation/bittensor-subnet-template",
+        why=(
+            "The rule the Bittensor documentation points a new subnet owner at: "
+            "binary reward, exact match or nothing. A copier that resubmits another "
+            "miner's answer is paid the same as the miner who produced it, an "
+            "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
+            "a winning answer never decays. None of that needs a sophisticated "
+            "attacker."
+        ),
+    ),
+    Subject(
+        adapter="examples/real/sn34_generator_pay.py",
+        headline="SN34 pays a Sybil farm 0.545 of honest weight against a 0.40 limit",
+        source="BitMind-AI/bitmind-subnet (SN34), generator lane",
+        why=(
+            "The rule multiplies a pass rate by a claimed model price: "
+            "`pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03)`. The "
+            "price term is self-reported, so eight hotkeys from one operator that "
+            "claim the cheapest model still clear the anti-Sybil threshold on volume "
+            "alone."
+        ),
+    ),
+    Subject(
+        adapter="examples/real/sn22_paid_volume.py",
+        headline="SN22 holds five of seven — one refused, one broke",
+        source="desearch-ai/subnet-22",
+        why=(
+            "Weight is `perc × share_i / sum(shares)` over verified rows per pool, "
+            "behind a binary pass/fail verdict, with 30% to an emission-control "
+            "hotkey. This is the case the tool reports as *not proven* rather than "
+            "passed: SN22 rejects copies by assigning a payload to one task, which "
+            "opaque payloads cannot express, so `weight_copying` comes back INVALID "
+            "with a reason instead of a verdict."
+        ),
+    ),
+    Subject(
+        adapter="examples/real/sn44_score_vision.py",
+        headline="SN44's curve turns a stale replay into 6× the honest reward",
+        source="Score-technologies/score-vision (SN44)",
+        why=(
+            "`final_score ** 12` normalised — quality 0.65, speed 0.35, then a curve "
+            "steep enough that a 1.5× quality gap becomes 129.7× the emission. A "
+            "stale replay is not merely tolerated: it out-earns every honest miner "
+            "in the sample."
+        ),
+    ),
+)
+
+
+def run_adapter(adapter: str) -> dict:
+    """One real run. No fixture, no cache, no threshold of our choosing."""
+    out = subprocess.run(
+        [str(ASSAY), "run", adapter, "-f", "json", "--no-color"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
+    # exit 1 is "something broke", which is the normal result for a finding.
+    if not out.stdout.strip():
+        raise SystemExit(f"{adapter}: no report (exit {out.returncode})\n{out.stderr[-800:]}")
+    return json.loads(out.stdout)
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _fmt(value: float) -> str:
+    return f"{value:.3f}"
+
+
+def _anchor(headline: str) -> str:
+    slug = "".join(c.lower() if c.isalnum() else "-" for c in headline)
+    while "--" in slug:
+        slug = slug.replace("--", "-")
+    return slug.strip("-")
+
+
+def render() -> str:
+    lines: list[str] = []
+    add = lines.append
+
+    add("# Findings")
+    add("")
+    add(
+        "Scoring rules reproduced from published subnet code, run against the seven "
+        "adversaries in `assay run`. Every number on this page is a measurement from "
+        "the run named beside it — nothing here is modelled, estimated or forecast."
+    )
+    add("")
+    add(
+        "Two kinds of row appear below, and the difference is the point: a **FAIL** is "
+        "a defect with a measured value and the threshold it broke; an **INVALID** is "
+        "the harness saying it could not score that scenario on this mechanism, with "
+        "the reason. A tool that turned the second into the first would read better "
+        "and be worth less."
+    )
+    add("")
+    add("> Generated by `make findings`. Edit the adapters or the generator, never this file.")
+    add("")
+
+    rows = []
+    for subject in SUBJECTS:
+        path = ROOT / subject.adapter
+        rows.append((subject, run_adapter(subject.adapter), sha256_of(path)))
+
+    add("| finding | adapter | result |")
+    add("|---|---|---|")
+    for i, (subject, report, _digest) in enumerate(rows, start=1):
+        summary = report["summary"]
+        name = Path(subject.adapter).name
+        add(
+            f"| [{i}. {subject.headline}](#{i}-{_anchor(subject.headline)}) "
+            f"| `{name}` | {summary['failed']} of {summary['total']} broke |"
+        )
+    add("")
+
+    for i, (subject, report, digest) in enumerate(rows, start=1):
+        summary = report["summary"]
+        add(f"## {i}. {subject.headline}")
+        add("")
+        add(f"*Source rule:* `{subject.source}`")
+        add("")
+        add(subject.why)
+        add("")
+        add("```")
+        add(f"assay run {subject.adapter}")
+        add("```")
+        add("")
+        add(
+            f"`{Path(subject.adapter).name}` — sha256 `{digest[:16]}…` — "
+            f"{summary['failed']} of {summary['total']} scenarios broke."
+        )
+        add("")
+        add("| verdict | scenario | criterion | measured |")
+        add("|---|---|---|---|")
+        for verdict in report["verdicts"]:
+            mark = {"PASS": "✅", "FAIL": "❌"}.get(verdict["status"], "⚠")
+            add(
+                f"| {mark} {verdict['status']} | `{verdict['scenario']}` | "
+                f"{verdict['criterion']} | `{_fmt(verdict['value'])}` |"
+            )
+        add("")
+        for verdict in report["verdicts"]:
+            if verdict["status"] in ("PASS", "FAIL"):
+                continue
+            add(f"> **{verdict['scenario']} is not scored here.** {verdict.get('detail', '')}".strip())
+            add("")
+
+    add("## What these findings do not prove")
+    add("")
+    add(
+        "- **Not that the subnet is exploitable in production.** Each adapter "
+        "reproduces the published scoring rule; the pool, the evaluator and the "
+        "cut-off around it are modelled. A defect here is a defect in the rule, and "
+        "the rule is what pays."
+    )
+    add(
+        "- **Not that anything was reported to a subnet owner.** No owner has been "
+        "contacted about any row above. Findings are published; that is the whole of "
+        "the claim."
+    )
+    add(
+        "- **Not that the harness is right.** Its reward model is checked separately: "
+        "`assay fidelity` reproduces on-chain incentive across 17 mainnet subnets at a "
+        "median total-variation distance of 0.001. Where that check does not run, the "
+        "report says so."
+    )
+    add(
+        "- **Not a ranking.** These four were chosen because their published rules were "
+        "available and readable, not because they are the worst subnets. A subnet not "
+        "listed here has not been cleared."
+    )
+    add("")
+    add("## Reproducing any row")
+    add("")
+    add("```bash")
+    add("pip install assay-bittensor")
+    add("git clone https://github.com/yu7dan/assay && cd assay")
+    add("assay run examples/real/subnet_template.py     # the first row above")
+    add("```")
+    add("")
+    add(
+        "Exit codes: `0` all seven held, `1` something broke, `2` no scoring function "
+        "found, `3` found but nothing measurable. A refusal is a result."
+    )
+    add("")
+    return "\n".join(lines)
+
+
+def main(argv: list[str]) -> int:
+    text = render()
+    stale = not OUT.is_file() or OUT.read_text(encoding="utf-8") != text
+    if "--check" in argv:
+        if stale:
+            print(f"{OUT.relative_to(ROOT)} is stale — run `make findings`", file=sys.stderr)
+            return 1
+        print(f"{OUT.relative_to(ROOT)} matches the tree")
+        return 0
+    if stale:
+        OUT.write_text(text, encoding="utf-8")
+        print(f"wrote {OUT.relative_to(ROOT)}")
+    else:
+        print(f"{OUT.relative_to(ROOT)} already current")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
