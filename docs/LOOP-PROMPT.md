@@ -113,8 +113,13 @@ already be true on `main` — the record cites the repo, never the reverse.
   `--top 130` — every registered subnet. A change here is a change to a file
   outside this repo, so note it in `LOOP-STATE.md` when it moves.
 - `assay history --report|--html|--csv|--csv-docs` write a dated page and its
-  export; `make publish-reports` moves the set into `site/reports/`, refusing a
-  partial one. The site serves them from there.
+  export. `make daily` (`tools/daily_export.py`) writes today's four files, copies
+  them into `site/reports/`, and refuses a set that contradicts itself — a page
+  whose cited sha256 is not the bytes of the CSV published beside it. The
+  recorder runs it after every pass, so the person is out of the daily loop.
+  `make publish-reports` is the copy alone, with the same check. The site serves
+  them from there — **but only once `site/reports/` is committed and pushed**,
+  because `site/` is a separate repository; that gap is still a person.
 - Real verdicts exist for SN22, SN34 and the RaoFoundation template.
 - The site is `as2ay` (Next.js in `site/`), deployed on Vercel.
 

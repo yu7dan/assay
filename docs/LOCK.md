@@ -25,12 +25,12 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-03 22:55
-SCOPE:  — (released: 0.9.42. The recorder writes each read as it lands, under a
-        deadline, and retries on scan's ladder; the panel is every registered
-        subnet instead of the top 30; the coverage line states the shape of the
-        gap instead of listing 99 names; two tests that had expired or pinned
-        yesterday's export were repaired.)
+SINCE:  2026-12-04 02:10
+SCOPE:  — (released: 0.9.43. The publish step compares each page's cited sha256
+        with the CSV it lands beside it; `tools/daily_export.py` / `make daily`
+        does the four writes, the copy and the check in one command, and the
+        launchd recorder calls it after every pass; 12 tests in
+        `tests/test_publish_reports.py`.)
 ```
 
 ## Why a file and not a convention

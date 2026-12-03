@@ -6,8 +6,9 @@ name per date: `structure-<date>.md` and its `.html` twin are the report,
 the tool rewrote is moved to `superseded/`, keeping its content and naming the
 version that printed it.
 
-**Start here: [structure-2026-12-01.md](structure-2026-12-01.md)** — the current
-report, and the one the site publishes.
+**Start here:** the newest `structure-<date>.md`. The one the site serves is
+always the last date in this directory — a pointer written as a filename is a
+pointer that goes stale, and this file has no generator to keep it true.
 
 ## Citing a number from one of these
 
@@ -55,14 +56,36 @@ moved here.
 ## Regenerating
 
 ```bash
+make daily
+```
+
+One command, because the step after the recording pass used to be a person. It
+writes today's `structure-<date>.md`, `structure-<date>.html`, the
+`series-<date>.csv` under both of them and the CSV's column dictionary, copies
+the whole set into `../site/reports/`, and then re-reads the copy: every page
+that cites `series-<date>.csv … has sha256 <hash>` is published only beside a
+CSV whose bytes hash to that value. The recorder runs it right after its pass
+(`~/.local/bin/assay-record-history`, which launchd calls at 06:10 and 18:10), so
+the set the site serves is written by the same job that recorded the reads.
+
+Exit codes: 0 published and agree, 1 the export ran but the published set
+contradicts itself, 2 nothing to export — in which case the site keeps the last
+set and says nothing new.
+
+The four invocations underneath, if you need one of them on its own (a report
+dated by something other than today, or a narrowed `--netuid` export):
+
+```bash
 assay history --report   --out reports/structure-<date>.md
 assay history --html     --out reports/structure-<date>.html
 assay history --csv      --out reports/series-<date>.csv
 assay history --csv-docs --out reports/series-<date>.columns.md
 ```
 
-The first two write to exactly those paths when `--out` is omitted, so the four
-commands above are only needed to pin a date other than today. Nothing in these
-files is typed by hand; every number is a recorded observation. `make
-status-check` keeps the statistics on the README and `docs/STATUS.md` from
+The first two write the CSV and its dictionary beside the page themselves, so the
+four commands are only needed to pin a date. Publishing that set by hand is still
+`make publish-reports`, which applies the same hash check.
+
+Nothing in these files is typed by hand; every number is a recorded observation.
+`make status-check` keeps the statistics on the README and `docs/STATUS.md` from
 drifting away from the source.

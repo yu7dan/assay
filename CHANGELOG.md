@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.9.43 — 2026-12-04
+
+### The page and its export were never compared
+
+Every report since 0.9.19 ends with a citation that names its export and the
+export's `sha256` — the one identifier that survives the file being rewritten.
+`tools/publish_reports.py` copied both into `site/reports/` and then checked the
+only thing it knew how to check: that a page's three named files were beside it.
+Presence is not agreement. A page from one run and a CSV from another both arrive
+intact, both pass a presence check, and the site then serves a page citing a hash
+its own CSV does not produce — the same defect class as 0.9.38 (the export did
+not contain the fact the page cited it for), one layer further out.
+
+The publish step now reads the citation back out of each page it lands and hashes
+the bytes beside it. Mismatch: exit 1, naming the page, the file and both
+prefixes. A page written before the citation existed (`structure-2026-12-01`) is
+noted, not failed — a rule invented for the new layout must not retroactively
+invalidate the record that came before it, and a check that has to be silenced
+for the old files would be switched off for the new ones within a week.
+
+Verified against the committed set (14 files, 12-02 and 12-03 hash to their own
+CSVs, the two 12-01 pages cite nothing) and against a deliberately stale pair —
+the 12-02 CSV dropped in beside a 12-04 page — which the tool refuses with
+`0 file(s) copied… exit 1` rather than publishing.
+
+### The daily export is a command now, not a habit
+
+Track A3. The recorder writes chain reads twice a day from launchd; everything
+after it was a person: four `assay history` invocations, `make publish-reports`,
+then a commit. A manual step in a daily pipeline is the step that silently stops,
+and this one stops in the shape that looks like success — the site keeps serving
+yesterday's page, and a page is what a working pipeline looks like.
+
+`tools/daily_export.py` (and `make daily`) is the whole thing in one command:
+today's markdown page, today's HTML page, the CSV and its column dictionary, then
+the copy, then the hash check on the copy. Both pages are written *before* either
+is published, because each renderer writes its own copy of the export and the
+second one wins — publishing in between would put a page and a CSV from two runs
+beside each other, the exact thing the check above would then refuse.
+
+Exit codes: 0 published and agree, 1 exported but the published set contradicts
+itself, 2 nothing to export (no store, or an empty one) in which case nothing is
+published and the site keeps the last set it had.
+
+Against the real store — 372 reads, the same bytes the 12-03 export holds, since
+no read had arrived between the two — it wrote four files and printed
+`published …: series-<date>.csv sha256 c022f36cc04fb3ca… matches its page`. The
+hash being unchanged is the point of a content hash: it names the rows, not the
+day.
+
+Twelve tests in `tests/test_publish_reports.py`: the citation read back, the
+legacy page tolerated, a citation that does not pair across paragraphs, the
+complete copy, the stale CSV refused, the missing CSV refused, the legacy page
+noted, the committed `reports/` set agreeing with itself, and the daily wrapper
+end to end (published and verifiable, empty store publishes nothing, a `--date`
+the clock disagrees with refused, `--dry-run` writing nothing).
+
 ## 0.9.42 — 2026-12-03
 
 ### The recording pass could lose everything to one stalled read

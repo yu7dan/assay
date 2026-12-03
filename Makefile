@@ -1,4 +1,4 @@
-.PHONY: status status-check publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -81,9 +81,18 @@ status:
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
 
-# A report is not published until it is in ../site/reports/, because the site
-# deploys `site/` alone. This copies the artefacts and refuses a partial set:
-# a page whose CSV did not travel with it links to a 404.
+# The whole daily export in one command, for the recorder to call and for a
+# person to reproduce: today's page and its markdown twin, the series CSV and
+# the column dictionary, then the copy into the site that serves them, then the
+# check that each page still hashes to the CSV beside it.
+# `~/.local/bin/assay-record-history` runs this right after its pass.
+daily:
+	. .venv/bin/activate && python tools/daily_export.py
+
+# Just the copy. A report is not published until it is in ../site/reports/,
+# because the site deploys `site/` alone. This copies the artefacts and refuses
+# a partial set — a page whose CSV did not travel with it links to a 404 — and a
+# page whose cited sha256 is not the bytes of the CSV published beside it.
 publish-reports:
 	. .venv/bin/activate && python tools/publish_reports.py
 
