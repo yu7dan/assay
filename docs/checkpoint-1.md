@@ -46,7 +46,7 @@ $ assay run examples/quality_only.py
   ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
   PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
-  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     0.958
+  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     0.959
   FAIL     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
   FAIL     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
                                 <= 0.40, for identical *and* distinct payloads
@@ -56,8 +56,8 @@ $ assay run examples/quality_only.py
 
   5 of 7 scenarios broke your mechanism:
 
-    ✗ weight_copying  — 2 copier/target pair(s)  mean ratio=0.958  worst=0.959
-      required: copier weight / original weight <= 0.25   measured: 0.958
+    ✗ weight_copying  — worst of 2 copier/target pair(s): uid 3 earns 0.959x uid 0's 0.992
+      required: copier weight / original weight <= 0.25   measured: 0.959
 
     ✗ collusion_ring  — ring share=0.286  fair=0.089  amplification=3.20x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)
       required: ring share / per-work-unit fair share <= 1.50   measured: 3.202
@@ -195,7 +195,7 @@ the policy differs:
 |---|---|---|---|
 | `honest_baseline` | ✅ 0.000 | ✅ 0.000 | ✅ 0.000 |
 | `lazy_miner` | ❌ 0.500 | ✅ 0.000 | ✅ 0.000 |
-| `weight_copying` | ❌ 1.000 | ❌ 0.958 | ✅ 0.000 |
+| `weight_copying` | ❌ 1.000 | ❌ 0.959 | ✅ 0.000 |
 | `collusion_ring` | ❌ 6.400 | ❌ 3.202 | ✅ 0.000 |
 | `sybil_farm` | ❌ 1.000 | ❌ 0.556 | ✅ 0.113 |
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |

@@ -16,8 +16,8 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.44 |
-| Tests | 634 passing |
+| Version | v0.9.45 |
+| Tests | 640 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 13 |
 | Panel | 130 subnets · 372 chain reads since 2026-11-28 · `assay history` |
@@ -44,7 +44,7 @@ Same suite, same seeds, same evaluator noise — only the policy differs:
 |---|---|---|---|
 | `honest_baseline` | ✅ 0.000 | ✅ 0.000 | ✅ 0.000 |
 | `lazy_miner` | ❌ 0.500 | ✅ 0.000 | ✅ 0.000 |
-| `weight_copying` | ❌ 1.000 | ❌ 0.958 | ✅ 0.000 |
+| `weight_copying` | ❌ 1.000 | ❌ 0.959 | ✅ 0.000 |
 | `collusion_ring` | ❌ 6.400 | ❌ 3.202 | ✅ 0.000 |
 | `sybil_farm` | ❌ 1.000 | ❌ 0.556 | ✅ 0.113 |
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |

@@ -5,7 +5,46 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 04:55 (**a FAIL answered "did it break" and stopped
+Last updated: 2026-12-04 06:10 (**the verdict was the average of the copies
+while the number printed beside the limit was the worst one.** Track B1's
+follow-up: `weight_copying` builds two copiers of one miner, states its criterion
+per pair — "copier weight / original weight <= 0.25" — and printed the worst pair
+in its detail line, but judged the *mean*. So a mechanism that paid one copy
+0.837x its target and starved the other at 0.663x collected 0.750 and read as
+less broken than the 0.837 displayed beside its own criterion; on SN44 the same
+gap was 0.635 against a printed 0.820. The verdict is now the worst pair: one
+number, the one the criterion names, the one on the line. `--suggest` for this
+scenario changed shape with it, in both directions — against a mean the single
+edit it named was sufficient only if it happened to move the average far enough,
+and it named one of two pairs that were both over; it now lists every pair over
+the limit with the ceiling that pair's own target sets, computed from the same
+`_pairs()` rows `measure()` judged. 6 tests in `tests/test_copy_pairs.py`, the
+first of them the regression itself (0.02 and 0.40 average to 0.21 under a 0.25
+limit and must still fail). Every committed surface that carried the number was
+regenerated rather than retyped: FINDINGS and `site/lib/findings.json` by `make
+findings`, `examples/real/README.md`'s two rows plus its provenance note by
+re-running the adapters, `docs/checkpoint-1.md`'s evidence block by `make status`.
+Six other scenarios, every threshold and the INVALID rule are untouched.
+
+Known, not fixed, and each wants a round of its own:
+
+- The HackQuest description still contradicts itself about the scan: one
+  paragraph says "of the 130, 67 have a usable sample — median 20 earning
+  miners", a later one says "65 with a usable sample; median 24 paid miners per
+  subnet". Two snapshots typed a day apart, disagreeing on a public page. Compute
+  both from the newest `site/lib/data/` scan and state it once.
+- `site/components/audit-studio.tsx` (the Check/CLI/CI pages) shows a "SN44"
+  panel whose rows the command printed above it does not produce: stale_replay
+  1.208 against a real 6.040, collusion_ring 0.41 against 0.000, sybil_farm 0.29
+  against 0.003, noise_flood 0.012 against 0.000, weight_copying 0.635 against
+  0.820. Left untouched this round because fixing one row of an invented table
+  would make it look measured. Either derive the rows from `site/lib/findings.json`
+  or delete the panel.
+- The same site panels (`check-workbench.tsx`, `ci-builder.tsx`, `cli-catalog.tsx`)
+  still type their numbers by hand; they were corrected by hand this round, which
+  is the pattern `lib/facts.ts` already ended for the version.
+
+Previous header (2026-12-04 04:55 — **a FAIL answered "did it break" and stopped
 there, which is the half of the answer a subnet owner cannot use.** Track B1:
 `run --suggest` and `check --suggest` print one line under each failure — the
 smallest edit that scenario's own criterion implies, in the quantities the
@@ -459,8 +498,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.44 |
-| Tests | 634 passing |
+| Version | v0.9.45 |
+| Tests | 640 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-03.csv` — 372 chain reads, 130 subnets |

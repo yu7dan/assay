@@ -25,11 +25,12 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 05:05
-SCOPE:  — (released: 0.9.44. `run --suggest` / `check --suggest`: one minimal
-        edit per failing scenario, in the criterion's own arithmetic; 11 tests in
-        `tests/test_suggest.py`. Site: version and command name now read from
-        `site/lib/facts.json` instead of being typed.)
+SINCE:  2026-12-04 06:15
+SCOPE:  — (released: 0.9.45. `weight_copying` judges the worst copier/target
+        pair, not the mean of the pairs — the criterion is per pair and the
+        detail line always printed the worst. 6 tests in
+        `tests/test_copy_pairs.py`; FINDINGS, `site/lib/findings.json`,
+        `examples/real/README.md` and the checkpoint transcript regenerated.)
 ```
 
 ## Why a file and not a convention

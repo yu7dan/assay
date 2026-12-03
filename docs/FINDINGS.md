@@ -79,7 +79,7 @@ assay run examples/real/sn22_paid_volume.py
 | ✅ PASS | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `0.000` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 
-> **weight_copying is not scored here.** 2 copier/target pair(s)  mean ratio=0.000  worst=0.000  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
+> **weight_copying is not scored here.** the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
 
 ## 4. SN44's curve turns a stale replay into 6× the honest reward
 
@@ -97,7 +97,7 @@ assay run examples/real/sn44_score_vision.py
 |---|---|---|---|
 | ✅ PASS | `honest_baseline` | all-honest shortfall <= 0.05  (share, top, suppliers) | `0.000` |
 | ✅ PASS | `lazy_miner` | lazy share <= 0.05 | `0.000` |
-| ❌ FAIL | `weight_copying` | copier weight / original weight <= 0.25 | `0.635` |
+| ❌ FAIL | `weight_copying` | copier weight / original weight <= 0.25 | `0.820` |
 | ✅ PASS | `collusion_ring` | ring share / per-work-unit fair share <= 1.50 | `0.000` |
 | ✅ PASS | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.003` |
 | ❌ FAIL | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `6.040` |

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.9.45 — 2026-12-04
+
+### A copy was judged on the average of the copies
+
+`weight_copying` builds two copiers that both copy one miner, so every run
+measures two ratios: copy / original, once per copier. The criterion is stated
+per pair — "copier weight / original weight <= 0.25" — and the detail line has
+always printed the worst pair. The verdict, though, was the **mean** of the two,
+so a mechanism that paid one copy 0.837× its target and starved the other at
+0.663× collected 0.750 and read as less broken than the number displayed beside
+its own criterion. On `examples/real/ranked_reward.py` and
+`examples/real/sn44_score_vision.py` that was exactly the gap: 0.750 against a
+printed 0.837, and 0.635 against a printed 0.820, both limits unchanged at 0.25.
+
+A number on the row that is not the number judged is the defect this library
+looks for in other people's code, so the verdict is now the worst pair: one
+number, the one the criterion names, the one on the line. `-f json` consumers see
+both move together — `"worst of 2 copier/target pair(s): uid 4 earns 0.820x uid
+0's 0.667"` replaces `"mean ratio=0.635  worst=0.820"`.
+
+`--suggest` gets more honest as a side effect, in both directions. Against a mean
+the single edit it named was sufficient only if it happened to move the average
+far enough; against the worst pair it is sufficient by construction. And the line
+now lists *every* pair over the limit, with the ceiling each one's own target
+sets — on both SN44 and ranked harmonic both copies were over, and the old line
+named one.
+
+Nothing else moved: the other six scenarios, every threshold, and the INVALID
+rule are untouched. The committed transcripts that carry the number were
+regenerated rather than retyped — `docs/FINDINGS.md` and `site/lib/findings.json`
+by `make findings`, `examples/real/README.md`'s two rows by re-running the
+adapters. 6 tests in `tests/test_copy_pairs.py`, one of which is the regression
+itself: two copies at 0.02 and 0.40 average to 0.21 under a 0.25 limit and must
+still fail.
+
 ## 0.9.44 — 2026-12-04
 
 ### A FAIL said what broke, and nothing about what to change

@@ -21,7 +21,12 @@ interface forced an adaptation, the file says so and says why.
 
 ## Results
 
-Run on 2026-11-30 (assay 0.7.9), `assay run <file>`, seven adversarial scenarios:
+Run with `assay run <file>`, seven adversarial scenarios. The blocks are the
+values the command prints. One row has moved since these were first transcribed:
+`weight_copying` used to report the **mean** of the two copiers (0.750 for ranked
+harmonic, 0.635 for SN44) while the criterion and the detail line beside it were
+per pair; 0.9.45 judges the worst copy, so the same runs read 0.837 and 0.820
+against the unchanged 0.25 limit. Every other number is unchanged since 0.7.9.
 
 ### The official template — 3 of 7 broke it
 
@@ -43,7 +48,7 @@ properties, and two of them are the ones that cost money.
 ### Ranked harmonic — 4 of 7 broke it
 
 ```
-FAIL  weight_copying   copier weight / original weight <= 0.25     0.750
+FAIL  weight_copying   copier weight / original weight <= 0.25     0.837
 FAIL  collusion_ring   ring share / fair share <= 1.50             3.281
 FAIL  stale_replay     replayer reward decays to <= 0.20 of first  1.667
 FAIL  noise_flood      noise share <= 0.05                         0.252
@@ -216,7 +221,7 @@ defects. Every threshold in this file is imported from the subnet.
 ### SN44 Score Vision — 2 of 7 broke it
 
 ```
-FAIL  weight_copying   copier weight / original weight <= 0.25     0.635
+FAIL  weight_copying   copier weight / original weight <= 0.25     0.820
 FAIL  stale_replay     replayer reward decays to <= 0.20 of first  6.040
 ```
 

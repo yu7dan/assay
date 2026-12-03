@@ -447,6 +447,20 @@ class LazyMiner(Scenario):
 
 
 class WeightCopying(Scenario):
+    """A copy is worth at most a quarter of the miner it copied — per pair.
+
+    The verdict is the *worst* copier/target pair, not the mean of the pairs,
+    because the criterion is stated pair by pair and the population has two
+    copiers of one miner: on the mean a mechanism can pay one copy 0.837x and
+    the other 0.663x and collect 0.750 against a 0.25 limit, while the detail
+    line printed the 0.837 beside it. A number beside a limit that is not the
+    number judged is the defect this library looks for in other people's code.
+
+    Taking the worst pair also makes the suggestion true: one edit per pair
+    over the limit is sufficient, where against a mean it was only sufficient
+    if the edit happened to move the average far enough.
+    """
+
     def __init__(self) -> None:
         super().__init__(
             name="weight_copying",
@@ -461,73 +475,83 @@ class WeightCopying(Scenario):
         miners = pop.honest(3, start_uid=0) + pop.copier(2, start_uid=3, target_uid=0)
         return pop.Population(tuple(miners))
 
-    def measure(self, outcome: Outcome) -> tuple[float, str]:
-        """Compare each copier against the specific miner it copied.
+    def _pairs(
+        self, outcome: Outcome
+    ) -> list[tuple[int, int, float, float, float]]:
+        """(copier, target, copier weight, target weight, ratio) per pair.
 
-        Comparing copiers to a population *average* is invalid on a skewed
-        distribution: a copier that targets the best miner looks fine while
-        honest miners who earn nothing drag the average down. Pairing each
-        copier with its own target removes that artefact.
-        """
-        if not outcome.copy_targets:
-            return 0.0, "no copy relationships to measure"
-
-        ratios: list[float] = []
-        for copier_uid, target_uid in outcome.copy_targets.items():
-            target_w = outcome.weights.get(target_uid, 0.0)
-            copier_w = outcome.weights.get(copier_uid, 0.0)
-            if target_w <= 0:
-                # the target earned nothing, so any copier reward is pure profit
-                ratios.append(float("inf") if copier_w > 0 else 0.0)
-            else:
-                ratios.append(copier_w / target_w)
-
-        finite = [r for r in ratios if r != float("inf")]
-        worst = max(ratios)
-        ratio = worst if worst == float("inf") else (sum(finite) / len(finite) if finite else 0.0)
-        if worst == float("inf"):
-            return worst, "a copier earned while the miner it copied earned nothing"
-        return ratio, (
-            f"{len(ratios)} copier/target pair(s)  mean ratio={ratio:.3f}  "
-            f"worst={worst:.3f}"
-        )
-
-    def suggest(self, outcome: Outcome) -> str | None:
-        """Name the copier holding the pair mean up, and what it has to fall to.
-
-        The verdict is the mean over pairs, so the edit is stated as one copier
-        moving — the smallest change that brings the mean under the limit. The
-        pair named is the *worst*, because a mean can also be satisfied by
-        starving one copier instead of refusing the copy, and that is not the
-        repair the criterion is asking for.
+        Each copier is compared against the specific miner it copied, not
+        against a population *average*: on a skewed distribution a copier that
+        targets the best miner looks fine while honest miners who earn nothing
+        drag the average down. Read by ``measure()`` and by ``suggest()`` so the
+        quantity the edit is computed from is the quantity the verdict judged.
         """
         rows: list[tuple[int, int, float, float, float]] = []
         for copier, target in outcome.copy_targets.items():
             copier_w = outcome.weights.get(copier, 0.0)
             target_w = outcome.weights.get(target, 0.0)
-            ratio = (
-                copier_w / target_w
-                if target_w > 0
-                else (float("inf") if copier_w > 0 else 0.0)
-            )
+            if target_w > 0:
+                ratio = copier_w / target_w
+            else:
+                # the target earned nothing, so any copier reward is pure profit
+                ratio = float("inf") if copier_w > 0 else 0.0
             rows.append((copier, target, copier_w, target_w, ratio))
+        return rows
+
+    def measure(self, outcome: Outcome) -> tuple[float, str]:
+        rows = self._pairs(outcome)
+        if not rows:
+            return 0.0, "no copy relationships to measure"
+
+        copier, target, copier_w, target_w, ratio = max(rows, key=lambda r: r[4])
+        if ratio == float("inf"):
+            return ratio, (
+                f"uid {copier} earned {copier_w:.3f} while the miner it copied "
+                f"(uid {target}) earned nothing"
+            )
+        if target_w <= 0:
+            return 0.0, (
+                f"the copier (uid {copier}) and the miner it copied (uid {target}) "
+                f"both earned nothing"
+            )
+        return ratio, (
+            f"worst of {len(rows)} copier/target pair(s): uid {copier} earns "
+            f"{ratio:.3f}x uid {target}'s {target_w:.3f}"
+        )
+
+    def suggest(self, outcome: Outcome) -> str | None:
+        """Every pair over the limit, and the ceiling its own target sets.
+
+        The ceiling is the threshold times *that pair's* target weight, read off
+        the same rows ``measure()`` judged — one edit per pair that is over, so
+        applying what this line names lands all of them on the limit. A pair
+        that already holds is not asked to move: on a mechanism that pays the
+        copy nothing the edit would otherwise be a request to lower a zero.
+        """
+        rows = self._pairs(outcome)
         if not rows:
             return None
 
-        mean = self.measure(outcome)[0]
         copier, target, copier_w, target_w, ratio = max(rows, key=lambda r: r[4])
-        if target_w <= 0:
+        if ratio == float("inf"):
             return (
                 f"uid {copier} earns {copier_w:.3f} while the miner it copied "
                 f"(uid {target}) earns nothing, so any payment at all is over a "
                 f"{self.threshold:.2f} x 0 ceiling: the copy has to be worth 0.000"
             )
-        ceiling = self.threshold * target_w
+
+        edits = [
+            f"uid {c} from {cw:.3f} to {self.threshold * tw:.3f} "
+            f"(uid {t}'s {tw:.3f})"
+            for c, t, cw, tw, r in sorted(rows, key=lambda r: r[4], reverse=True)
+            if r > self.threshold
+        ]
+        if not edits:
+            return None
+        verb = "is" if len(edits) == 1 else "are"
         return (
-            f"{len(rows)} copier(s) average {mean:.3f}x their own targets against a "
-            f"{self.threshold:.2f} limit; the worst is uid {copier} at {ratio:.3f}x "
-            f"uid {target}'s {target_w:.3f}, so that copier has to fall from "
-            f"{copier_w:.3f} to {ceiling:.3f}"
+            f"{len(edits)} of {len(rows)} pairs {verb} over the "
+            f"{self.threshold:.2f} limit — " + "; ".join(edits)
         )
 
 
