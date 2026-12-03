@@ -27,6 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "FINDINGS.md"
+#: The site cannot read a markdown page into its docs tree, so the same runs are
+#: emitted as data and rendered there. One generator, two surfaces, no retyping.
+SITE_JSON = ROOT.parent / "site" / "lib" / "findings.json"
 ASSAY = ROOT / ".venv" / "bin" / "assay"
 
 
@@ -238,7 +241,62 @@ def render() -> str:
     return "\n".join(lines)
 
 
+def payload() -> dict:
+    """The same facts, for a renderer that is not markdown.
+
+    The site's docs are structured data, so it cannot read FINDINGS.md without a
+    markdown parser and a second opinion about what each table means. This is the
+    same four runs, the same measured values, the same hashes — one shape both
+    surfaces can consume.
+    """
+    from assay import __version__
+
+    findings = []
+    for subject in SUBJECTS:
+        report = run_adapter(subject.adapter)
+        path = ROOT / subject.adapter
+        findings.append(
+            {
+                "slug": _anchor(subject.headline)[:60].strip("-"),
+                "headline": subject.headline,
+                "source": subject.source,
+                "adapter": subject.adapter,
+                "adapter_sha256": sha256_of(path),
+                "why": subject.why,
+                "repro": f"assay run {subject.adapter}",
+                "summary": report["summary"],
+                "verdicts": [
+                    {
+                        "scenario": v["scenario"],
+                        "status": v["status"],
+                        "criterion": v["criterion"],
+                        "measured": _fmt(v["value"]),
+                        "detail": v.get("detail", ""),
+                    }
+                    for v in report["verdicts"]
+                ],
+            }
+        )
+    return {"generated_by": f"assay-bittensor {__version__}", "findings": findings}
+
+
 def main(argv: list[str]) -> int:
+    if "--json-check" in argv:
+        target = Path(argv[argv.index("--json-check") + 1])
+        fresh = json.dumps(payload(), indent=2, ensure_ascii=False) + "\n"
+        if not target.is_file() or target.read_text(encoding="utf-8") != fresh:
+            print(f"{target} is stale — run `make findings`", file=sys.stderr)
+            return 1
+        print(f"{target} matches the runs")
+        return 0
+
+    if "--json" in argv:
+        target = Path(argv[argv.index("--json") + 1])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(payload(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"wrote {target}")
+        return 0
+
     text = render()
     stale = not OUT.is_file() or OUT.read_text(encoding="utf-8") != text
     if "--check" in argv:
@@ -246,6 +304,11 @@ def main(argv: list[str]) -> int:
             print(f"{OUT.relative_to(ROOT)} is stale — run `make findings`", file=sys.stderr)
             return 1
         print(f"{OUT.relative_to(ROOT)} matches the tree")
+        if SITE_JSON.is_file():
+            fresh = json.dumps(payload(), indent=2, ensure_ascii=False) + "\n"
+            if SITE_JSON.read_text(encoding="utf-8") != fresh:
+                print(f"{SITE_JSON} is stale — run `make findings`", file=sys.stderr)
+                return 1
         return 0
     if stale:
         OUT.write_text(text, encoding="utf-8")
