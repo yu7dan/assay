@@ -131,10 +131,47 @@ is written to a temp directory — pass `--keep-adapter` to inspect it.
 ```
 --function NAME     name the rule explicitly, skipping the ranking
 --scenario NAME     run only this scenario (repeatable)
+--suggest           under each failure, print the smallest edit its criterion implies
 --keep-adapter      keep the generated adapter in the working directory
 --no-scaffold       do not write assay_adapter.py on exit 3
 --format json       machine-readable report
 ```
+
+## `--suggest`: the edit, not only the verdict
+
+A FAIL line answers "did it break". It does not answer "what do I change", and a
+report that stops there sends the owner back to guessing. `--suggest` adds one
+line per failure: the smallest edit the scenario's own criterion implies, in the
+quantities the verdict was already measured in.
+
+```bash
+$ assay run examples/real/sn34_generator_pay.py --suggest
+
+  1 of 7 scenarios broke your mechanism:
+
+    ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.9333  identical-payload x4=0.045  distinct-payload x4=0.545  (want both <= 0.40: dedupe is not identity)
+      required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.545
+      the edit: the 4 distinct-payload hotkeys hold 0.5083 per UID against a 0.40 x 0.9333 =
+                0.3733 ceiling: that half has to fall from 2.033 to 1.493 (73% of today)
+```
+
+Every number on that line is one of exactly two things: the threshold printed
+beside the verdict, or a quantity this run measured. That is the rule, and it is
+why the arithmetic lives in `src/assay/scenarios.py` next to the measurement
+rather than in the renderer: a suggestion carrying a constant of its own would be
+the same defect class as a fabricated verdict.
+
+Two refusals are deliberate.
+
+- **A PASS gets no edit.** There is nothing to change, and printing one invites a
+  mechanism that already holds to be edited anyway.
+- **An INVALID gets no edit.** Its assertion held; what is missing is suppliers,
+  which that line already names. An edit printed beside it would read as "the
+  criterion failed", and the criterion is the one thing that did not.
+
+No suggestion ever says "raise the threshold". The criterion is the contract the
+subnet is judged by, and moving it is the edit that makes the number agree
+without changing the mechanism.
 
 ## A repository that is already an adapter
 

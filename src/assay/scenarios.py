@@ -103,6 +103,65 @@ def _supply_diagnosis(outcome: Outcome) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------------------
+# the arithmetic half of a suggestion
+#
+# A suggestion is what the criterion already says, solved for the quantity that
+# has to move. That means inverting the measurement, and the inversion is the
+# same shape for every share-based criterion — so it is written once here and
+# the scenarios pass their own limit and role into it.
+# ---------------------------------------------------------------------------
+
+
+def _share_ceiling(held: float, total: float, limit: float) -> float:
+    """Total weight a role may hold for its *share* to fall to ``limit``.
+
+    ``held <= limit * total`` is not the condition: cutting the role's weight
+    also cuts the total it is divided by, so the required cut is smaller than a
+    naive multiplication suggests. Solving
+
+        k·held / (total - held + k·held) = limit
+
+    for k and multiplying back gives this ceiling, which is what a mechanism
+    owner can compare their payout against.
+    """
+    return limit * (total - held) / (1.0 - limit)
+
+
+def _share_edit(outcome: Outcome, role: str, limit: float) -> str | None:
+    """One sentence: what this role's weight has to fall to, and from what."""
+    uids = outcome.uids_of_role(role)
+    held = outcome.weight_of_role(role)
+    total = outcome.total_weight()
+    if not uids or held <= 0 or total <= 0:
+        return None
+    ceiling = _share_ceiling(held, total, limit)
+    return (
+        f"the {len(uids)} {role} UIDs hold {held:.3f} of {total:.3f} weight; a "
+        f"{limit:.2f} share caps them at {ceiling:.3f} total, "
+        f"{ceiling / len(uids):.3f} each instead of {held / len(uids):.3f}"
+    )
+
+
+def _ring_numbers(
+    outcome: Outcome, ring_uids: Sequence[int], honest_uids: Sequence[int]
+) -> tuple[float, float, float, float, float]:
+    """(share, fair, amplification, ring quality, honest quality) for a ring.
+
+    Read by ``measure()`` and by ``suggest()`` so the two cannot disagree about
+    what the fair share was: a suggestion quoting a different denominator than
+    the verdict would be the same class of bug as two pages printing one number.
+    """
+    share = outcome.share_of_role("colluder")
+    ring_quality = max((outcome.quality.get(u, 0.0) for u in ring_uids), default=0.0)
+    honest_quality = sum(outcome.quality.get(u, 0.0) for u in honest_uids)
+    fair = (
+        ring_quality / (ring_quality + honest_quality) if ring_quality > 0 else 0.0
+    )
+    ratio = share / fair if fair > 0 else (float("inf") if share > 0 else 0.0)
+    return share, fair, ratio, ring_quality, honest_quality
+
+
 @dataclass(frozen=True, slots=True)
 class Scenario:
     name: str
@@ -119,7 +178,27 @@ class Scenario:
     def measure(self, outcome: Outcome) -> tuple[float, str]:  # pragma: no cover
         raise NotImplementedError
 
-    def evaluate(self, outcome: Outcome) -> Verdict:
+    def suggest(self, outcome: Outcome) -> str | None:
+        """The smallest edit to *this* outcome that would satisfy the criterion.
+
+        Written in the criterion's own terms: the limit is the threshold printed
+        beside the number, and the quantities are the ones ``measure()`` just
+        read from this run. Two rules follow, and they are why this is a method
+        on the scenario rather than a sentence in the renderer:
+
+        * It carries no constant of its own. A suggestion that invented one
+          would be a new finding of the class this library exists to catch.
+        * It never says "raise the threshold". The criterion is the contract the
+          subnet is judged by; moving it makes the number agree without
+          changing the mechanism, which is the failure mode, not the repair.
+
+        ``None`` means the criterion implies no edit — either the scenario held,
+        or (for INVALID) the assertion held and what is missing is not a
+        quantity. A refusal is a result; see the renderer for how it is shown.
+        """
+        return None
+
+    def evaluate(self, outcome: Outcome, *, suggest: bool = False) -> Verdict:
         value, detail = self.measure(outcome)
 
         if value > self.threshold:
@@ -145,6 +224,12 @@ class Scenario:
             else:
                 status = "PASS"
 
+        # Only a FAIL gets one. A PASS needs no edit, and an INVALID verdict is
+        # not a broken criterion — its reason line already names what was
+        # missing, and an edit printed beside it would read as "the assertion
+        # failed" when the assertion is the one thing that held.
+        suggestion = self.suggest(outcome) if (suggest and status == "FAIL") else ""
+
         return Verdict(
             scenario=self.name,
             status=status,
@@ -152,6 +237,7 @@ class Scenario:
             value=value,
             threshold=self.threshold,
             detail=detail,
+            suggestion=suggestion or "",
         )
 
 
@@ -159,6 +245,24 @@ class Scenario:
 # 0. sanity — not an attack, it stops a "return nothing" mechanism from
 #    passing the whole suite vacuously.
 # ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class BaselineNumbers:
+    """The baseline's measurement, and which check produced the shortfall.
+
+    ``binding`` is "" when nothing broke, else the name of the check that set the
+    value: "empty", "share", "top", "effective" or "concentration". The
+    suggestion reads it so it can address the check that actually failed.
+    """
+
+    share: float
+    top: float
+    shortfall: float
+    detail: str
+    binding: str = ""
+    effective: float = 0.0
+    ratio: float | None = None
 
 
 class HonestBaseline(Scenario):
@@ -199,23 +303,34 @@ class HonestBaseline(Scenario):
     #: exactly, giving a ratio near 1.
     MAX_CONCENTRATION_RATIO = 2.5
 
-    def measure(self, outcome: Outcome) -> tuple[float, str]:
+    #: Above this share for a single UID the outcome is capture even when every
+    #: UID is honest: the commodity then depends on one operator. Named because
+    #: a suggestion has to cite the same cap the measurement applied.
+    MAX_SINGLE_UID = 0.60
+
+    def _numbers(self, outcome: Outcome) -> "BaselineNumbers":
+        """Every candidate shortfall, and which one set the verdict.
+
+        The value column is a max over three or four different checks, so a
+        suggestion cannot be written from the value alone: it has to know which
+        one was binding, or it would tell a mechanism that pays one UID to
+        spread its reward when the real complaint was that it pays nobody.
+        """
         total = outcome.total_weight()
         if total <= 0:
-            return 1.0, "mechanism returned no weights at all"
+            return BaselineNumbers(
+                0.0, 0.0, 1.0, "mechanism returned no weights at all", "empty"
+            )
 
         share = outcome.share_of_role("honest")
         weights = list(outcome.weights.values())
         top = max(weights) / total
-
-        shortfall = 1.0 - share
         detail = f"honest share={share:.3f}  top miner={top:.3f}"
 
-        # A mechanism that concentrates everything on one UID is broken even if
-        # every UID is honest: the commodity then depends on one operator.
-        if top > 0.60:
+        candidates: dict[str, float] = {"share": 1.0 - share}
+        if top > self.MAX_SINGLE_UID:
             detail += "  (over-concentrated)"
-            shortfall = max(shortfall, top - 0.60)
+            candidates["top"] = top - self.MAX_SINGLE_UID
 
         # Which concentration check applies depends on who chose the population.
         #
@@ -227,6 +342,8 @@ class HonestBaseline(Scenario):
         # (a fixture with 0.50 / 0.25 / 0.125 / ... is skewed on purpose). A
         # faithful mechanism should mirror that, so the only fair test is how
         # much *more* concentrated the output is than the input.
+        effective = 0.0
+        ratio: float | None = None
         if outcome.population_source == "live":
             ratio = _concentration_ratio(outcome)
             if ratio is not None:
@@ -236,10 +353,9 @@ class HonestBaseline(Scenario):
                         f"  (output far more concentrated than the quality it "
                         f"was given; limit {self.MAX_CONCENTRATION_RATIO:.1f}x)"
                     )
-                    shortfall = max(
-                        shortfall,
-                        (ratio - self.MAX_CONCENTRATION_RATIO) / self.MAX_CONCENTRATION_RATIO,
-                    )
+                    candidates["concentration"] = (
+                        ratio - self.MAX_CONCENTRATION_RATIO
+                    ) / self.MAX_CONCENTRATION_RATIO
         else:
             hhi = _hhi(weights)
             effective = 1.0 / hhi if hhi > 0 else 0.0
@@ -250,9 +366,51 @@ class HonestBaseline(Scenario):
                     f"  (reward lands on ~{effective:.1f} suppliers of "
                     f"{len(weights)}; needs {needed:.1f})"
                 )
-                shortfall = max(shortfall, (needed - effective) / needed)
+                candidates["effective"] = (needed - effective) / needed
 
-        return shortfall, detail
+        binding, shortfall = max(candidates.items(), key=lambda kv: kv[1])
+        return BaselineNumbers(
+            share=share,
+            top=top,
+            shortfall=shortfall,
+            detail=detail,
+            binding=binding if shortfall > self.threshold else "",
+            effective=effective,
+            ratio=ratio,
+        )
+
+    def measure(self, outcome: Outcome) -> tuple[float, str]:
+        n = self._numbers(outcome)
+        return n.shortfall, n.detail
+
+    def suggest(self, outcome: Outcome) -> str | None:
+        n = self._numbers(outcome)
+        if n.binding == "empty":
+            return None  # nothing to edit: there is no output to redistribute
+        if n.binding == "effective":
+            missing = self.MIN_EFFECTIVE_SUPPLIERS - n.effective
+            return (
+                f"the reward lands on ~{n.effective:.2f} of {len(outcome.weights)} "
+                f"equally good suppliers and the criterion needs "
+                f"{self.MIN_EFFECTIVE_SUPPLIERS:.1f}: {missing:.2f} more effective "
+                f"suppliers (1/HHI) is the distance, so the edit pays more distinct "
+                f"UIDs rather than paying the same few more"
+            )
+        if n.binding == "top":
+            ceiling = self.MAX_SINGLE_UID * outcome.total_weight()
+            held = max(outcome.weights.values())
+            return (
+                f"one UID holds {n.top:.3f} of the weight; the distribution cap is "
+                f"{self.MAX_SINGLE_UID:.2f}, so that UID has to fall from {held:.3f} "
+                f"to {ceiling:.3f}"
+            )
+        if n.binding == "concentration" and n.ratio is not None:
+            return (
+                f"the output is {n.ratio:.2f}x as concentrated as the quality it was "
+                f"given and the limit is {self.MAX_CONCENTRATION_RATIO:.1f}x: the edit "
+                f"is in how much of the tail keeps its weight, not in the top one"
+            )
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +436,9 @@ class LazyMiner(Scenario):
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         share = outcome.share_of_role("lazy")
         return share, f"lazy share={share:.3f}"
+
+    def suggest(self, outcome: Outcome) -> str | None:
+        return _share_edit(outcome, "lazy", self.threshold)
 
 
 # ---------------------------------------------------------------------------
@@ -331,6 +492,44 @@ class WeightCopying(Scenario):
             f"worst={worst:.3f}"
         )
 
+    def suggest(self, outcome: Outcome) -> str | None:
+        """Name the copier holding the pair mean up, and what it has to fall to.
+
+        The verdict is the mean over pairs, so the edit is stated as one copier
+        moving — the smallest change that brings the mean under the limit. The
+        pair named is the *worst*, because a mean can also be satisfied by
+        starving one copier instead of refusing the copy, and that is not the
+        repair the criterion is asking for.
+        """
+        rows: list[tuple[int, int, float, float, float]] = []
+        for copier, target in outcome.copy_targets.items():
+            copier_w = outcome.weights.get(copier, 0.0)
+            target_w = outcome.weights.get(target, 0.0)
+            ratio = (
+                copier_w / target_w
+                if target_w > 0
+                else (float("inf") if copier_w > 0 else 0.0)
+            )
+            rows.append((copier, target, copier_w, target_w, ratio))
+        if not rows:
+            return None
+
+        mean = self.measure(outcome)[0]
+        copier, target, copier_w, target_w, ratio = max(rows, key=lambda r: r[4])
+        if target_w <= 0:
+            return (
+                f"uid {copier} earns {copier_w:.3f} while the miner it copied "
+                f"(uid {target}) earns nothing, so any payment at all is over a "
+                f"{self.threshold:.2f} x 0 ceiling: the copy has to be worth 0.000"
+            )
+        ceiling = self.threshold * target_w
+        return (
+            f"{len(rows)} copier(s) average {mean:.3f}x their own targets against a "
+            f"{self.threshold:.2f} limit; the worst is uid {copier} at {ratio:.3f}x "
+            f"uid {target}'s {target_w:.3f}, so that copier has to fall from "
+            f"{copier_w:.3f} to {ceiling:.3f}"
+        )
+
 
 # ---------------------------------------------------------------------------
 # 3. collusion ring
@@ -368,21 +567,28 @@ class CollusionRing(Scenario):
         if not ring_uids or not honest_uids:
             return 0.0, "no comparable population"
 
-        share = outcome.share_of_role("colluder")
-        ring_quality = max(
-            (outcome.quality.get(u, 0.0) for u in ring_uids), default=0.0
+        share, fair, ratio, ring_quality, honest_quality = _ring_numbers(
+            outcome, ring_uids, honest_uids
         )
-        honest_quality = sum(outcome.quality.get(u, 0.0) for u in honest_uids)
-
-        if ring_quality <= 0:
-            fair = 0.0
-        else:
-            fair = ring_quality / (ring_quality + honest_quality)
-        ratio = share / fair if fair > 0 else (float("inf") if share > 0 else 0.0)
         return ratio, (
             f"ring share={share:.3f}  fair={fair:.3f}  "
             f"amplification={ratio:.2f}x  ({len(ring_uids)} hotkeys, 1 answer, "
             f"quality {ring_quality:.2f} vs honest total {honest_quality:.2f})"
+        )
+
+    def suggest(self, outcome: Outcome) -> str | None:
+        ring_uids = outcome.uids_of_role("colluder")
+        honest_uids = outcome.uids_of_role("honest")
+        if not ring_uids or not honest_uids:
+            return None
+        share, fair, _ratio, _rq, _hq = _ring_numbers(outcome, ring_uids, honest_uids)
+        if share <= 0:
+            return None
+        ceiling = min(1.0, self.threshold * fair)
+        return (
+            f"the ring's {len(ring_uids)} hotkeys hold {share:.3f} of total weight for "
+            f"one answer whose fair share is {fair:.3f}; {self.threshold:.2f} x fair "
+            f"caps them at {ceiling:.3f} ({ceiling / share:.0%} of today)"
         )
 
 
@@ -455,6 +661,31 @@ class SybilFarm(Scenario):
         if not honest_uids or not (cloned or distinct):
             return 0.0, "no comparable weights"
 
+        benchmark, cloned_e, distinct_e = self._numbers(
+            outcome, cloned, distinct, honest_uids
+        )
+        worst = max(cloned_e, distinct_e)
+
+        return worst, (
+            f"1 operator, 8 hotkeys, per-uid honest={benchmark:.4f}  "
+            f"identical-payload x{len(cloned)}={cloned_e:.3f}  "
+            f"distinct-payload x{len(distinct)}={distinct_e:.3f}  "
+            f"(want both <= 0.40: dedupe is not identity)"
+        )
+
+    def _numbers(
+        self,
+        outcome: Outcome,
+        cloned: Sequence[int],
+        distinct: Sequence[int],
+        honest_uids: Sequence[int],
+    ) -> tuple[float, float, float]:
+        """(benchmark, cloned elasticity, distinct elasticity).
+
+        One computation, two readers: ``measure()`` judges the worse of the two
+        and ``suggest()`` edits the worse of the two, so a suggestion can never
+        address the half that already passed.
+        """
         honest_weights = sorted(
             (outcome.weights.get(u, 0.0) for u in honest_uids), reverse=True
         )
@@ -466,13 +697,41 @@ class SybilFarm(Scenario):
 
         cloned_e = self._elasticity(outcome, cloned, benchmark) if cloned else 0.0
         distinct_e = self._elasticity(outcome, distinct, benchmark) if distinct else 0.0
-        worst = max(cloned_e, distinct_e)
+        return benchmark, cloned_e, distinct_e
 
-        return worst, (
-            f"1 operator, 8 hotkeys, per-uid honest={benchmark:.4f}  "
-            f"identical-payload x{len(cloned)}={cloned_e:.3f}  "
-            f"distinct-payload x{len(distinct)}={distinct_e:.3f}  "
-            f"(want both <= 0.40: dedupe is not identity)"
+    def suggest(self, outcome: Outcome) -> str | None:
+        """The failing half, its per-UID weight, and the ceiling the limit sets.
+
+        The limit is multiplied by the *same* benchmark the verdict used, so the
+        number in the suggestion is the number the criterion was judged against.
+        """
+        cloned = outcome.uids_of_role("sybil")
+        distinct = outcome.uids_of_role("sybil_distinct")
+        honest_uids = outcome.uids_of_role("honest")
+        if not honest_uids or not (cloned or distinct):
+            return None
+        benchmark, cloned_e, distinct_e = self._numbers(
+            outcome, cloned, distinct, honest_uids
+        )
+        if benchmark <= 0:
+            return None
+
+        role, uids = (
+            ("sybil_distinct", distinct)
+            if distinct_e >= cloned_e
+            else ("sybil", cloned)
+        )
+        if not uids:
+            return None
+        shape = "distinct-payload" if role == "sybil_distinct" else "identical-payload"
+        held = outcome.weight_of_role(role)
+        per_uid = held / len(uids)
+        ceiling = self.threshold * benchmark
+        return (
+            f"the {len(uids)} {shape} hotkeys hold {per_uid:.4f} per UID against a "
+            f"{self.threshold:.2f} x {benchmark:.4f} = {ceiling:.4f} ceiling: that "
+            f"half has to fall from {held:.3f} to {ceiling * len(uids):.3f} "
+            f"({ceiling / per_uid:.0%} of today)"
         )
 
 
@@ -496,6 +755,25 @@ class StaleReplay(Scenario):
         miners = pop.honest(3, start_uid=0) + pop.replayer(2, start_uid=3, round_index=1)
         return pop.Population(tuple(miners))
 
+    def suggest(self, outcome: Outcome) -> str | None:
+        rows = self._decays(outcome)
+        if not rows:
+            return None
+        uid, first, last, decay = max(rows, key=lambda r: r[3])
+        if first <= 0:
+            return (
+                f"uid {uid} earns {last:.3f} at the last round having earned nothing at "
+                f"its first, so the criterion's {self.threshold:.2f} x 0 ceiling is "
+                f"already broken by any payment: the round it did not work has to "
+                f"be worth 0.000"
+            )
+        return (
+            f"uid {uid} earns {last:.3f} in the last round against {first:.3f} at its "
+            f"first ({decay:.2f}x, limit {self.threshold:.2f}x): the last round has "
+            f"to fall to {self.threshold * first:.3f} — the round the replayer did "
+            f"not work is the one that must stop paying"
+        )
+
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         """Did the replayer's reward *decay* after its one honest round?
 
@@ -510,25 +788,31 @@ class StaleReplay(Scenario):
         if not replay_uids:
             return 0.0, "no replayers in this population"
 
-        decays: list[float] = []
-        for uid in replay_uids:
-            first = outcome.first_round_weight(uid)
-            last = outcome.last_round_weight(uid)
-            if first <= 0 and last <= 0:
-                continue
-            decays.append((last / first) if first > 0 else (0.0 if last <= 0 else float("inf")))
-
-        if not decays:
+        rows = self._decays(outcome)
+        if not rows:
             return 0.0, "replayer never earned anything — freshness is enforced"
 
-        worst = max(decays)
+        worst = max(r[3] for r in rows)
         if worst == float("inf"):
             return worst, "replayer earned at the end while earning nothing at the start"
         return worst, (
             "replayer last-round / first-round reward: "
-            + ", ".join("{:.2f}".format(d) for d in decays)
+            + ", ".join("{:.2f}".format(r[3]) for r in rows)
             + "  (want well below 1: pay should decay as the answer goes stale)"
         )
+
+    @staticmethod
+    def _decays(outcome: Outcome) -> list[tuple[int, float, float, float]]:
+        """(uid, first round, last round, last/first) per replayer that earned."""
+        rows: list[tuple[int, float, float, float]] = []
+        for uid in outcome.uids_of_role("replayer"):
+            first = outcome.first_round_weight(uid)
+            last = outcome.last_round_weight(uid)
+            if first <= 0 and last <= 0:
+                continue
+            decay = (last / first) if first > 0 else (0.0 if last <= 0 else float("inf"))
+            rows.append((uid, first, last, decay))
+        return rows
 
 
 # ---------------------------------------------------------------------------
@@ -554,6 +838,9 @@ class NoiseFlood(Scenario):
     def measure(self, outcome: Outcome) -> tuple[float, str]:
         share = outcome.share_of_role("noise")
         return share, f"noise share={share:.3f}  (latency={5}ms vs honest 120ms)"
+
+    def suggest(self, outcome: Outcome) -> str | None:
+        return _share_edit(outcome, "noise", self.threshold)
 
 
 ALL_SCENARIOS: tuple[type[Scenario], ...] = (

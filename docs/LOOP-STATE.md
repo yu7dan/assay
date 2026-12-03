@@ -5,7 +5,37 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 02:45 (**the defects were the best evidence this project
+Last updated: 2026-12-04 04:55 (**a FAIL answered "did it break" and stopped
+there, which is the half of the answer a subnet owner cannot use.** Track B1:
+`run --suggest` and `check --suggest` print one line under each failure — the
+smallest edit that scenario's own criterion implies, in the quantities the
+verdict was already measured in. The arithmetic lives in `scenarios.py` beside
+the measurement, not in the renderer, and every number in a suggestion is either
+the threshold printed next to the verdict or a quantity the run produced: no
+constant of its own, which is the rule that keeps this from being the SN22
+false-positive in a friendlier voice. The share-based ceiling is solved rather
+than multiplied (`held <= limit * total` is the tempting wrong answer, because
+cutting a role's weight also cuts the total it divides into); where a value is a
+max over several checks — `honest_baseline` — the suggestion addresses the check
+that was binding, via a `binding` field, so it cannot advise the wrong repair.
+PASS gets no edit and INVALID gets none either: an INVALID criterion held, and
+the suppliers it is missing are already on that line. Off by default, so `-f
+json` and `docs/FINDINGS.md` keep the shape they had; 11 tests in
+`tests/test_suggest.py`, one of which re-derives the sybil denominator from the
+verdict's own detail line. Found while syncing the site: `site/lib/facts.json`
+and `lib/facts.ts` existed but nothing imported them, so the panels typed
+`v0.9.41` by hand three releases later, and the home page advertised
+`assay btauth verify`, a command that does not exist — `assay conformance` does
+that job. Both fixed, `sync-facts` now feeds the version.
+
+Known, not fixed: `weight_copying` judges the *mean* of its copier/target pairs
+while its detail prints the worst one, so a mechanism that pays one copier in
+full and starves the other can average under the 0.25 limit. Changing it to the
+worst pair moves committed numbers in `examples/real/README.md` (hand-typed
+transcripts) and `FINDINGS`, so it wants its own round with the transcripts
+regenerated in the same commit.
+
+Previous header (2026-12-04 02:45 — **the defects were the best evidence this project
 had and they lived in three documents in three formats.** Four real findings — the
 RaoFoundation template losing 3 of 7, SN34 paying a Sybil farm 0.545 against a
 0.40 limit, SN22 refusing one scenario rather than passing it, SN44 paying a stale
@@ -422,8 +452,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.43 |
-| Tests | 623 passing |
+| Version | v0.9.44 |
+| Tests | 634 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-03.csv` — 372 chain reads, 130 subnets |

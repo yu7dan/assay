@@ -25,12 +25,11 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 02:10
-SCOPE:  — (released: 0.9.43. The publish step compares each page's cited sha256
-        with the CSV it lands beside it; `tools/daily_export.py` / `make daily`
-        does the four writes, the copy and the check in one command, and the
-        launchd recorder calls it after every pass; 12 tests in
-        `tests/test_publish_reports.py`.)
+SINCE:  2026-12-04 05:05
+SCOPE:  — (released: 0.9.44. `run --suggest` / `check --suggest`: one minimal
+        edit per failing scenario, in the criterion's own arithmetic; 11 tests in
+        `tests/test_suggest.py`. Site: version and command name now read from
+        `site/lib/facts.json` instead of being typed.)
 ```
 
 ## Why a file and not a convention

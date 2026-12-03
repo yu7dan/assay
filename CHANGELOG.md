@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.44 — 2026-12-04
+
+### A FAIL said what broke, and nothing about what to change
+
+Track B1. Seven scenarios answer "did it break"; the person who owns the subnet
+needs the other half — "what do I change" — and until now the report handed them
+a number and stopped. `run --suggest` and `check --suggest` print one line under
+each failure: the smallest edit that scenario's own criterion implies, in the
+quantities the verdict was already measured in.
+
+    ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.9333  ...  measured: 0.545
+      the edit: the 4 distinct-payload hotkeys hold 0.5083 per UID against a
+                0.40 x 0.9333 = 0.3733 ceiling: that half has to fall from 2.033 to
+                1.493 (73% of today)
+
+The arithmetic lives beside the measurement, not in the renderer: every number in
+a suggestion is either the threshold printed next to the verdict or a quantity the
+run produced. That is the whole safety argument — a suggestion carrying a constant
+of its own would be a fabricated verdict one layer out. The share-based ceiling is
+solved rather than multiplied (`held <= limit * total` is the tempting wrong
+answer: cutting a role's weight also cuts the total it is divided by), and where a
+scenario's value is the max over several checks the suggestion addresses the check
+that was binding, not the value.
+
+Three refusals, each deliberate. A PASS gets no edit: nothing to change. An INVALID
+gets none: its assertion held, and the suppliers it is missing are already named on
+that line. And no suggestion ever says "raise the threshold" — the criterion is the
+contract, and moving it makes the number agree without changing the mechanism.
+
+Off by default, because `-f json` and `docs/FINDINGS.md` predate the field and a
+PASS row has nothing to say in it. 11 tests in `tests/test_suggest.py`, including
+one that regenerates the sybil denominator from the verdict's own detail line.
+
 ## 0.9.43 — 2026-12-04
 
 ### The page and its export were never compared

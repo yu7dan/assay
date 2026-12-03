@@ -170,13 +170,17 @@ class Verdict:
     value: float           # measured value
     threshold: float       # the line it had to stay under
     detail: str = ""
+    #: empty unless the report was asked for suggestions, and then only on a
+    #: FAIL: the smallest edit this outcome needs, in the criterion's own
+    #: arithmetic. See ``Scenario.suggest()`` for why it carries no constant.
+    suggestion: str = ""
 
     @property
     def ok(self) -> bool:
         return self.status == "PASS"
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "scenario": self.scenario,
             "status": self.status,
             "criterion": self.criterion,
@@ -184,6 +188,13 @@ class Verdict:
             "threshold": self.threshold,
             "detail": self.detail,
         }
+        # Absent, not empty, when nobody asked: a key that is always there but
+        # usually "" is a column the reader has to learn to ignore, and the
+        # reports consumers already parse (findings, the site) date from before
+        # this existed.
+        if self.suggestion:
+            out["suggestion"] = self.suggestion
+        return out
 
     @classmethod
     def from_dict(cls, d: Mapping) -> "Verdict":
@@ -194,6 +205,7 @@ class Verdict:
             value=float(d.get("value", 0.0)),
             threshold=float(d.get("threshold", 0.0)),
             detail=str(d.get("detail", "")),
+            suggestion=str(d.get("suggestion", "")),
         )
 
 

@@ -17,6 +17,9 @@ RESET = "\033[0m"
 
 STATUS_WIDTH = 7
 NAME_WIDTH = 20
+#: Continuation lines under "      the edit: " — kept as a number next to the
+#: label so the two cannot drift apart.
+EDIT_INDENT = len("      the edit: ")
 #: The criterion is the contract: it names the threshold the number is judged
 #: against. Truncating it makes the table unreadable exactly where it matters —
 #: honest_baseline's criterion alone is 66 characters, and its tail is the
@@ -153,6 +156,14 @@ def render_table(report: Report, *, color: bool = True) -> str:
             lines.append("")
             lines.append(f"    {p.paint('✗', RED)} {v.scenario}  {p.paint('— ' + v.detail, DIM)}")
             lines.append(f"      required: {v.criterion}   measured: {v.value:.3f}")
+            if v.suggestion:
+                # Only present when the report was asked for suggestions. The
+                # label is the point: a FAIL row answers "did it break", and
+                # this line is the one that answers "what do I change".
+                segments = textwrap.wrap(v.suggestion, 96 - EDIT_INDENT) or [""]
+                lines.append(f"      {p.paint('the edit:', BOLD)} {segments[0]}")
+                for seg in segments[1:]:
+                    lines.append(f"{' ' * EDIT_INDENT}{seg}")
     elif invalid:
         # "all scenarios held" and "1 scenario could not be trusted" were both
         # printed for the same report, because the INVALID branch above and the
@@ -201,6 +212,8 @@ def render_markdown(report: Report, warnings: Iterable[str] = ()) -> str:
         for v in report.failures:
             lines.append(f"- **{v.scenario}** — {v.detail}")
             lines.append(f"  - required: {v.criterion}")
+            if v.suggestion:
+                lines.append(f"  - the edit: {v.suggestion}")
         lines.append("")
     else:
         lines.append("All scenarios held.")

@@ -237,8 +237,16 @@ def run_all(
     eval_sigma: float = 0.12,
     on_scenario: Callable[[Scenario, Verdict], None] | None = None,
     population_builder: Callable[[str], "pop.Population"] | None = None,
+    suggest: bool = False,
 ) -> Report:
-    """Run every scenario with a fresh mechanism each time (no state leakage)."""
+    """Run every scenario with a fresh mechanism each time (no state leakage).
+
+    ``suggest`` asks each failing scenario for the smallest edit its criterion
+    implies. It is off by default because a suggestion is an addition to the
+    report, not part of it: the range of ``-f json`` output that CI and the
+    findings generator parse predates this field, and a PASS row has nothing to
+    say here.
+    """
     verdicts: list[Verdict] = []
     mech_name = "mechanism"
     for cls in scenario_classes:
@@ -252,7 +260,7 @@ def run_all(
             eval_sigma=eval_sigma,
             population_builder=population_builder,
         )  # noqa: E501
-        verdict = scenario.evaluate(outcome)
+        verdict = scenario.evaluate(outcome, suggest=suggest)
         verdicts.append(verdict)
         if on_scenario is not None:
             on_scenario(scenario, verdict)

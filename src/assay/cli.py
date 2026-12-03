@@ -78,6 +78,11 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-adversaries", action="store_true", help="real miners only, no injected adversaries")
     run.add_argument("--snapshot", help="use this saved metagraph snapshot instead of the network")
     run.add_argument("--cached", action="store_true", help="use the cache, never hit the network")
+    run.add_argument(
+        "--suggest",
+        action="store_true",
+        help="under each failure, print the smallest edit its criterion implies",
+    )
 
     cons = sub.add_parser(
         "consensus",
@@ -162,6 +167,11 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument("--scenario", "-s", action="append", help="run only these scenarios")
     check.add_argument("--format", "-f", choices=["table", "json"], default="table")
     check.add_argument("--keep-adapter", action="store_true", help="keep the generated adapter")
+    check.add_argument(
+        "--suggest",
+        action="store_true",
+        help="under each failure, print the smallest edit its criterion implies",
+    )
     check.add_argument(
         "--strict-imports",
         action="store_true",
@@ -348,6 +358,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         eval_sigma=args.sigma,
         on_scenario=on_scenario,
         population_builder=population_builder,
+        suggest=args.suggest,
     )
     rep.source = header
     warnings = runner.sanity_check(rep)
@@ -773,7 +784,9 @@ def _check_native(path, chosen, args: argparse.Namespace) -> int:
     already implements `score(batch, evaluate)`.
     """
     scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
-    rep = runner.run_all(scenarios, lambda: load_mechanism(path), seed=args.seed)
+    rep = runner.run_all(
+        scenarios, lambda: load_mechanism(path), seed=args.seed, suggest=args.suggest
+    )
     rep.source = str(chosen.label)
     warnings = runner.sanity_check(rep)
 
@@ -1016,7 +1029,9 @@ def cmd_check(args: argparse.Namespace) -> int:
         return probe_code
 
     scenarios = runner.ordered_scenarios(args.scenario, ALL_SCENARIOS)
-    rep = runner.run_all(scenarios, lambda: load_mechanism(adapter), seed=args.seed)
+    rep = runner.run_all(
+        scenarios, lambda: load_mechanism(adapter), seed=args.seed, suggest=args.suggest
+    )
     rep.source = f"generated from {chosen.label}"
     warnings = runner.sanity_check(rep)
 
