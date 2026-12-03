@@ -31,15 +31,25 @@ Known, not fixed, and each wants a round of its own:
 - The HackQuest description still contradicts itself about the scan: one
   paragraph says "of the 130, 67 have a usable sample — median 20 earning
   miners", a later one says "65 with a usable sample; median 24 paid miners per
-  subnet". Two snapshots typed a day apart, disagreeing on a public page. Compute
-  both from the newest `site/lib/data/` scan and state it once.
-- `site/components/audit-studio.tsx` (the Check/CLI/CI pages) shows a "SN44"
-  panel whose rows the command printed above it does not produce: stale_replay
-  1.208 against a real 6.040, collusion_ring 0.41 against 0.000, sybil_farm 0.29
-  against 0.003, noise_flood 0.012 against 0.000, weight_copying 0.635 against
-  0.820. Left untouched this round because fixing one row of an invented table
-  would make it look measured. Either derive the rows from `site/lib/findings.json`
-  or delete the panel.
+  subnet". Two snapshots typed a day apart, disagreeing on a public page, and it
+  now also says v0.9.44 in two places. One edit should do all three, computed from
+  the newest `site/lib/data/` scan and stated once. Not attempted this round:
+  `ego-browser` is not installed on this machine, so there is no logged-in
+  session to edit the page with — the text below is ready for whoever has one.
+
+  > 0.9.45 changes one published number: SN44's `weight_copying` reads **0.820**,
+  > not 0.635 (the criterion was always per copy; the verdict averaged the two
+  > copiers). Ranked harmonic reads 0.837, not 0.750. Everything else on
+  > [the findings page](https://assay-bittensor.vercel.app/docs/evidence/findings)
+  > is unchanged.
+- `site/components/audit-studio.tsx` (the first panel on Check/CLI/CI) still
+  carries invented values for the runs it names — SN44's stale_replay 1.208
+  against a real 6.040, collusion_ring 0.41 against 0.000, sybil_farm 0.29
+  against 0.003, noise_flood 0.012 against 0.000, and SN22's four rows are
+  invented outright. Only the rows this round moved are honest now
+  (weight_copying 0.820, v11 0.959). Next round: derive every `vulnRows` entry
+  from `site/lib/findings.json`, or delete the panel — a table of numbers under a
+  command that does not print them is the defect, wearing a demo's clothes.
 - The same site panels (`check-workbench.tsx`, `ci-builder.tsx`, `cli-catalog.tsx`)
   still type their numbers by hand; they were corrected by hand this round, which
   is the pattern `lib/facts.ts` already ended for the version.
