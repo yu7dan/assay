@@ -30,6 +30,7 @@ Does not answer — and the report must never imply otherwise:
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections import Counter
 from dataclasses import asdict, dataclass, field
@@ -178,6 +179,103 @@ def record(
             fh.write(json.dumps(asdict(obs), ensure_ascii=False) + "\n")
         written += 1
     return written
+
+
+#: One stalled socket must not cost the whole pass. Measured 2026-12-03: a
+#: `--record --top 130` run read 106 subnets and then stopped at netuid 123 and
+#: never returned — a websocket the proxy had reset, an exception raised inside an
+#: asyncio callback, and a synchronous read that waits forever. The old code
+#: wrote the pass only after the loop finished, so all 106 good reads were lost
+#: with the one bad one. Two consequences, both implemented here rather than in
+#: the caller: every read gets a deadline, and every success is handed over at the
+#: moment it lands.
+FETCH_TIMEOUT_SECONDS = 75.0
+
+#: The ladder `scan` already uses for reads it loses to rate limiting.
+#: Recording shares it so "unread" means "tried three times", not "tried once".
+RETRY_PAUSES = (2.0, 6.0, 15.0)
+
+
+def _reason(exc: BaseException) -> str:
+    """One line, so 130 failures print as 130 lines rather than a stack each."""
+    first = str(exc).strip().splitlines()
+    return (first[0] if first else type(exc).__name__)[:160]
+
+
+def _fetch_with_deadline(fetch, netuid: int, *, network: str, timeout: float):
+    """Run one fetch under a deadline; a hung socket returns instead of stalling.
+
+    A thread rather than a signal handler: the read blocks inside a websocket
+    library that owns its own event loop, and a deadline that can only fire in
+    the main thread would also fire while the writer is mid-append. The thread is
+    a daemon, so a read that never returns cannot keep the process alive either.
+    """
+    box: dict[str, Any] = {}
+
+    def work() -> None:
+        try:
+            box["snap"] = fetch(netuid, network=network, use_cache=True)
+        except BaseException as exc:  # noqa: BLE001 — reported, never swallowed silently
+            box["error"] = exc
+
+    thread = threading.Thread(target=work, name=f"assay-read-{netuid}", daemon=True)
+    thread.start()
+    thread.join(timeout)
+    if thread.is_alive():
+        raise TimeoutError(f"no answer after {timeout:.0f}s")
+    if "error" in box:
+        raise box["error"]
+    if "snap" not in box:
+        raise TimeoutError("the read returned nothing")
+    return box["snap"]
+
+
+def collect_observations(
+    netuids: Sequence[int],
+    *,
+    network: str = "finney",
+    fetch=None,
+    on_observation=None,
+    pauses: Sequence[float] = RETRY_PAUSES,
+    timeout: float = FETCH_TIMEOUT_SECONDS,
+    sleep=time.sleep,
+) -> tuple[int, dict[int, str]]:
+    """Read every netuid, retry what failed, hand each success over immediately.
+
+    Returns ``(accepted, unread)``. ``unread`` maps netuid -> one-line reason and
+    is empty only when every requested subnet was read. The caller decides what a
+    partial pass means; this function never claims a subnet it did not read.
+
+    ``fetch`` and ``sleep`` are injectable so the retry ladder can be tested
+    without a chain and without waiting fifteen seconds.
+    """
+    if fetch is None:
+        from .live import fetch_metagraph as fetch
+
+    pending = list(dict.fromkeys(netuids))
+    unread: dict[int, str] = {}
+    accepted = 0
+
+    for round_index in range(len(pauses) + 1):
+        if not pending:
+            break
+        if round_index:
+            sleep(pauses[round_index - 1])
+        still: list[int] = []
+        for netuid in pending:
+            try:
+                snap = _fetch_with_deadline(fetch, netuid, network=network, timeout=timeout)
+            except Exception as exc:  # noqa: BLE001 — collected, then summarised
+                unread[netuid] = _reason(exc)
+                still.append(netuid)
+                continue
+            unread.pop(netuid, None)
+            accepted += 1
+            if on_observation is not None:
+                on_observation(Observation.from_snapshot(snap))
+        pending = still
+
+    return accepted, unread
 
 
 def load(netuid: int, *, store: Path | None = None) -> list[Observation]:
@@ -1201,6 +1299,16 @@ def table_window(trends: Sequence[Trend]) -> float | None:
     return max((t.span_days for t in trends), default=None)
 
 
+def _passes(n: int) -> str:
+    """``1 pass`` / ``2 passes``. The page said "1 full passes"."""
+    return f"{n} {'pass' if n == 1 else 'passes'}"
+
+
+def _full_passes(n: int) -> str:
+    """``3 full passes`` / ``1 full pass`` — the split the reads line quotes."""
+    return f"{n} full {'pass' if n == 1 else 'passes'}"
+
+
 def panel_window_sentence(w: PassWindow) -> str:
     """One sentence for either renderer: what the full passes alone cover."""
     blk = (
@@ -1227,9 +1335,9 @@ def reads_derivation(p: Panel, total_reads: int) -> str:
     if p.full_reads + p.partial_reads != total_reads:
         return ""
     if not p.partial_reads:
-        return f" — {p.full_reads} in the {p.n_full_passes} full passes"
+        return f" — {p.full_reads} in the {_full_passes(p.n_full_passes)}"
     return (
-        f" — {p.full_reads} in the {p.n_full_passes} full passes, "
+        f" — {p.full_reads} in the {_full_passes(p.n_full_passes)}, "
         f"{p.partial_reads} in the earlier "
         f"record{'s' if len(p.partial) > 1 else ''}"
     )
@@ -2100,9 +2208,9 @@ def render_report(
     lines.append(f"# Subnet structure report — {as_of}")
     lines.append("")
     lines.append(
-        "What changed in the paid set of the largest Bittensor subnets since the "
-        "first observation. Produced by `assay history`; every number below is a "
-        "recorded measurement, not an estimate."
+        "What changed in the paid set of every Bittensor subnet the recorder reads, "
+        "since the first observation. Produced by `assay history`; every number "
+        "below is a recorded measurement, not an estimate."
     )
     lines.append("")
 
@@ -2152,14 +2260,31 @@ def render_report(
     lines.append("")
     lines.append(f"- **{total_nets}** subnets recorded")
     lines.append(f"- **{len(rated)}** subnets with enough history to read")
-    thin_names = [f"{u.netuid} ({u.name or '—'}, {u.points} point)" for u in thin]
-    two_point = [t.netuid for t in pending]
-    detail = ""
-    if thin_names or two_point:
-        bits = thin_names + [f"{n} (2 points)" for n in two_point]
-        detail = ": " + ", ".join(bits)
+    # Where 99 names used to go. Listing every subnet that lacks three readings
+    # put ~1,500 characters of names inside the sentence a reader uses to decide
+    # whether the page is worth reading at all — and after a full-network pass
+    # that is almost the whole network. The names are in the export, one per row;
+    # what belongs here is the shape of the gap, in one line.
+    depth = Counter(u.points for u in thin) + Counter({2: len(pending)}) if pending else Counter(
+        u.points for u in thin
+    )
+    shape = ", ".join(
+        f"{count} with {points} {'read' if points == 1 else 'reads'}"
+        for points, count in sorted(depth.items())
+    )
     _noun = "subnet" if below == 1 else "subnets"
-    lines.append(f"- **{below}** {_noun} still below three observations{detail}")
+    # A handful of subnets is worth naming — it is the reader's checklist. A
+    # whole-network gap is not: after the first full pass that is ~100 names in
+    # the sentence a reader uses to decide whether the page is worth reading, and
+    # the names are one per row in the export beside it.
+    named = [f"{u.netuid} ({u.name or '—'}, {u.points} point)" for u in thin] + [
+        f"{t.netuid} (2 points)" for t in pending
+    ]
+    if len(named) <= 8:
+        gap_text = (": " + ", ".join(named)) if named else ""
+    else:
+        gap_text = f" ({shape})" if shape else ""
+    lines.append(f"- **{below}** {_noun} still below three observations{gap_text}")
     lines.append(
         f"- observation window: {_iso_utc(first_ts)} → {_iso_utc(last_ts)}"
         f" ({max(t.span_days for t in rated):.1f} days at the widest)"
@@ -2201,9 +2326,10 @@ def render_report(
         f"- **{total_reads}** chain reads, one per line of the JSONL store{_derivation}"
     )
     if panel_info is not None and panel_info.n_passes:
+        _each = " each" if panel_info.n_full_passes > 1 else ""
         lines.append(
-            f"- **{panel_info.n_full_passes}** recording passes of "
-            f"{panel_info.panel_size} subnets each"
+            f"- **{_passes(panel_info.n_full_passes)}** of "
+            f"{panel_info.panel_size} subnets{_each}"
         )
     lines.append("")
     if panel_info is not None and panel_info.n_passes:

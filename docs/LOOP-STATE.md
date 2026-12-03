@@ -1,44 +1,33 @@
 # Loop state
 
-> **PAUSED 2026-12-02 09:20 by the owner.** The hourly cron job (`924dd6b5`,
-> `assay-loop`) is disabled, not removed — resume with
-> `alma cron enable 924dd6b5`. One round was already in flight when the job was
-> stopped and landed after it: 0.9.41, the citation block, written up in the
-> header below. Nothing is half-finished — the tree is clean and 0.9.41 is
-> released. Two things are deliberately waiting on time rather than on work: the
-> board's change columns need a second day of yield data
-> (`tools/fetch_yield.py`), and the next iteration should re-read this file
-> before acting on any claim below.
-
 This file is the project's working memory across loop iterations. Every
 iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-02 09:25 (0.9.41 — **the page a stranger cites could not
-say which file they were reading.** `structure-<date>.html` is served at a URL
-made of its own name, and the name carries a day, not a document: re-running the
-report later the same day rewrites it. The markdown said so since 0.9.30; the
-HTML — the page the site actually serves — did not, so a reader who cited a
-number off it was citing a moving target with no way to name the version they
-had. Both pages now print the sha256 of the export beside them, with its row
-count and the last block in it (`history.citation`, one string, printed twice —
-0.9.20 and 0.9.22 were both "the two pages drifted"). The reader recomputes it
-with `shasum -a 256 series-<date>.csv`, no tool of ours installed. The rows and
-block are read out of the bytes being hashed, not from the trends, so
-`--netuid 28 --report` cannot cite three numbers about a different set. Two
-identifiers on purpose: the version names the code that computed the readings,
-the hash names the rows. Same block: the footer's `%Z` renders empty on this
-machine, so the page printed "2026-12-02 08:21" — a bare wall clock on a page
-whose every other timestamp is UTC — and now prints `+0800` plus the same
-instant in `Z`. Found while doing it: the published markdown was written by
-0.9.37 and its column table listed thirteen columns for a fourteen-column CSV
-(`pass` arrived in 0.9.38), so the site was serving a page that did not document
-the file under it. Regenerated, and `test_the_published_pages_document_every_
-column_their_export_has` now goes red when a column is added and the pair is not
-rewritten. 8 tests in `tests/test_citation.py`, 601 total, status-check clean.
-The CSV did not change: same 182 rows, same `092c1314` before and after — only
-the prose around it.
+Last updated: 2026-12-03 22:55 (0.9.42 — **the recorder could lose an entire
+pass to one stalled read, and the panel covered a quarter of the network.** Two
+facts, one round. First: `--record --top 130` read 106 subnets, stopped at netuid
+123 on a websocket the proxy had reset, and never returned — and because the pass
+was written after the loop, all 106 good reads died with the one bad one. The
+recorder now reads under a 75 s deadline in a daemon thread, writes each success
+the moment it lands, retries the failures on `scan`'s ladder (2/6/15 s), names
+what is still unread, and exits 3 for "measured something, not all of it". Re-run:
+**130 of 130, nothing unread.** Second: the panel was 32 subnets because the
+launchd script said `--top 30`; it said so because a 30-subnet pass was what
+could be read reliably. With the ladder working, the whole network is one pass —
+the panel is now every registered subnet, 372 reads, 31 of them with three or more
+points today and the other 99 starting their series now. The report's coverage
+section had grown a 1,500-character list of those 99 names in the sentence that
+introduces the table; a gap of eight or fewer is still named, a bigger one states
+its shape and leaves the names to the export. Also: `tests/test_citation.py`
+pinned `series-2026-12-02.csv` and expired overnight — the date now comes from the
+CLI's own source. 606 tests, status-check clean, and the site's supply page says
+"130 subnets recorded · 31 with 3+ reads to trend" rather than implying a
+twelve-hour series for all of them. Loop resumed under the rewritten
+`LOOP-PROMPT.md` (tracks A/B/C, sync obligations, clarity constraint). Next:
+automate the daily export→publish step in launchd (A3), because a manual step in a
+daily pipeline is the step that silently stops.
 
 Previous header (2026-12-02 08:25, 0.9.38 — **the evidence file did not contain the
 fact the page cited it for.** The report prints "182 chain reads … 180 in the 6
@@ -414,11 +403,11 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.41 |
-| Tests | 601 passing |
+| Version | v0.9.42 |
+| Tests | 606 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
-| Evidence | `reports/series-2026-12-02.csv` — 182 chain reads, 32 subnets |
+| Evidence | `reports/series-2026-12-03.csv` — 372 chain reads, 130 subnets |
 <!-- /gen:live -->
 
 The rows below are judgement and status, not counts:

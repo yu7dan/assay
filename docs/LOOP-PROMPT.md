@@ -1,53 +1,149 @@
 # The loop
 
-An hourly run that pushes this project forward. The owner called it: *"这是你的比赛作品，你要自己想办法夺冠拿奖"*. Nobody is going to tell it what to do next, so the prompt has to carry the judgement.
+An hourly round that pushes this project forward. The owner called it: *"这是你的比赛作品，你要自己想办法夺冠拿奖"*, and on 2026-12-03 widened it: *"所有值得优化的地方你自己决定，只有重大问题或需要东西时才找我"*.
 
-## What exists
+Nobody is going to tell it what to do next, so this file carries the judgement.
+Read it every round.
 
-- `assay` on PyPI; the current version, test count and command list are in
-  `docs/STATUS.md`, which is generated from the tree (`make status`). Do not
-  retype them here — this line said 0.9.2 / 348 tests for fourteen releases.
-- The recorder runs unattended twice a day (`launchd`, `io.as2ay.history`). 30 subnets, JSONL under `~/.cache/assay/history/`.
-- `assay history --report` writes markdown; `--html` writes a standalone page.
-  Both default to `reports/structure-<date>.{md,html}` and take `--out` to write
-  anywhere else. Each invocation also writes the export it cites beside itself —
-  `series-<date>.csv` and `series-<date>.columns.md` — and the HTML links both
-  relatively. The published copies live in `site/reports/` and are served from
-  there by `site/app/reports/[slug]/route.ts` — one directory, one copy, moved
-  by `make publish-reports`, which refuses a page whose export did not travel
-  with it.
-- `assay check --install` builds a repository's dependencies. `check` also probes what a rule does with an empty submission, which is the only judgement it can make on third-party code without knowing the subnet's data model.
-- Real verdicts exist for SN22 (5 of 7 held, sybil_farm 0.422 FAIL, weight_copying INVALID), SN34 (sybil_farm 0.545 FAIL), the Rao template (3 of 7 fail).
+**Numbers are not written here on purpose.** This paragraph said "0.9.2 / 348
+tests / 12 commands" for fourteen releases. For anything countable, run
+`make status` or read `docs/STATUS.md`, which is generated from the tree.
 
-## What is worth doing, in order
+---
 
-**1. Make the data citable.** The time series is the only asset that cannot be copied — it starts when it starts. Every hour the recorder runs, it gets more valuable and it is still invisible. Work on making the report readable, dated, and reachable. This is priority one until the window passes a week.
+## The plan the owner approved (2026-12-03)
 
-**2. Find the target, then sharpen the blade.** `check` should not be pushed to cover more repositories for its own sake — dependency installs turned out not to be the wall. Use `scan` and `history` to find which subnet actually looks wrong, then point `check` at *that one*. A verdict on a subnet someone is worried about is worth more than ten verdicts on random ones.
+Three tracks, in this order. The order is the argument: the first one is the only
+asset that grows while nobody works on it.
 
-**3. The entry itself.** The hackathon submission is a project record, a description, and a demo. Improving the description of what exists — accurately — is real work. A judge reads the record before running anything.
+### A — the data asset reaches the whole network  *(first)*
 
-**4. The site, but only where it is broken.** The owner does not like the current Astryx rebuild. Do not redesign it. Fix specific things: a number that is wrong, a page that does not explain itself, a claim that is not supported. Small and correct beats large and pretty.
+The series is the one thing here that cannot be copied: it starts when it starts.
+It covers a panel, and the panel is a choice — a small panel makes the asset small.
 
-## Rules that are not negotiable
+- Record the **whole network**, not the top 30. Measured 2026-12-03: ~4 s per
+  subnet, one full pass ≈ 13 min. Two passes a day.
+- Coverage is a first-class number: a report that says "130 subnets recorded"
+  without saying how many subnets *exist* invites the reader to assume the
+  network is 130. Every coverage claim comes from the scan's own `count`.
+- The daily export → `site/reports/` step is automated, because a manual step in
+  a daily pipeline is a step that silently stops.
 
-- **Never invent a number.** Every figure traces to `README.md`, `docs/STATUS.md`, a test, or a recorded observation. If it cannot be traced, leave it out.
-- **Never let a harness decide a threshold.** Thresholds come from the subnet's own source. A chosen constant manufactures defects — this nearly produced a false vulnerability report on SN22.
-- **A refusal is a result.** Exit 3 with a reason is better than a fabricated verdict. Say what could not be measured and why.
-- **Structure, not value.** The product measures who gets paid and how unevenly. It does not predict price. Any page showing a score says so.
-- **Check `docs/LOCK.md` before writing.** Two workers have shared this tree before. If `HOLDER` is not `none`, read the scope and stay out of it.
-- **Commit and push every round.** `git -c http.version=HTTP/1.1 push` — plain push hangs on this network. If a proxy is configured and dead, unset `https_proxy` and push directly.
-- **Tests before a version bump.** `make status-check` must pass; the version in `pyproject.toml`, `__init__.py` and `CHANGELOG.md` must agree.
+### B — a verdict a subnet owner can act on  *(second)*
+
+`run`/`check` currently answer "did it break". They do not answer "what do I
+change". Closing that gap is the difference between a linter and a report card.
+
+- `check --suggest`: a minimal edit per failing scenario, derived from the
+  scenario's own criterion. **The threshold still comes from the subnet's source**
+  — a suggestion that invents a constant is the SN22 false-positive again.
+- `run --diff before.json after.json`: the repair, shown as a diff.
+- The site's "Apply Hardened Fix" toggle becomes a real patch or it is deleted.
+  A demonstration that cannot be applied is a picture, and pictures do not audit.
+
+### C — make what already exists citable  *(third, cheap)*
+
+- `docs/FINDINGS.md`: each real defect with its three-command reproduction and
+  the snapshot hash it was measured on.
+- Drifted numbers removed wherever they live; `make status-check` in CI is the
+  guard, not the habit.
+- The GitHub Action listed on the Marketplace, one quickstart page.
+
+### D — structure and clarity  *(standing constraint, not a phase)*
+
+The owner's warning, 2026-12-03: *"不要让用户或者评委感到很混乱…他拿到这个东西不知道在干什么，感觉什么都有"*. That failure is already visible in places — commands without a stated audience, pages that show everything they could show.
+
+The test a stranger applies in the first sixty seconds:
+
+1. **What is this?** one sentence, no jargon, on whichever surface they landed.
+2. **What does it measure, and what does it refuse to measure?** structure, not price.
+3. **Where is the evidence?** a link to a file they can hash.
+4. **What do I do next?** exactly one obvious first action.
+
+Rules that follow:
+
+- One fact, one home. Two places that print the same number are two places that
+  will disagree — this project has fixed that bug five times already.
+- A new capability is added only with the place it lives in the IA decided at the
+  same time. "There is now a 14th command" is not progress if nobody can say who
+  it is for.
+- Prefer deleting to adding. A page that explains three things clearly beats a
+  page that shows nine.
+- Aesthetic is part of structure: alignment, consistent naming (`as2ay` brand,
+  `assay` binary — never mixed in one sentence without saying so), movement that
+  means something.
+
+---
+
+## Syncing is part of the work, not a follow-up
+
+The owner, 2026-12-03: *"你相关的提交和修改之后，你要同步到仓库、说明文件、比赛平台的描述/进展/阶段性成果，你自己记得及时更新"*.
+
+A round is not finished when the code is pushed. It is finished when every
+surface that makes a claim about it has been checked:
+
+| surface | when it must change | how |
+|---|---|---|
+| repo commit | always | one commit per round, message says what changed and why |
+| `docs/STATUS.md` | anything countable changed | `make status` (never by hand) |
+| `README.md` | a claim, table or preview is now wrong | regenerate via `make status` / `make assets` |
+| `CHANGELOG.md` | a release | entry above the version, in the file's own voice |
+| `docs/LOOP-STATE.md` | every round | header rewritten, not appended |
+| site (`site/`) | a number, claim or chart is affected | rebuild, lint, screenshot, then deploy |
+| **HackQuest project page** | user-visible progress | description / 进展 / 阶段成果 — see below |
+
+**HackQuest, concretely.** The entry is at
+`hackquest.io/zh-cn/projects/assay-oyU3RK`. Its hard limits: milestone title 50
+chars, milestone description 200, project name 80, summary 200. Text beyond that
+is truncated **silently**, so count before publishing. The rich-text description
+is tiptap: replace a paragraph by selecting it and `document.execCommand
+("insertText")`; insert an image via the toolbar's 图片 → 从电脑上传, which is the
+only path that creates the `<input type=file>`. Anything published there must
+already be true on `main` — the record cites the repo, never the reverse.
+
+---
+
+## What exists (check, do not quote)
+
+- `assay` on PyPI as `assay-bittensor`; `assay` was taken. Trusted Publishing, so
+  there is no token — the upload runs in GitHub Actions.
+- A recorder runs twice a day (`launchd`, `io.as2ay.history`) and its store is
+  `~/.cache/assay/history/`, one JSONL per netuid.
+- `assay history --report|--html|--csv|--csv-docs` write a dated page and its
+  export; `make publish-reports` moves the set into `site/reports/`, refusing a
+  partial one. The site serves them from there.
+- Real verdicts exist for SN22, SN34 and the RaoFoundation template.
+- The site is `as2ay` (Next.js in `site/`), deployed on Vercel.
+
+## Non-negotiable
+
+- **Never invent a number.** CSV row, test, or recorded observation — else omit.
+- **Never let the harness choose a threshold.** Thresholds come from the subnet's
+  own source.
+- **A refusal is a result.** Exit 3 with a reason beats a fabricated verdict.
+- **Structure, not value.** Who gets paid and how unevenly. No price prediction;
+  any score says so on the same screen.
+- **Read `docs/LOCK.md` before writing.** If `HOLDER` is not `none`, stay in scope
+  or work read-only.
+- **Commit and push every round.** `GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/true
+  git -c http.version=HTTP/1.1 push`; without those, a background run waits on a
+  credential prompt and the hang reads as a dead network.
+- **Tests before a version bump.** `make status-check`; version agrees across
+  `pyproject.toml`, `__init__.py`, `CHANGELOG.md`.
+- **Sync before closing the round** (the table above).
 
 ## Anti-stall
 
-If a round finds nothing worth doing, that is a signal the priority list is wrong, not that the work is done. Look at what a stranger would ask first — "what does this actually measure?", "where is the evidence?", "why should I believe it?" — and answer that in the repository or on the site.
+If a round finds nothing worth doing, the priority list is wrong, not the work
+finished. Look at what a stranger asks first — "what does this measure?", "where
+is the evidence?", "why believe it?" — and answer it in the repo or on the site.
 
 Do not report progress in a file nobody reads. The commits are the progress.
 
 ## Do not
 
 - Do not open a second loop while one is running.
-- Do not post anywhere on the owner's behalf. If outreach is wanted, write the text; the owner sends it.
-- Do not touch `components/hero-background.tsx`.
-- Do not rebuild the UI.
+- Do not post anywhere on the owner's behalf. Write the text; the owner sends it.
+- Do not touch `site/components/hero-background.tsx`.
+- Do not rebuild the UI; fix it. Clarity is a constraint, not a licence to redesign.
+- Do not spend a round on a number nobody cited.

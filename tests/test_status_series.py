@@ -62,7 +62,11 @@ def test_every_read_is_accounted_for_in_the_pass_split():
     shape = gen_status.series_shape()
     assert shape is not None
     assert shape["full_passes"] * shape["full_size"] + shape["stray_reads"] == shape["reads"]
-    assert shape["passes"] == shape["full_passes"] + (1 if shape["stray_reads"] else 0)
+    # Every pass is either a full one or a smaller one. The assertion used to
+    # allow for exactly one smaller pass, which was true of a 30-subnet panel
+    # with a single earlier record and false the moment a whole-network pass
+    # landed beside nine half-day passes: 10 passes, 1 full, 9 smaller.
+    assert shape["passes"] == shape["full_passes"] + shape["small_passes"]
 
 
 def test_the_window_is_the_csv_window():

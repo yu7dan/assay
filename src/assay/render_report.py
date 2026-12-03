@@ -273,7 +273,7 @@ def render(
     add(f"<title>Subnet structure report — {_esc(as_of)}</title>")
     add(
         '<meta name="description" content="What changed in the paid miner set of '
-        f'the {len(rated)} largest Bittensor subnets over {_esc(window)}.">'
+        f'the {len(trends)} Bittensor subnets the recorder reads, over {_esc(window)}.">'
     )
     add(f"<style>{CSS}</style></head><body><div class=\"wrap\">")
 

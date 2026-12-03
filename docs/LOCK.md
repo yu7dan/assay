@@ -25,13 +25,12 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-02 09:26
-SCOPE:  — (released: 0.9.41. The page prints the sha256 of the export beside
-        it, with that export's row count and last block, from one string both
-        renderers print; the footer states its UTC offset instead of `%Z`, which
-        is empty on this machine. The published markdown was one column behind
-        its own CSV (`pass`) and has been regenerated. `data/scan-2026-12-02.json`
-        was committed by the owner's assistant at 09:17, not by me.)
+SINCE:  2026-12-03 22:55
+SCOPE:  — (released: 0.9.42. The recorder writes each read as it lands, under a
+        deadline, and retries on scan's ladder; the panel is every registered
+        subnet instead of the top 30; the coverage line states the shape of the
+        gap instead of listing 99 names; two tests that had expired or pinned
+        yesterday's export were repaired.)
 ```
 
 ## Why a file and not a convention

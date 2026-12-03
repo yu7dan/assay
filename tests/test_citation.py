@@ -20,6 +20,7 @@ row count is the file's, and the two renderers print one identical sentence.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import re
 from pathlib import Path
@@ -30,6 +31,14 @@ from assay import cli
 from assay import history as H
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def today() -> str:
+    """The export is named for the day it was written, so the test asks the
+    same question the CLI does rather than pinning a date that expires.
+    This test failed on 2026-12-03 for exactly that reason: it named
+    `series-2026-12-02.csv` and the exporter had moved on overnight."""
+    return datetime.date.today().isoformat()
 
 
 def obs(netuid: int, ts: float, *, block: int, name: str = "TestSubnet") -> H.Observation:
@@ -111,7 +120,7 @@ def test_the_hash_in_the_page_is_the_hash_of_the_file_beside_it(tmp_path):
     store = tmp_path / "store"
     build_store(store)
     out = run_report(store, tmp_path, html=True)
-    export = tmp_path / "series-2026-12-02.csv"
+    export = tmp_path / f"series-{today()}.csv"
 
     digest = hashlib.sha256(export.read_bytes()).hexdigest()
     page = out.read_text(encoding="utf-8")
@@ -173,9 +182,10 @@ def test_the_citation_names_the_file_the_reader_has_and_how_to_check_it(tmp_path
     store = tmp_path / "store"
     build_store(store)
     page = run_report(store, tmp_path, html=True).read_text(encoding="utf-8")
-    assert "series-2026-12-02.csv" in citation_of(page, html=True)
+    name = f"series-{today()}.csv"
+    assert name in citation_of(page, html=True)
     # A command that works without the tool that wrote the page.
-    assert "shasum -a 256 series-2026-12-02.csv" in page
+    assert f"shasum -a 256 {name}" in page
     # And the warning that makes the hash necessary rather than decorative.
     assert "not a frozen document" in page
 

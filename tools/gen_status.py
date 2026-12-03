@@ -253,6 +253,7 @@ def series_shape() -> dict | None:
         "passes": len(sized),
         "full_passes": sum(1 for size in sized if size == max(sized)),
         "full_size": max(sized),
+        "small_passes": sum(1 for size in sized if size < max(sized)),
         "stray_reads": sum(size for size in sized if size < max(sized)),
     }
 
@@ -275,9 +276,12 @@ def build_series() -> str:
     # this page exists to end, not one to introduce.
     reads = f"**{shape['reads']}** chain reads in {shape['passes']} recording passes"
     if shape["full_passes"] and shape["stray_reads"]:
+        _small = f"{shape['small_passes']} smaller " + (
+            "pass" if shape["small_passes"] == 1 else "passes"
+        )
         reads += (
             f" — {shape['full_passes']} covering the whole {shape['full_size']}-subnet"
-            f" panel, {shape['stray_reads']} earlier reads outside it"
+            f" panel, {shape['stray_reads']} earlier reads in {_small}"
         )
 
     cells = [

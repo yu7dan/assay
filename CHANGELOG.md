@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.9.42 — 2026-12-03
+
+### The recording pass could lose everything to one stalled read
+
+`assay history --record --top 130` read 106 subnets and then stopped at netuid
+123: a websocket the proxy had reset, an exception raised inside an asyncio
+callback, and a synchronous read that waited forever. The old code collected
+every observation first and wrote them after the loop, so the 106 good reads were
+lost with the one bad one — the store gained nothing that afternoon, and the last
+line of the log was a traceback rather than a count.
+
+Three changes, all in the recorder:
+
+- **Each read has a deadline.** `FETCH_TIMEOUT_SECONDS` (75 s), enforced from a
+  daemon thread, so a socket that never answers returns instead of hanging the run.
+- **Each success is written when it lands.** A stall costs the subnet it stalled
+  on, not the pass.
+- **Failures are retried on the ladder `scan` already uses** — 2 s, 6 s, 15 s —
+  and the ones that still fail are named one per line and counted. Exit 3 means
+  "measured something, could not measure all of it".
+
+The same command re-run: **130 of 130 subnets, 130 observations appended, no
+unread.** Five tests in `tests/test_record_ladder.py` pin the three properties —
+failure retried, stall abandoned at the deadline, partial pass keeps what it read.
+
+### The coverage line stopped listing the network
+
+Once a pass reads everything, the report's coverage section listed 99 subnet
+names inside one sentence: true, unreadable, and standing between a reader and
+the table it introduces. A gap of eight or fewer subnets is still named; a larger
+one states its shape (`98 with 1 read, 1 with 2 reads`) and leaves the names to
+the export, one per row. Fixed with it: "1 full passes", "1 recording passes of
+130 subnets each", and a subtitle that still called the panel *the largest
+subnets* after it had become every subnet the recorder reads.
+
+### A test that expired overnight
+
+`tests/test_citation.py` named `series-2026-12-02.csv` and failed on 12-03: the
+export is named for the day it was written. The date now comes from the same
+place the CLI gets it, so the property under test is the property, not the date.
+
+
 ## 0.9.41 — 2026-12-02
 
 ### The page a stranger cites could not say which file they were reading

@@ -1153,6 +1153,7 @@ def cmd_history(args: argparse.Namespace) -> int:
         return 0
 
     # ---- record -----------------------------------------------------------
+    partial_pass = False
     if args.record:
         netuids = list(args.netuid or [])
         if args.top:
@@ -1167,23 +1168,46 @@ def cmd_history(args: argparse.Namespace) -> int:
             print("assay: --record needs --netuid or --top", file=sys.stderr)
             return 2
 
-        observations = []
-        for netuid in dict.fromkeys(netuids):
-            try:
-                snap = fetch_metagraph(netuid, network=args.network, use_cache=True)
-                observations.append(hist_mod.Observation.from_snapshot(snap))
-                print(f"  recorded netuid {netuid}", file=sys.stderr)
-            except ChainUnavailable as exc:
-                print(f"assay: netuid {netuid} skipped — {exc}", file=sys.stderr)
-            except Exception as exc:
-                print(f"assay: netuid {netuid} skipped — {type(exc).__name__}", file=sys.stderr)
+        # Every success is written the moment it lands. The pass used to write
+        # once, after the loop, so one read that never returned took the other 106
+        # with it (2026-12-03). A partial pass is still worth keeping: it is 106
+        # real observations, and the ones that failed are named below.
+        written = 0
+        too_recent: list[int] = []
 
-        written = hist_mod.record(observations, store=store)
+        def keep(obs) -> None:
+            nonlocal written
+            if hist_mod.record([obs], store=store):
+                written += 1
+                print(f"  recorded netuid {obs.netuid}", file=sys.stderr)
+            else:
+                too_recent.append(obs.netuid)
+                print(
+                    f"  netuid {obs.netuid} already read in the last 30 minutes",
+                    file=sys.stderr,
+                )
+
+        accepted, unread = hist_mod.collect_observations(
+            netuids, network=args.network, on_observation=keep
+        )
+
         print(
-            f"\n  {written} observation(s) appended"
-            + (f" ({len(observations) - written} skipped as too recent)" if len(observations) > written else ""),
+            f"\n  {written} observation(s) appended from {len(dict.fromkeys(netuids))} subnet(s)"
+            + (f"; {len(too_recent)} already read this half-hour" if too_recent else ""),
             file=sys.stderr,
         )
+        if unread:
+            # A planned partial pass reports itself. Silence here is how a report
+            # ends up calling a 106-subnet panel "the network".
+            for netuid, reason in sorted(unread.items()):
+                print(f"  unread {netuid} — {reason}", file=sys.stderr)
+            print(
+                f"  {len(unread)} of {len(dict.fromkeys(netuids))} could not be read; "
+                "everything else is recorded",
+                file=sys.stderr,
+            )
+        partial_pass = bool(unread)
+
 
     # ---- read -------------------------------------------------------------
     if args.netuid:
@@ -1342,7 +1366,9 @@ def cmd_history(args: argparse.Namespace) -> int:
                 "the page to match if that is not what you meant.",
                 file=sys.stderr,
             )
-        return 0
+        # Exit 3 for "measured something, could not measure all of it". The
+        # scheduled recorder logs it; a reader who runs it by hand sees it too.
+        return 3 if partial_pass else 0
 
     if args.format == "json" and len(trends) == 1:
         print(hist_mod.render_trend_json(trends[0]))
@@ -1354,7 +1380,7 @@ def cmd_history(args: argparse.Namespace) -> int:
         print(hist_mod.render_trend(trends[0], color=not args.no_color))
     else:
         print(hist_mod.render_table(trends, color=not args.no_color))
-    return 0
+    return 3 if partial_pass else 0
 
 
 def cmd_live(args: argparse.Namespace) -> int:

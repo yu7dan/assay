@@ -115,8 +115,11 @@ def test_the_committed_export_reproduces_the_split_its_report_prints():
 
     text = report.read_text()
     assert f"**{len(rows)}** chain reads" in text
-    assert f"**{len(full)}** recording passes of {widest} subnets each" in text
-    assert f"{len(full) * widest} in the {len(full)} full passes" in text
+    _each = " each" if len(full) > 1 else ""
+    _label = f"{len(full)} pass" if len(full) == 1 else f"{len(full)} passes"
+    assert f"**{_label}** of {widest} subnets{_each}" in text
+    _full = f"{len(full)} full pass" if len(full) == 1 else f"{len(full)} full passes"
+    assert f"{len(full) * widest} in the {_full}" in text
     assert earlier == len(rows) - len(full) * widest
 
 

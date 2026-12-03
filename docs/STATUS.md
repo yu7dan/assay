@@ -16,11 +16,11 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.41 |
-| Tests | 601 passing |
+| Version | v0.9.42 |
+| Tests | 606 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 12 |
-| Panel | 32 subnets · 182 chain reads since 2026-11-28 · `assay history` |
+| Panel | 130 subnets · 372 chain reads since 2026-11-28 · `assay history` |
 <!-- /gen:stats -->
 
 | Runtime deps | none (bittensor is an optional extra) |
@@ -166,12 +166,12 @@ snapshot of one:
 <!-- gen:series -->
 | | |
 |---|---|
-| Panel | **32** subnets recorded, 30 with three or more reads, 2 still below that |
-| Reads | **182** chain reads in 7 recording passes — 6 covering the whole 30-subnet panel, 2 earlier reads outside it |
-| Window | 2026-11-28T16:04Z → 2026-12-01T22:18Z (3.3 days) |
-| Blocks | 9,604,793 → 9,629,950 |
-| Newest report | `reports/structure-2026-12-02.md`, with its `.html` — written by v0.9.41 |
-| The rows | `reports/series-2026-12-02.csv` — every cell above counted from it |
+| Panel | **130** subnets recorded, 31 with three or more reads, 99 still below that |
+| Reads | **372** chain reads in 10 recording passes — 1 covering the whole 130-subnet panel, 242 earlier reads in 9 smaller passes |
+| Window | 2026-11-28T16:04Z → 2026-12-03T14:29Z (4.9 days) |
+| Blocks | 9,604,793 → 9,641,997 |
+| Newest report | `reports/structure-2026-12-03.md`, with its `.html` — written by v0.9.41 |
+| The rows | `reports/series-2026-12-03.csv` — every cell above counted from it |
 <!-- /gen:series -->
 
 The panel is `assay history --record --top 30` — the registered subnets with the
