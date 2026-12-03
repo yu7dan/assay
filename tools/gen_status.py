@@ -35,6 +35,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs" / "STATUS.md"
+REPORTS_README = ROOT / "reports" / "README.md"
+PANEL_OPEN = "<!-- gen:panel -->"
+PANEL_CLOSE = "<!-- /gen:panel -->"
+REPORTS_CURRENT_OPEN = "<!-- gen:reports-current -->"
+REPORTS_CURRENT_CLOSE = "<!-- /gen:reports-current -->"
 STATS_OPEN, STATS_CLOSE = "<!-- gen:stats -->", "<!-- /gen:stats -->"
 TIERS_OPEN, TIERS_CLOSE = "<!-- gen:tiers -->", "<!-- /gen:tiers -->"
 #: The loop's working memory. It opens by claiming that a stale number here makes
@@ -314,6 +319,55 @@ def build_series() -> str:
     return "\n".join(lines)
 
 
+def build_panel_note() -> str:
+    """The sentence that says what the panel is, with the size taken from the CSV.
+
+    It read "the panel is `assay history --record --top 30`" for two releases
+    after the recorder had been asked for 130 — a doc sentence describing a
+    schedule nobody was running any more.
+    """
+    shape = series_shape()
+    size = shape["full_size"] if shape else 30
+    return (
+        f"The panel is `assay history --record --top {size}` — the registered "
+        "subnets with the most neurons on the chain, root excluded, chosen by size "
+        "and not by anything this project finds interesting."
+    )
+
+
+def build_reports_current() -> str:
+    """The newest report, named by the generator instead of by hand.
+
+    `reports/README.md` carried a "**current.**" paragraph under a date heading,
+    so the one page that tells a reader which report to open pointed at the one
+    from two days ago. The pointer is derived now, and the deadline is the
+    directory listing: whichever date sorts last.
+    """
+    md = _newest_report("structure-*.md")
+    if md is None:
+        return "no report has been generated yet"
+    date = md.stem.split("-", 1)[1]
+    shape = series_shape()
+    lines = [
+        f"**Start here:** [`{md.name}`]({md.name}) "
+        f"(`{md.with_suffix('.html').name}` for the page the site serves).",
+        "",
+    ]
+    if shape is not None and shape["csv"].name.endswith(f"{date}.csv"):
+        lines.append(
+            f"Its evidence is `{shape['csv'].name}` — {shape['reads']} rows over "
+            f"{shape['subnets']} subnets, window {shape['first']:%Y-%m-%dT%H:%MZ} → "
+            f"{shape['last']:%Y-%m-%dT%H:%MZ}, blocks "
+            f"{shape['block_first']:,} → {shape['block_last']:,}."
+        )
+    else:
+        lines.append(
+            f"Its evidence is the `series-{date}.csv` beside it; every number in the "
+            "report is counted from those rows."
+        )
+    return "\n".join(lines)
+
+
 def build_readme_series_row() -> str:
     """The README's one-line series summary, counted from the committed export.
 
@@ -526,6 +580,7 @@ def splice_inline(
 
 def render() -> str:
     text = PAGE.read_text()
+    text = splice_inline(text, PANEL_OPEN, PANEL_CLOSE, build_panel_note())
     text = splice(text, STATS_OPEN, STATS_CLOSE, build_stats())
     text = splice(text, SERIES_OPEN, SERIES_CLOSE, build_series())
     text = splice(text, TIERS_OPEN, TIERS_CLOSE, build_tiers())
@@ -577,8 +632,21 @@ def render_readme() -> str:
     return splice_inline(text, LIVE_OPEN, LIVE_CLOSE, build_readme_live())
 
 
+def render_reports_readme() -> str | None:
+    """reports/README.md with its "start here" pointer derived, prose untouched."""
+    if not REPORTS_README.is_file() or REPORTS_CURRENT_OPEN not in REPORTS_README.read_text():
+        return None
+    return splice_inline(
+        REPORTS_README.read_text(),
+        REPORTS_CURRENT_OPEN,
+        REPORTS_CURRENT_CLOSE,
+        build_reports_current(),
+    )
+
+
 def main(argv: list[str]) -> int:
     fresh = render()
+    reports_readme = render_reports_readme()
     readme = render_readme()
     loop = render_loop() if LIVE_OPEN in LOOP.read_text() else None
     checkpoint = render_checkpoint() if CP_RUN_OPEN in CHECKPOINT.read_text() else None
@@ -590,6 +658,7 @@ def main(argv: list[str]) -> int:
                 (README, readme),
                 (LOOP, loop),
                 (CHECKPOINT, checkpoint),
+                (REPORTS_README, reports_readme),
             )
             if want is not None and path.read_text() != want
         ]
@@ -617,6 +686,9 @@ def main(argv: list[str]) -> int:
     if checkpoint is not None and checkpoint != CHECKPOINT.read_text():
         CHECKPOINT.write_text(checkpoint)
         print(f"rewrote {CHECKPOINT.relative_to(ROOT)} (evidence blocks)")
+    if reports_readme is not None and reports_readme != REPORTS_README.read_text():
+        REPORTS_README.write_text(reports_readme)
+        print(f"rewrote {REPORTS_README.relative_to(ROOT)} (start-here pointer)")
     return 0
 
 

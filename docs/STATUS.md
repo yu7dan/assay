@@ -174,9 +174,7 @@ snapshot of one:
 | The rows | `reports/series-2026-12-03.csv` — every cell above counted from it |
 <!-- /gen:series -->
 
-The panel is `assay history --record --top 30` — the registered subnets with the
-most neurons on the chain, root excluded, chosen by size and not by anything this
-project finds interesting. A subnet that drops out of that set stops being read
+<!-- gen:panel -->The panel is `assay history --record --top 130` — the registered subnets with the most neurons on the chain, root excluded, chosen by size and not by anything this project finds interesting.<!-- /gen:panel --> A subnet that drops out of that set stops being read
 and stays in the store, because a panel that silently deletes its dropouts is not
 a longitudinal record. The recorder runs twice a day from `launchd` and appends
 one JSONL line per read; `assay history --report` and `--html` render the window,
@@ -194,9 +192,10 @@ Three rules the page follows, because a longitudinal claim is easy to overstate:
 - **A subnet that paid nobody is not a subnet that held.** Zero on every read is
   the observation; it is counted apart from the subnets whose structure held.
 
-What the window is not: 30 subnets out of the network, days long, and silent on
-price. It is a record of who was paid and how unevenly, taken at a block anyone
-with a node can return to.
+What the window is not: a price series, a forecast, or a verdict on anyone's
+intent. It is a record of who was paid and how unevenly, taken at a block anyone
+with a node can return to — and the panel it covers is named, with its size, in
+the sentence above rather than in this one.
 
 ## What's built
 

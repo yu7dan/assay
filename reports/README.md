@@ -6,9 +6,9 @@ name per date: `structure-<date>.md` and its `.html` twin are the report,
 the tool rewrote is moved to `superseded/`, keeping its content and naming the
 version that printed it.
 
-**Start here:** the newest `structure-<date>.md`. The one the site serves is
-always the last date in this directory — a pointer written as a filename is a
-pointer that goes stale, and this file has no generator to keep it true.
+<!-- gen:reports-current -->**Start here:** [`structure-2026-12-03.md`](structure-2026-12-03.md) (`structure-2026-12-03.html` for the page the site serves).
+
+Its evidence is `series-2026-12-03.csv` — 372 rows over 130 subnets, window 2026-11-28T16:04Z → 2026-12-03T14:29Z, blocks 9,604,793 → 9,641,997.<!-- /gen:reports-current -->
 
 ## Citing a number from one of these
 
@@ -30,7 +30,7 @@ panel was set.
 
 | file | what it is |
 |---|---|
-| `structure-2026-12-01.md` / `.html` | **current.** 31 subnets recorded, 30 with a direction, 1 below three observations (netuid 64, Chutes, one point). Panel window: 2026-11-29T09:42Z → 2026-12-01T10:17Z, 2.0 days, blocks 9,611,770 → 9,626,349 — this is the one the tables are computed from. The store's window is wider (2026-11-28T16:04Z →, 2.8 days) because an earlier record read two subnets before the panel was set; one of them, netuid 8, is a panel member whose series therefore starts a day before any full pass. |
+| `structure-2026-12-01.md` / `.html` | the report for 2026-12-01. Its numbers are in the file, where they cannot drift from the rows under it; the section above points at whichever date is newest. |
 | `series-2026-12-01.csv` | the observations the report is computed from — one row per chain read, 152 rows. The `network` column is `finney` on the 30 rows written since 0.9.13 and empty on the other 122, which predate the field; it was not backfilled, and empty means not recorded rather than "mainnet". |
 | `series-2026-12-01.columns.md` | what each column of that CSV means — 13 columns. |
 | `network-2026-12-01.html` | a different measurement: one read of the whole network, not the time series. |
