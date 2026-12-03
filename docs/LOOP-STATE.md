@@ -5,41 +5,24 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 02:05 (0.9.43 — **the page and the CSV it cites were
-never compared, and the step that put them on the site was a person.** Track A3
-of `LOOP-PROMPT.md`, in the order the failure hurts. First: every report since
-0.9.19 ends `series-<date>.csv … has sha256 <hash>`, and
-`tools/publish_reports.py` copied page and export into `site/reports/` while
-checking only that the three named files were present. Presence is not agreement:
-a page from one run and a CSV from another both arrive intact and both pass that
-check. Publish now reads the citation back out of each page it lands and hashes
-the bytes beside it; a mismatch is exit 1 naming both prefixes. The two
-`structure-2026-12-01` pages cite nothing (written before the citation existed)
-and are noted, not failed — a rule that had to be silenced for the old record
-would be switched off for the new one inside a week. Measured against the
-committed set: 14 files copied, 12-02 and 12-03 hash to their own CSVs; against a
-deliberately stale pair (the 12-02 CSV dropped beside a 12-04 page) it refuses
-with `0 file(s) copied … exit 1`. Second: the recorder runs twice a day and
-everything after it was a person — four `assay history` invocations, a copy, a
-commit. `tools/daily_export.py` / `make daily` does the four writes through the
-CLI (not a second implementation of it), publishes, and then re-reads the copy;
-exit 0 published and agree, 1 exported but the set contradicts itself, 2 nothing
-to export so nothing is published. Both pages are written before either is
-published, because each renderer writes its own copy of the export and the second
-wins. Run end to end against the real store (372 reads, into `/tmp`, so no
-committed report moved): four files, `sha256 c022f36c… matches its page` — the
-same bytes as the 12-03 export, since no read had arrived between them, which is
-what a content hash means. 618 tests, `make status-check` clean, 12 of them in
-`tests/test_publish_reports.py`. **`~/.local/bin/assay-record-history` now calls
-it after every pass** (a file outside this repo, changed 2026-12-04 02:00; the
-installed line is `"$PY" "$DAILY"`, verified from a clean `env -i` because that
-is the launchd condition that killed an earlier version). The first live run is
-the 06:10 launchd pass — check `~/.cache/assay/record.log` for the `published`
-line and for whether a `reports/structure-2026-12-04.*` set lands, which then
-needs the site repo committed so the deploy sees it. Next: the site is still a
-separate repo, so publication reaches Vercel only when someone commits
-`site/reports/` — that gap is where track A stops next (A4: commit+push, or a
-freshness line the site can print itself).
+Last updated: 2026-12-04 02:45 (**the defects were the best evidence this project
+had and they lived in three documents in three formats.** Four real findings — the
+RaoFoundation template losing 3 of 7, SN34 paying a Sybil farm 0.545 against a
+0.40 limit, SN22 refusing one scenario rather than passing it, SN44 paying a stale
+replay 6× honest — were recorded in `LOOP-STATE.md` prose, in the table in
+`examples/real/README.md`, and in the hackathon description, with every number
+typed by hand into whichever document it landed in. `tools/gen_findings.py` runs
+the four adapters, reads the verdicts out of `assay run -f json`, hashes each
+adapter, and writes both `docs/FINDINGS.md` and `site/lib/findings.json` — one
+generator, two surfaces, so the repo page and the docs page cannot disagree. An
+INVALID verdict is a row with its reason, never a pass. `make status-check` now
+compares both files against a fresh run. Found while linking it: the README's
+"Recorded series" row still said 31 subnets / 152 reads / 2.8 days, two releases
+after the export grew to 130 / 372 / 4.9 — it is generated now, from the same CSV
+as every other series number. On the site the findings sit under Evidence beside
+the reward-model check, because those are the two pages a sceptical reader asks
+for first. 5 tests in `tests/test_findings.py`, suite green, status-check green,
+deployed, 390px clean, and the milestone is on the HackQuest page.
 
 Previous header (2026-12-03 22:55, 0.9.42 — **the recorder could lose an entire
 pass to one stalled read, and the panel covered a quarter of the network.** Two
