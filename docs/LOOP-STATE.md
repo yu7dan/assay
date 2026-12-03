@@ -28,12 +28,19 @@ and `lib/facts.ts` existed but nothing imported them, so the panels typed
 `assay btauth verify`, a command that does not exist — `assay conformance` does
 that job. Both fixed, `sync-facts` now feeds the version.
 
-Known, not fixed: `weight_copying` judges the *mean* of its copier/target pairs
-while its detail prints the worst one, so a mechanism that pays one copier in
-full and starves the other can average under the 0.25 limit. Changing it to the
-worst pair moves committed numbers in `examples/real/README.md` (hand-typed
-transcripts) and `FINDINGS`, so it wants its own round with the transcripts
-regenerated in the same commit.
+Known, not fixed, and both want a round of their own:
+
+- `weight_copying` judges the *mean* of its copier/target pairs while its detail
+  line prints the worst one, so a mechanism that pays one copier in full and
+  starves the other averages under the 0.25 limit. Moving it to the worst pair
+  changes committed numbers in `examples/real/README.md` (hand-typed transcripts)
+  and `FINDINGS`, so the transcripts have to be regenerated in the same commit.
+- The HackQuest description contradicts itself about the scan: one paragraph says
+  "of the 130, 67 have a usable sample — median 20 earning miners", a later one
+  says "65 with a usable sample; median 24 paid miners per subnet". Two
+  snapshots, typed by hand a day apart, disagreeing on a public page. The next
+  round should compute both from the newest `site/lib/data/` scan and state it
+  once — the version and test counts on that page were corrected this round.
 
 Previous header (2026-12-04 02:45 — **the defects were the best evidence this project
 had and they lived in three documents in three formats.** Four real findings — the
