@@ -43,6 +43,12 @@ printed the scan's own count and nothing beside it. They now print "132 of 132
 subnets the chain listed" — or, when the scan was handed its own netuids and
 never ranked the registry, its count and no ratio at all.
 
+Publishing that report found two more: the Coverage bullet and the paragraph
+under it both said the panel was the whole network, and the HTML page printed
+"**1** full recording **passes** of 132 subnets" while the markdown beside it
+said "1 pass". One fact, one home — the bullet counts and the paragraph
+concludes — and one grammar, from the helper both renderers now share.
+
 ## 0.9.46 — 2026-12-04
 
 ### The repair, shown as a subtraction

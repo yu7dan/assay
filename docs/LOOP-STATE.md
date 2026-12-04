@@ -5,7 +5,7 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 12:34 (**"130 subnets" was a panel size standing in for
+Last updated: 2026-12-04 12:50 (**"130 subnets" was a panel size standing in for
 the network.** Track A's first obligation is coverage as a first-class number, and
 this project has been printing the numerator alone since the panel was set. The
 chain listed 131 on 2026-12-03 — `site/lib/data/scan-2026-12-03.json` counts 131 —
@@ -58,6 +58,22 @@ the last surface printing a numerator alone — `coverage_phrase` in `scan.py` i
 the one function the table, the markdown and the count fallback all use, so the
 ratio and its refusal cannot drift apart.
 
+Publishing the 12-04 report then exposed two defects inside the page a judge
+would read first, both fixed on the same commit. The Coverage bullet said the
+panel was "the whole network as the chain reported it" and the paragraph under
+it said the same thing again in other words — one fact, one home: the bullet is
+the ratio, the paragraph concludes. And the HTML page printed "**1** full
+recording **passes** of 132 subnets": the markdown renderer had a `_passes()`
+helper for exactly this and the HTML renderer had its own sentence without one.
+Both now say "1 full pass</b> of 132 subnets" and a test renders a one-pass panel
+through both, because the two renderers are two spellings of one number.
+
+Found and not fixed: `/reports/<slug>` overflows a phone viewport — 556px of
+document on a 390px screen, 543 on the 12-03 page, so it predates this round.
+The wide table does sit in an `overflow-x: auto` wrapper, so the table scrolls;
+something else is 166px wider than the screen and the probe did not name it.
+That is a site round, not a tail of this one.
+
 This round's synced surfaces: `docs/STATUS.md` and the README via `make status`,
 `site/lib/findings.json` via `make findings`, the report pair and the site's
 `reports/` via `make daily`, the README's network preview rebuilt from today's
@@ -83,8 +99,11 @@ Known, not fixed, and each wants a round of its own:
   a tail of this one.
 - The HackQuest description still contradicts itself about the scan ("of the 130,
   67 have a usable sample" vs "65 with a usable sample") and says v0.9.44; the
-  0.9.46 text below is now one release stale as well. No browser tooling on this
+  0.9.47 text below is now one release stale as well. No browser tooling on this
   machine (`ego`, `herdr` absent), so there is still no logged-in session.
+- `/reports/structure-2026-12-04` scrolls horizontally at 390px (556px of
+  document). Pre-existing on 12-03 (543px), so not this round's; the table's own
+  wrapper scrolls, so the wide element is elsewhere and unnamed.
 - `--diff` has no committed before/after pair; the CLI playground's chain
   transcripts are still typed into the component rather than derived from
   `site/lib/data/`; `assay check` still has no recorded transcript anywhere.
@@ -639,7 +658,7 @@ this file opens with.
 | | |
 |---|---|
 | Version | v0.9.47 |
-| Tests | 691 passing |
+| Tests | 692 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-04.csv` — 634 chain reads, 132 subnets |

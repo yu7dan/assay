@@ -212,8 +212,22 @@ def test_the_page_says_which_subnets_it_records_and_why_those():
     html = render_report.render([narrow()], as_of="2026-12-01", panel_info=p)
     assert "most neurons" in html
     assert "netuid 0" in html
-    assert "3</b> full recording" in html
+    assert "3 full passes</b> of 30 subnets" in html
     assert "--record --top" not in html
+
+
+def test_one_full_pass_is_not_plural_anywhere_in_the_page():
+    """The 2026-12-04 page said "1 full recording passes of 132 subnets"."""
+    from assay.history import Panel, Pass
+
+    p = Panel(passes=(Pass(0.0, 60.0, (1, 2)),), members=2, steady=2, gaps=(), strays=())
+    html = render_report.render([narrow()], as_of="2026-12-01", panel_info=p)
+    assert "1 full pass</b> of 2 subnets" in html
+    assert "passes</b> of 2" not in html
+    from assay.history import render_report as render_md
+
+    md = render_md([narrow()], as_of="2026-12-01", panel_info=p)
+    assert "1 pass" in md and "1 passes" not in md
 
 
 def test_the_page_separates_an_ad_hoc_record_from_a_panel_member():

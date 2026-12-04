@@ -27,6 +27,7 @@ from .history import (
     Panel,
     Trend,
     Unranked,
+    _full_passes,
     _iso_utc,
     moved_spread,
     unfresh_sentence,
@@ -367,8 +368,8 @@ def render(
         )
     if panel_info is not None and panel_info.n_passes:
         add(
-            f'<p class="note"><b>{panel_info.n_full_passes}</b> full recording '
-            f"passes of {panel_info.panel_size} subnets. A pass is every "
+            f'<p class="note"><b>{_full_passes(panel_info.n_full_passes)}</b> '
+            f"of {panel_info.panel_size} subnets. A pass is every "
             "observation taken inside a single stretch of minutes; the count is "
             "what the twice-daily cadence actually delivered, and a pass the "
             "machine slept through is missing here rather than interpolated.</p>"
