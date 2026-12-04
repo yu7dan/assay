@@ -17,7 +17,7 @@ their scoring logic.
 | | |
 |---|---|
 | Version | v0.9.51 |
-| Tests | 741 passing |
+| Tests | 744 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 17 |
 | Panel | 132 of 132 subnets · 766 chain reads since 2026-11-28 · `assay history` |

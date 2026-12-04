@@ -253,7 +253,7 @@ pitch's credibility, not a weakness in it.
 | | |
 |---|---|
 <<<<<<< HEAD
-| Tests | <!-- gen:tests -->743<!-- /gen:tests --> passing |
+| Tests | <!-- gen:tests -->744<!-- /gen:tests --> passing |
 =======
 | Tests | <!-- gen:tests -->741<!-- /gen:tests --> passing |
 >>>>>>> 4f8374d (guards: the regression test actually runs the command, and the count follows it)

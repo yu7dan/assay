@@ -31,7 +31,7 @@ assay history --record --full-network  # append today's observation
 
 Without the `chain` extra the package still installs and all
 <<<<<<< HEAD
-<!-- gen:tests -->743<!-- /gen:tests --> tests still pass — the four chain-dependent
+<!-- gen:tests -->744<!-- /gen:tests --> tests still pass — the four chain-dependent
 =======
 <!-- gen:tests -->741<!-- /gen:tests --> tests still pass — the four chain-dependent
 >>>>>>> 4f8374d (guards: the regression test actually runs the command, and the count follows it)
