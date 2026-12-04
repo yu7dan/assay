@@ -24,15 +24,17 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-05 01:45
+HOLDER: none
+SINCE:  2026-12-05 02:12
 ```
 
-Scope: the site's cross-section is generated, not imported by date. Every page
-        reads one `site/lib/data/health-current.json` that
-        `tools/gen_site_facts.py` writes from the newest health + scan + registry
-        snapshots; the supply page's 12-02 prose and the dead `getNetworkMeta`
-        go with it. No version bump unless `src/` moves.
+Scope: released 2026-12-05 02:12 — the site's cross-section is generated. Every
+        page reads `site/lib/data/health-current.json`, written by
+        `tools/gen_site_facts.py` from the newest health + same-day scan +
+        registry passes; the dated imports, the supply page's 12-02 prose, the
+        typed hero card, the home x-ray's typed list and the board's stale block
+        went with it. `1c2acea`, site `98bbfba` + `8150bcd`. No version bump:
+        `src/` did not move.
 
 Previous scope, released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
         The 22:05 claim went stale with its work committed (`41e0b57`) and its

@@ -5,79 +5,59 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-05 00:03. **0.9.51 was released at 22:26 and then
-stopped: the release was real, its sync was not. This round finished the sync,
-and fixed the misread the new panel exposed — at 390 a table row wrapped, and
-`0.9900` and `66` sat under another subnet's name.**
+Last updated: 2026-12-05 02:10. **The site's front page and every page under
+it now read one generated cross-section. The round before had moved the pill to
+`2026-12-04 · 132 subnets`; six modules still imported `health-2026-12-02.json`,
+so the home x-ray said `75 of 130` where the 12-04 rows say 74, and the board,
+the detail pages and the command palette showed the older read under the newer
+date.**
 
-The 22:05 round claimed the lock, committed `41e0b57` (`assay health` names the
-two reads it joins, `-f json` divides by the whole board, `--snapshot` renders a
-saved export, the studio's last hand-typed panel became generated), pushed the
-tag, and went no further. `LOCK.md` still said `HOLDER: loop`, `LOOP-STATE.md`
-still carried the 21:47 header, and the site's half of the round — `facts.json`,
-`findings.json`, `studio-samples.json`, the health card — sat on disk in no
-commit, unbuilt and unpublished. The lock was 46 minutes stale when this round
-read it, so it was taken per `LOCK.md`.
+The defect was already on the deployed page: the hero device card printed
+`35 paid · Top-1 16.7%` for SN19, digits typed when the snapshot was 12-02; the
+same subnet in the 12-04 rows is `34 paid · 15%`. The `/subnets` topbar printed
+`200.65 τ/ep #9,628,935`, a 12-02 block beside a 12-04 total.
 
-**0.9.51 is released, not merely bumped.** `v0.9.51` is pushed and
-`pypi.org/pypi/assay-bittensor/json` reports 0.9.51 (read this round). 721 tests
-on `main`, `make status-check` clean. No bump now: nothing in `src/` moved, and
-the wheel the site prints is 0.9.51.
+`tools/gen_site_facts.py` now writes `site/lib/data/health-current.json` beside
+`site-facts.json`: the health pass's rows, the five payout columns from the same
+day's scan, and `discord` from the registry pass the health snapshot names. It
+refuses a scan from another date, a health row the scan did not read, and a
+missing registry pass; `make status-check` compares both files to a fresh
+merge. Six imports moved to it, the two dated health files left
+`site/lib/data/`, and `getNetworkMeta` (the last home for the literal
+`2026-12-02` fallback) is gone. The supply page no longer describes itself as the
+12-02 cross-section; a date is printed only when the snapshot recorded one.
 
-**The first defect was already on `main`.** Two docs pages merged while the loop
-was mid-release (`docs/TEAM_BIO.md`, `docs/PROJECT_PAGE_FIELDS.md`), taking the
-generated docs count from 13 to 15 — so `make status-check` failed on a clean
-checkout. Regenerated with `make status`; by the time this commit landed, the
-docs branches on `origin/main` had regenerated the same page (15 pages, 721
-tests), so the fix travelled with them and this commit carries none of it. The
-check that matters is the one that runs on `main`, and it is green.
+**The hero card and the x-ray are derived now.** The card's badge, top-1 share
+and rank come from the rows it names, the ticker's τ/ep and paid count likewise;
+the x-ray's six rows are the top of the ranked panel and its `2 of the top 7` is
+counted from the same seven. The sentence beside it says `74 of the 130 subnets
+profiled`, naming the denominator the pill's `132 read` leaves implicit. And
+`/subnets` prints the read date where it used to print the stale block.
 
-**The site's health panel is the command's bytes.** `assay health -f json` writes
-`docs/evidence/health-board.json` (sha256 `d01d367a…`, the 2026-12-04 scan joined
-to the 2026-12-02 registry pass), `tools/gen_studio_samples.py` re-runs it and
-`make status-check` fails when `site/lib/studio-samples.json` stops matching. The
-card argues what the caption says: `1 of 130 subnets read · payout through
-2026-12-04 · capacity 2026-12-02`, and `2 refused` for both `--snapshot`
-refusals. Committed `3ed0fa6` and pushed to `assay-site`.
+Verified: 727 tests (`tests/test_site_facts.py` adds six — the committed merge is
+the generator's bytes, the pill and cross-section name one read, a dated import
+or a dated file beside the generated one fails, a scan missing a health row is a
+refusal, and a health day without its own scan is a refusal), `make status-check`
+clean, site lint 0 errors (9 pre-existing warnings), `npm run build`, 390 on `/`,
+`/subnets`, `/subnets/supply`, `/subnets/74` with no page overflow, dark and
+light at 1440. The deployed page read through a real browser: `Finney 2026-12-04
+· 132 subnets read · 200.65 τ/ep`, `34 paid · SN19 · Top-1 15% · Rank #1`, `2 of
+the top 7 subnets pay ≤ 2 miners · 74 of the 130 subnets profiled`, the supply
+page `2026-12-04 read of 130 subnets` and `74 of 130`, and the board's
+`200.65 τ/ep · 2026-12-04`. Commits: `1c2acea` (assay), `98bbfba` + `8150bcd`
+(site, both pushed to `assay-site`). Vercel's plain URL still answers curl with
+`Vercel Security Checkpoint`; the reads above are through the browser.
 
-**The panel exposed a defect at 390.** The transcript box is 316px, and
-`| SN82 Noah | nearly full | 1 | 78 | 4% |` wrapped after `4%`, so the row's
-`0.9900` and `66` — that subnet's burn and age — landed on the next line under
-`| SN82 Noah |`. `lib/transcript.ts` now decides per block whether the bytes are
-a table of figures (three or more cells, a bare number among them, no cell longer
-than a line at 390) or prose: prose wraps, a table stays in `pre` and scrolls in
-its own box. Measured after the change: `assay health` 484px and `assay run
---diff` 845px in a 316px box, both with a fade and a caret that vanish at the end
-of the swipe and return on the way back. `conformance`, `list` and `report` still
-wrap, deliberately: their cells are sentences, and a number under the wrong
-heading is what a column protects.
+HackQuest: the description's two `718 tests` claims were stale (the tree was at
+721 before this round, 727 after). Both now say 727 — `Current state. 727 tests
+on Python 3.10–3.13` and `Since then: 0.9.23 → 0.9.51, and 190 → 727 tests` —
+edited through the tiptap editor and read back off the public page. No milestone
+field exists in 编辑项目; 阶段成果 renders the description under 本次黑客松进展.
+The description's chain numbers (`132 of 132` on Dec 4, `68 with a usable
+sample`, `96 of 129` on Dec 1) were unchanged by this round.
 
-**Two hand-typed counts went.** The footer's `CLI Playground (13)` and the tab's
-`CMDS.length` (`10 cmds`) contradicted each other on one screen; the footer lost
-its number and the tab derives `9 of 13 cmds`, the CLI commands the cards
-demonstrate. The subnet detail's date fallback printed the literal `2026-12-02`
-over a row that recorded no sample; it says `date not recorded`. And the
-Makefile's `studio-samples` comment still described five samples; there are six.
-
-Verified: 721 tests (3:05, after the docs branches that landed mid-round),
-`make status-check` clean, site lint 0 errors (9
-pre-existing warnings), `npm run build`, `check-mobile.mjs` at 390 on `/`,
-`/tools/cli`, `/tools/check` and `/tools/ci` (no page overflow), all ten panels
-cycled at 390 with no console error, the caret's scroll behaviour read back, dark
-and light at 1440 — and the deployed page read through a real browser: `9 of 13
-cmds`, the health caption above, `0 ok · 2 refused`, `v0.9.51`.
-
-**Vercel's CLI deploy is behind a security checkpoint this round** —
-`deploy_failed`, "This request requires a challenge to be completed", and the
-plain URL answers headless Chrome with `Vercel Security Checkpoint`. The push to
-`assay-site` deployed through the Git integration; the live read above is that
-deployment, so nothing was skipped.
-
-HackQuest: re-checked, still no milestone surface — 阶段成果 renders the
-description under 本次黑客松进展, and neither 编辑项目 nor 编辑部署详情 has a
-milestone field. The long description is now current: `132 of 132` on Dec 4, `68
-with a usable sample`, `96 of 129` on Dec 1 — the "130 / 67 against 65" recorded
-at 21:45 is gone, so there is nothing to draft and nothing to correct.
+No version bump: nothing in `src/` moved; 0.9.51 remains the wheel the site
+prints.
 
 Known, not fixed:
 
@@ -90,15 +70,6 @@ Known, not fixed:
 - `assay report`'s markdown rows still wrap at 390: its criterion cell is a
   sentence (~50 characters), so the block is prose by design. Keeping that table
   in columns needs a pipe-table renderer with a header, not a wider `VALUE`.
-- **The live home page contradicts the rest of the site.** Read back at 00:02
-  through a browser: `Finney 2026-12-02 · 130 subnets read · 200.65 τ/ep`, two
-  screens above a coverage claim of 132 of 132 and beside a health panel that
-  says `payout through 2026-12-04`. The number is the health board's row count
-  and the date is the board's, not the newest scan's. The fix is in flight on an
-  unmerged branch of `site/` (`fix/site-facts-freshness`: `lib/site-facts.json`
-  written by `tools/gen_site_facts.py`, and a build that refuses a snapshot more
-  than three days old), so this round did not write a second one into a hero the
-  owner's assistant was editing at the same time.
 - The box-drawing rule lines stay wider than the card (U+2500 falls back to
   12.2px where the digits are 7.7px), so a rule inside a table scrolls with it and
   a standalone rule has its own scroll box. Nothing readable is unreachable; the
@@ -109,6 +80,14 @@ Known, not fixed:
 - `fetch_weights` returns a cache entry written before 0.9.50 with no block for
   up to three hours after an upgrade. Self-healing, and the renderer says `not
   recorded` rather than guessing, so it is recorded rather than guarded.
+- The site's cross-section is generated from `assay/data/`, but publishing it
+  still needs `site/` committed and pushed; the recorder writes the snapshots
+  outside both repositories. The merge now refuses a health day without its own
+  scan, so the failure is loud rather than a front page mixing two reads, but
+  the commit is still a person.
+- The hero card still selects four netuids by hand (19, 51, 82, 4); every figure
+  on them is derived, the selection is an editorial choice. The x-ray list is
+  derived from the ranked panel.
 
 Next round, in this order: the studio's column renderer so a table of figures
 needs no swipe, then the GitHub Action Marketplace listing and its quickstart
