@@ -149,6 +149,40 @@ def _fmt(value: float) -> str:
     return f"{value:.3f}"
 
 
+def fragility(report: dict) -> list[dict]:
+    """How far each FAIL sits from becoming a PASS.
+
+    A one-sided assertion flips at exactly one threshold: the measured value. If
+    the limit were above it, the same run would print PASS. So the honest way to
+    report a finding is not only "0.545 against a 0.40 limit" but "it holds for any
+    limit below 0.545" — and then how far 0.40 is from that edge.
+
+    These limits are design choices, not measurements read off a subnet. The
+    project's rule — a threshold comes from the subnet's own source — applies to
+    `check`, which parses a repository. Nothing in a seven-adversary scenario has a
+    source to read, so the table says what the limits are and how fragile the
+    findings are under them, instead of implying they are derived.
+    """
+    rows = []
+    for verdict in report["verdicts"]:
+        if verdict["status"] != "FAIL":
+            continue
+        limit = float(verdict["threshold"])
+        measured = float(verdict["value"])
+        rows.append(
+            {
+                "scenario": verdict["scenario"],
+                "limit": limit,
+                "measured": measured,
+                "flips_at": measured,
+                "margin": measured - limit,
+                "margin_ratio": (measured / limit) if limit else float("inf"),
+            }
+        )
+    rows.sort(key=lambda r: r["margin_ratio"])
+    return rows
+
+
 def _anchor(headline: str) -> str:
     slug = "".join(c.lower() if c.isalnum() else "-" for c in headline)
     while "--" in slug:
@@ -227,6 +261,36 @@ def render() -> str:
             add(f"> **{verdict['scenario']} is not scored here.** {verdict.get('detail', '')}".strip())
             add("")
 
+    add("## How far each finding is from flipping")
+    add("")
+    add(
+        "A one-sided assertion has exactly one flip point: the measured value. Raise "
+        "the limit above it and the same run prints PASS. So the useful number is not "
+        "the limit but the distance to that edge."
+    )
+    add("")
+    add("| scenario | limit | measured | holds for any limit below | margin |")
+    add("|---|---|---|---|---|")
+    fragile: list[tuple[str, dict]] = []
+    for subject, report, _digest in rows:
+        for row in fragility(report):
+            fragile.append((Path(subject.adapter).stem, row))
+    for name, row in sorted(fragile, key=lambda pair: pair[1]["margin_ratio"]):
+        add(
+            f"| `{row['scenario']}` ({name}) | {row['limit']:.2f} | "
+            f"`{row['measured']:.3f}` | {row['flips_at']:.3f} | "
+            f"+{row['margin']:.3f} ({row['margin_ratio']:.2f}×) |"
+        )
+    add("")
+    add(
+        "**The limits are design choices, not measurements.** The rule that a "
+        "threshold must come from the subnet's own source applies to `check`, which "
+        "parses a repository; a seven-adversary scenario has no source to read. What "
+        "this table does instead is state the distance: the closest row above flips "
+        "first if the limit moves, and a reader can decide for themselves whether "
+        "0.40 was the right line."
+    )
+    add("")
     add("## What these findings do not prove")
     add("")
     add(
@@ -294,6 +358,7 @@ def payload() -> dict:
                 "why": subject.why,
                 "repro": f"assay run {subject.adapter}",
                 "summary": report["summary"],
+                "fragility": fragility(report),
                 "verdicts": [
                     {
                         "scenario": v["scenario"],
