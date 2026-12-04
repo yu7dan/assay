@@ -55,11 +55,11 @@ Lazy miners, weight copiers, collusion rings, Sybil farms, stale replays, noise 
 
 Assertions are one-sided — *"this attacker must not earn more than X"*, never *"earn exactly Y"*.
 
-[The adversary library →](docs/SCENARIOS.md)
+[The adversary library →](https://assay-bittensor.vercel.app/docs/scenarios/overview)
 
 </td>
 <td width="54%">
-  <a href="docs/SCENARIOS.md"><picture><source srcset="docs/assets/readme/assay-pass.webp" type="image/webp"><img src="docs/assets/readme/assay-pass.poster.jpg" alt="assay run against the hardened reference mechanism — all seven scenarios held" width="100%" /></picture></a>
+  <a href="https://assay-bittensor.vercel.app/docs/scenarios/overview"><picture><source srcset="docs/assets/readme/assay-pass.webp" type="image/webp"><img src="docs/assets/readme/assay-pass.poster.jpg" alt="assay run against the hardened reference mechanism — all seven scenarios held" width="100%" /></picture></a>
 </td>
 </tr>
 <tr>
@@ -88,7 +88,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->644<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->662<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -120,7 +120,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.45<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.46<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -133,10 +133,12 @@ uv pip install -e '.[chain]'
 ## Use it
 
 ```bash
-assay list                       # the twelve commands
+assay list                       # the adversaries, their thresholds, what each one attacks
 assay init my_mechanism.py       # scaffold an adapter
 assay run my_mechanism.py        # run the seven scenarios
 assay run my_mechanism.py --suggest   # and, for each failure, the smallest edit it implies
+assay run my_mechanism.py -f json -o before.json   # keep the verdicts before you edit
+assay run my_mechanism.py --diff before.json       # then see which verdicts the edit moved
 assay check .                    # or point it at a whole repository
 assay check . --install          # build the repo's dependencies first
 ```
@@ -148,7 +150,7 @@ Exit codes say **how much was measured**, not only whether something failed:
 | `0` | seven scenarios ran and all held |
 | `1` | seven scenarios ran and something broke |
 | `2` | no scoring function found |
-| `3` | found, and nothing could be measured — writes a scaffold |
+| `3` | found, and no honest answer — writes a scaffold, or refuses a `--diff` whose baseline was measured on another population |
 | `4` | found, the seven could not run, but the empty-submission probe answered |
 
 `0` for a one-scenario answer would be a lie: it is the code a CI job treats as *verified*.
@@ -184,7 +186,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.45 · 644 tests · 502 chain reads · 130 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.46 · 662 tests · 502 chain reads · 130 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -200,7 +202,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->644<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->662<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

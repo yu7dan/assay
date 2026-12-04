@@ -5,7 +5,50 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 07:55 (**the studio drew numbers no run had
+Last updated: 2026-12-04 09:25 (**a repair had no verdict.** `--suggest` printed the
+smallest edit a failure implies and nothing in the tool then said whether
+applying it worked, so the story stopped one step short of the proof. Track B2
+shipped: `assay run mech.py --diff before.json` re-runs the mechanism and prints
+both runs row by row — status, value, and the signed move — with every row in
+exactly one of `fixed`/`broken`/`still short`/`held`, the four counts summing to
+the rows compared so the summary is checkable against the table. Every scenario
+in the library is a ceiling, so a negative delta means "better" on all seven and
+one signed column needs no legend. `-f markdown` carries the same rows as a
+section and `-f json` as a `diff` object, so the three surfaces cannot disagree.
+
+The load-bearing half is what it refuses. A delta between two populations is a
+fabricated verdict one layer out, so a run now records its conditions in the
+payload (`"run": {"seed", "sigma"}`, present only when a run produced the
+report) and `--diff` exits 3 with the reason *and the fixing command* when the
+baseline was measured at another seed, another sigma, another chain snapshot, or
+by a version that recorded neither. A baseline from before 0.9.46 is refused,
+not assumed. Three notes ride along: a baseline that measured another mechanism
+is called "two mechanisms side by side, not a repair"; a row whose own limit
+moved between the runs is flagged as partly a change of criterion (the SN22
+rule); a scenario present in only one run is named as not compared, never
+dropped. The exit code stays the run's — a diff describes, it does not gate.
+
+Two dead links were on the front page while this went in. `README.md` pointed
+twice at `docs/SCENARIOS.md`, which has not existed for several releases, on the
+one page a judge reads first; the adversary library is documented on the site at
+`/docs/scenarios/overview`, so both links go there. The same block called
+`assay list` "the twelve commands" — it lists seven adversaries, and the tool
+has thirteen commands — and now says what the command does instead of counting
+it. The exit-code table gained the second meaning of `3`, because a refused
+`--diff` is now one.
+
+18 tests in `tests/test_diff.py`; the first edits a mechanism for real (one
+dedupe guard) and asserts the copy scenario moves FAIL to PASS while the honest
+baseline holds, so the feature is proved by the measurement it reports. This
+round's synced surfaces: `docs/STATUS.md` and the README badge via `make status`,
+`docs/FINDINGS.md` and `site/lib/findings.json` via `make findings`,
+`site/lib/facts.json` via `scripts/sync-facts.mjs` (all three moved only in their
+version fields), `CHANGELOG.md` for 0.9.46, and the site's CLI catalogue, whose
+`run` flags now list `--diff`. The site was rebuilt, linted (0 errors), checked at
+390px with no horizontal overflow, screenshotted dark and light, and deployed;
+commit `c93f501` in `site`.
+
+Previous header (2026-12-04 07:55 — **the studio drew numbers no run had
 produced.** `site/components/audit-studio.tsx` — the first panel on /tools/check,
 /cli and /ci — carried five mechanisms × seven scenarios × two states of
 hand-typed measurements, and only the handful moved last round were true: SN44's
@@ -43,11 +86,23 @@ Known, not fixed, and each wants a round of its own:
   paragraph says "of the 130, 67 have a usable sample — median 20 earning
   miners", a later one says "65 with a usable sample; median 24 paid miners per
   subnet". Two snapshots typed a day apart, disagreeing on a public page, and it
-  now also says v0.9.44 in two places. One edit should do all three, computed from
-  the newest `site/lib/data/` scan and stated once. Not attempted this round
-  either: no browser tooling on this machine (`ego`, `ego-lite`, `herdr` all
-  absent), so there is still no logged-in session to edit the page with — the
-  text below is ready for whoever has one.
+  also still says v0.9.44 in two places while the repo is 0.9.46. One edit should
+  do all three, computed from the newest `site/lib/data/` scan and stated once.
+  Not attempted this round either: no browser tooling on this machine (`ego`,
+  `ego-lite`, `herdr` all absent), so there is still no logged-in session to
+  edit the page with — the text below is ready for whoever has one.
+
+  进展, newest first, both true on `main` and both citing only committed
+  artifacts; title ≤ 50 characters, description ≤ 200 (counted, not estimated):
+
+  1. **title** — "`--diff`: what the edit changed, measured" (39) ·
+     **description** — "`assay run --diff before.json` re-runs the mechanism and
+     shows each verdict before and after. A baseline from another seed, sigma or
+     snapshot is refused, not subtracted." (167)
+  2. **title** — "Audit Studio: every number is now a recorded run" (48) ·
+     **description** — "The sandbox's hand-typed columns and patch toggle are
+     deleted. Bars, limits and suggested edits now come from findings.json;
+     SN44's replay reads 6.040, as the run does." (168)
 
   > 0.9.45 changes one published number: SN44's `weight_copying` reads **0.820**,
   > not 0.635 (the criterion was always per copy; the verdict averaged the two
@@ -55,14 +110,13 @@ Known, not fixed, and each wants a round of its own:
   > [the findings page](https://assay-bittensor.vercel.app/docs/evidence/findings)
   > is unchanged.
 
-  Ready for the 进展 entry this round, same page, limits as above (title 48,
-  description 168 characters): **title** — "Audit Studio: every number is now a
-  recorded run" · **description** — "The sandbox's hand-typed columns and patch
-  toggle are deleted. Bars, limits and suggested edits now come from
-  findings.json; SN44's replay reads 6.040, as the run does." Both are true on
-  `main` (`ff60503` in `site`, live at /tools/check) and cite no number that is
-  not in `site/lib/findings.json`. Everything a milestone needs is written down
-  here so the owner does not have to reconstruct it from a diff.
+- `--diff` has no committed before/after pair, so nothing in `docs/` or on the
+  site can show one that a stranger can hash. The test proves the arithmetic on
+  a mechanism it edits itself; a recorded pair — one real adapter, one guard
+  added, both reports plus the diff transcript — is what would let the site show
+  the command instead of describing it. That is the next cheap step, and it also
+  gives the CLI catalogue's `run` entry a `--diff` transcript to draw from
+  instead of a flags list.
 - The CLI playground's chain transcripts are still typed into the component,
   though each one is an exact transcription of a dated artifact: `health` and
   `scan` of the 2026-12-02 files, `fidelity` of the 2026-11-28 run recorded in
@@ -538,8 +592,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.45 |
-| Tests | 644 passing |
+| Version | v0.9.46 |
+| Tests | 662 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-04.csv` — 502 chain reads, 130 subnets |

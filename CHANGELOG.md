@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.9.46 — 2026-12-04
+
+### The repair, shown as a subtraction
+
+Track B2. `--suggest` names the smallest edit a failure implies; until now
+nothing in the tool said whether applying it worked. `assay run mech.py --diff
+before.json` re-runs the mechanism and prints the two runs side by side, one row
+per scenario: the status and value before, the status and value after, and the
+signed difference between them.
+
+Every scenario in the library is a ceiling (`value > threshold` is the failure),
+so a negative delta always means the mechanism did better on that measure,
+whatever the measure is — one column of signed numbers, one direction, no
+per-row legend. Each row lands in exactly one bucket (`fixed`, `broken`, `still
+short`, `held`) and the buckets sum to the rows compared, so the summary line can
+be checked against the table rather than believed. The same rows appear as a
+section in `-f markdown` and as a `diff` object in `-f json`.
+
+The load-bearing half is what it refuses. A comparison is only a subtraction if
+both runs were measured on the same population, so a run now records its `seed`
+and `sigma` in the JSON payload, and `--diff` exits 3 with the reason and the
+command that fixes it when the baseline was measured at another seed, another
+noise level, another chain snapshot, or by a version that recorded neither. Two
+seeds are two populations; subtracting them would print a repair that never
+happened. A baseline written before 0.9.46 is refused for the same reason —
+re-record it.
+
+Two smaller honesties are on the same screen. If the baseline measured a
+different mechanism the block says "two mechanisms side by side, not a repair"
+rather than implying an edit. If a row's limit itself moved between the runs —
+the SN22 failure mode — the row is flagged as partly a change of criterion. Rows
+present in only one run are named as not compared, never dropped.
+
+18 tests in `tests/test_diff.py`. The first one edits a mechanism for real (one
+dedupe guard) and asserts the copy scenario moves FAIL to PASS while the honest
+baseline holds, so the feature is proved by the measurement it reports.
+
+### Two dead links on the front page
+
+`README.md` pointed at `docs/SCENARIOS.md` twice and no such file has existed
+for several releases; the adversary library is documented on the site at
+`/docs/scenarios/overview`, so both links go there. The same block described
+`assay list` as "the twelve commands" — it lists the seven adversaries, and
+there are thirteen commands — so the line now names what the command does
+instead of counting it.
+
 ## 0.9.45 — 2026-12-04
 
 ### A copy was judged on the average of the copies

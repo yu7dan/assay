@@ -14,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, conformance, report as report_mod, runner
+from . import __version__, conformance, diff as diff_mod, report as report_mod, runner
 from .mechanism import load_mechanism
 from .scenarios import ALL_SCENARIOS
 
@@ -82,6 +82,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--suggest",
         action="store_true",
         help="under each failure, print the smallest edit its criterion implies",
+    )
+    run.add_argument(
+        "--diff",
+        metavar="BASELINE.json",
+        help="compare this run with a saved `assay run -f json` report, scenario by "
+        "scenario; refuses a baseline measured under other conditions",
     )
 
     cons = sub.add_parser(
@@ -304,6 +310,19 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"assay: {exc}", file=sys.stderr)
         return 2
 
+    # --- optional baseline to compare against --------------------------------
+    # Read, but not yet judged: whether these two runs share conditions cannot
+    # be decided until the population is known, and nothing should be measured
+    # before that is settled.
+    baseline_report = None
+    comparison = None
+    if args.diff:
+        try:
+            baseline_report = diff_mod.load(args.diff)
+        except diff_mod.Incomparable as exc:
+            print(f"assay: {exc}", file=sys.stderr)
+            return 3
+
     # --- optional live-chain population --------------------------------------
     population_builder = None
     header = ""
@@ -346,6 +365,26 @@ def cmd_run(args: argparse.Namespace) -> int:
         if args.format == "table":
             print(f"\n  {header}\n", file=sys.stderr)
 
+    if baseline_report is not None:
+        try:
+            diff_mod.require_same_conditions(
+                baseline_report,
+                diff_mod.Conditions(seed=args.seed, sigma=args.sigma, source=header),
+                path=args.diff,
+            )
+            recorded = {v.scenario for v in baseline_report.verdicts}
+            selected = [cls().name for cls in scenarios]
+            if not recorded.intersection(selected):
+                raise diff_mod.Incomparable(
+                    f"{args.diff} shares no scenario with the ones selected here "
+                    f"({', '.join(selected)}) — nothing would be compared"
+                )
+        except diff_mod.Incomparable as exc:
+            # Every refusal happens before a scenario runs, so no number is
+            # printed that could be read as a repair; the reason is the answer.
+            print(f"assay: {exc}", file=sys.stderr)
+            return 3
+
     def on_scenario(scenario, verdict):
         if args.format == "table" and not args.no_color:
             mark = {"PASS": "\033[32m·\033[0m", "FAIL": "\033[31mx\033[0m"}.get(verdict.status, "·")
@@ -361,6 +400,10 @@ def cmd_run(args: argparse.Namespace) -> int:
         suggest=args.suggest,
     )
     rep.source = header
+    if baseline_report is not None:
+        # The overlap was checked before the run, so this cannot refuse; it is
+        # the arithmetic the pre-flight was protecting.
+        comparison = diff_mod.compare(baseline_report, rep, baseline=args.diff)
     warnings = runner.sanity_check(rep)
     # A filled-in scaffold imports the rule's module for real, so on a laptop the
     # subnet's dependencies (bittensor, torch) are placeholders. Those verdicts
@@ -375,13 +418,15 @@ def cmd_run(args: argparse.Namespace) -> int:
         )
 
     if args.format == "json":
-        text = report_mod.render_json(rep, warnings)
+        text = report_mod.render_json(rep, warnings, comparison)
     elif args.format == "markdown":
-        text = report_mod.render_markdown(rep, warnings)
+        text = report_mod.render_markdown(rep, warnings, comparison)
     else:
         text = report_mod.render_table(rep, color=not args.no_color)
         if warnings:
             text += "\n" + "\n".join(f"  ⚠️  {w}" for w in warnings) + "\n"
+        if comparison is not None:
+            text += comparison.render_table(color=not args.no_color)
 
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")

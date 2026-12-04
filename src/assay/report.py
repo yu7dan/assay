@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 import textwrap
-from typing import Iterable
+from typing import TYPE_CHECKING, Iterable
 
 from .types import Report, Verdict
+
+if TYPE_CHECKING:  # `diff` renders through this module's palette, so at runtime
+    # the import runs the other way and is type-only here.
+    from .diff import Comparison
 
 GREEN = "\033[32m"
 RED = "\033[31m"
@@ -185,14 +189,24 @@ def render_table(report: Report, *, color: bool = True) -> str:
     return "\n".join(lines)
 
 
-def render_json(report: Report, warnings: Iterable[str] = ()) -> str:
+def render_json(
+    report: Report,
+    warnings: Iterable[str] = (),
+    comparison: "Comparison | None" = None,
+) -> str:
     payload = report.to_dict(warnings)
     for verdict in payload["verdicts"]:
         verdict["value"] = round(float(verdict["value"]), 6)
+    if comparison is not None:
+        payload["diff"] = comparison.to_dict()
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 
-def render_markdown(report: Report, warnings: Iterable[str] = ()) -> str:
+def render_markdown(
+    report: Report,
+    warnings: Iterable[str] = (),
+    comparison: "Comparison | None" = None,
+) -> str:
     lines = [f"# assay report — `{report.mechanism}`", ""]
     if getattr(report, "source", ""):
         lines += [f"_{report.source}_", ""]
@@ -218,6 +232,8 @@ def render_markdown(report: Report, warnings: Iterable[str] = ()) -> str:
     else:
         lines.append("All scenarios held.")
         lines.append("")
+    if comparison is not None:
+        lines += comparison.render_markdown()
     return "\n".join(lines)
 
 

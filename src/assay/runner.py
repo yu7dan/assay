@@ -264,7 +264,7 @@ def run_all(
         verdicts.append(verdict)
         if on_scenario is not None:
             on_scenario(scenario, verdict)
-    return Report(mechanism=mech_name, verdicts=verdicts)
+    return Report(mechanism=mech_name, verdicts=verdicts, seed=seed, sigma=eval_sigma)
 
 
 def run_all_consensus(
@@ -290,7 +290,7 @@ def run_all_consensus(
             population_builder=population_builder,
         )
         verdicts.append(scenario.evaluate(outcome))
-    return Report(mechanism=mech_name, verdicts=verdicts)
+    return Report(mechanism=mech_name, verdicts=verdicts, seed=seed, sigma=eval_sigma)
 
 
 def sanity_check(report: Report) -> list[str]:

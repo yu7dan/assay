@@ -25,18 +25,16 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 08:45
-SCOPE:  — (released: the studio's sandbox is drawn from the runs.
-        `site/components/audit-studio.tsx` lost its hand-typed measurement
-        columns, its fabricated patch panes, its "Apply Hardened Fix" toggle and
-        the 35-number hardened column behind it; every label, bar, limit,
-        PASS/FAIL tone and suggested edit now comes from
-        `site/lib/findings.json`, which `tools/gen_findings.py` emits from
-        `assay run -f json --suggest`. The payload gained `label`, `netuid`,
-        `value`, `threshold`, `suggestion`; 6 tests in `tests/test_findings.py`
-        hold the second surface to the first. Also released: the dark-mode
-        studio headline, which the @astryxdesign base sheet had painted
-        #111318 on #0b0d11, and the markdown backticks in the narrative prose.)
+SINCE:  2026-12-04 09:10
+SCOPE:  — (released: Track B2, `assay run --diff before.json`. A run records the
+        conditions that produced its verdicts (`"run": {"seed", "sigma"}` in the
+        JSON), and the comparison refuses rather than subtracts when the baseline
+        was measured at another seed, sigma or chain snapshot, or by a version
+        that recorded neither. Rows land in exactly one of fixed/broken/still
+        short/held; a moved limit or a different mechanism is said out loud.
+        Same commit: the README's two dead `docs/SCENARIOS.md` links (the library
+        lives on the site) and its "twelve commands" caption for `assay list`,
+        which lists seven scenarios. 18 tests in `tests/test_diff.py`.)
 ```
 
 ## Why a file and not a convention

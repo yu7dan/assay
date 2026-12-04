@@ -215,6 +215,13 @@ class Report:
     verdicts: list[Verdict] = field(default_factory=list)
     #: where the population came from — empty for the synthetic library
     source: str = ""
+    #: What produced these verdicts, recorded so a later run can be shown to
+    #: have reproduced them: `--diff` refuses a baseline whose seed or sigma it
+    #: cannot match. `None` on reports that no run produced (fixtures, and
+    #: payloads written before 0.9.46), because a condition that was never
+    #: recorded cannot be compared.
+    seed: int | None = None
+    sigma: float | None = None
 
     @property
     def failures(self) -> list[Verdict]:
@@ -246,7 +253,7 @@ class Report:
         return 0 if not self.failures and not self.invalid else 1
 
     def to_dict(self, warnings: Sequence[str] = ()) -> dict:
-        return {
+        out = {
             "mechanism": self.mechanism,
             "source": self.source,
             "summary": {
@@ -260,13 +267,24 @@ class Report:
             "warnings": list(warnings),
             "verdicts": [v.to_dict() for v in self.verdicts],
         }
+        # Absent, not null, when no run produced this report: a key that is
+        # always there but usually empty teaches the reader to ignore it, and
+        # `--diff` refuses it either way.
+        if self.seed is not None and self.sigma is not None:
+            out["run"] = {"seed": self.seed, "sigma": self.sigma}
+        return out
 
     @classmethod
     def from_dict(cls, d: Mapping) -> "Report":
+        run = d.get("run") or {}
+        seed = run.get("seed")
+        sigma = run.get("sigma")
         return cls(
             mechanism=str(d.get("mechanism", "mechanism")),
             source=str(d.get("source", "")),
             verdicts=[Verdict.from_dict(v) for v in d.get("verdicts", [])],
+            seed=None if seed is None else int(seed),
+            sigma=None if sigma is None else float(sigma),
         )
 
 
