@@ -1,13 +1,11 @@
 # Team — the person behind assay
 
 **Status: wording signed off 2026-12-04; the owner publishes it himself.**
-The team page is the owner's own account, so this file only carries the text.
+The team page belongs to the owner's account, so this file only carries the text —
+it exists so the wording can be reviewed (by `omp`, the external reviewer, among
+others) instead of living in an email.
 
-The team page on the hackathon project is the owner's own account; he publishes it
-himself. This file exists so the wording can be reviewed (and so `omp`, the
-external reviewer, has a file to read instead of an email).
-
-## The bio, as it would be pasted (English, first person, 110 words)
+## The bio, as it would be pasted (English, first person, 172 words)
 
 > ting lan
 >
@@ -22,11 +20,12 @@ external reviewer, has a file to read instead of an email).
 > and reports which ones get through, with the measured ratio against the rule's own
 > threshold.
 >
-> It found three real defects in shipped subnet code, including the template the
+> It has found four defects in shipped subnet code, including the template the
 > Bittensor docs point new subnet owners at. That is the part I care about: the
 > tool's first useful outputs were about other people's code, not my own.
 >
-> assay is on PyPI as `assay-bittensor`. The reading side is published as as2ay.
+> I work alone on it. assay is on PyPI as `assay-bittensor`; the reading side is
+> published as as2ay — as2ay is the brand, assay is the command.
 
 ## What the owner still has to decide
 
@@ -42,7 +41,7 @@ external reviewer, has a file to read instead of an email).
   on a team page should explain why the project exists; credentials come after, or
   not at all. There are no credentials in this draft because none have been
   verified — inventing them is the one thing this project's rules do not allow.
-- **The claim is checkable.** "It found three real defects in shipped subnet code"
+- **The claim is checkable.** "It has found four defects in shipped subnet code"
   points at `docs/FINDINGS.md`, where each row carries the command that reproduces
   it and the sha256 of the adapter that was run.
 - **It says what is not true yet.** The README and `docs/STATUS.md` both say no
