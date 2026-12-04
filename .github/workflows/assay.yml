@@ -54,6 +54,13 @@ jobs:
       - name: Docs — generated pages match the tree
         run: uv run python tools/gen_status.py --check
 
+      # The findings page is generated from four real runs. Without the site repo
+      # cloned, `--check` verifies `docs/FINDINGS.md` and prints that the site copy
+      # was skipped — loudly, not silently: a guard that says nothing is a guard
+      # that is not there.
+      - name: Findings — the page matches the runs
+        run: uv run python tools/gen_findings.py --check
+
       - name: btauth/1 conformance
         run: uv run assay conformance
 
