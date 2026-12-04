@@ -1,0 +1,228 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "bpm": 120,
+  "beat": 0.5,
+  "bar": 2,
+  "dur": 56,
+  "ring": {
+    "cx": 960,
+    "cy": 620,
+    "r": 200
+  },
+  "ringEndR": 90,
+  "shots": [
+    {
+      "id": "s01_coin",
+      "t0": 0,
+      "t1": 4,
+      "world": "coin",
+      "suite": null,
+      "words": "Who decides who gets paid?",
+      "label": null,
+      "number": null,
+      "reveal": [
+        0.5,
+        1,
+        1.5,
+        2,
+        2.5
+      ]
+    },
+    {
+      "id": "s02_dial",
+      "t0": 4,
+      "t1": 8,
+      "world": "dial",
+      "suite": null,
+      "words": "A scoring rule, written in code.",
+      "label": null,
+      "number": null,
+      "reveal": [
+        4.5,
+        4.75,
+        5,
+        5.25,
+        5.5,
+        5.75
+      ]
+    },
+    {
+      "id": "s03_eye",
+      "t0": 8,
+      "t1": 12,
+      "world": "eye",
+      "suite": null,
+      "words": "Who checks it?",
+      "label": null,
+      "number": null,
+      "reveal": [
+        8.5,
+        9,
+        9.5
+      ]
+    },
+    {
+      "id": "s04_void",
+      "t0": 12,
+      "t1": 16,
+      "world": "void",
+      "suite": null,
+      "words": "Nobody checks it before the miners do.",
+      "label": null,
+      "number": null,
+      "reveal": [
+        12.5,
+        12.75,
+        13,
+        13.25,
+        13.5,
+        13.75,
+        14
+      ]
+    },
+    {
+      "id": "s05_copy",
+      "t0": 16,
+      "t1": 20,
+      "world": "copy",
+      "suite": null,
+      "words": "What if copying pays as much as creating?",
+      "label": null,
+      "number": null,
+      "reveal": [
+        16.5,
+        16.75,
+        17,
+        17.25,
+        17.5,
+        17.75,
+        18,
+        18.25
+      ]
+    },
+    {
+      "id": "s06_eight",
+      "t0": 20,
+      "t1": 24,
+      "world": "eight",
+      "suite": null,
+      "words": "What if one account becomes eight?",
+      "label": null,
+      "number": null,
+      "reveal": [
+        20.5,
+        20.75,
+        21,
+        21.25,
+        21.5,
+        21.75
+      ]
+    },
+    {
+      "id": "s07_echo",
+      "t0": 24,
+      "t1": 28,
+      "world": "echo",
+      "suite": null,
+      "words": "What if yesterday's answer wins again?",
+      "label": null,
+      "number": null,
+      "reveal": [
+        24.5,
+        24.75,
+        25,
+        25.25,
+        25.5,
+        25.75
+      ]
+    },
+    {
+      "id": "s08_template",
+      "t0": 28,
+      "t1": 32,
+      "world": "suite",
+      "suite": "template",
+      "words": null,
+      "label": "subnet_template.py",
+      "number": "3 of 7",
+      "reveal": []
+    },
+    {
+      "id": "s09_sn34",
+      "t0": 32,
+      "t1": 34,
+      "world": "suite",
+      "suite": "sn34",
+      "words": null,
+      "label": "sn34_generator_pay.py",
+      "number": null,
+      "reveal": []
+    },
+    {
+      "id": "s10_sn22",
+      "t0": 34,
+      "t1": 36,
+      "world": "suite",
+      "suite": "sn22",
+      "words": null,
+      "label": "sn22_paid_volume.py",
+      "number": null,
+      "reveal": []
+    },
+    {
+      "id": "s11_sn44",
+      "t0": 36,
+      "t1": 38,
+      "world": "suite",
+      "suite": "sn44",
+      "words": null,
+      "label": "sn44_score_vision.py",
+      "number": null,
+      "reveal": []
+    },
+    {
+      "id": "s12_hardened",
+      "t0": 38,
+      "t1": 44,
+      "world": "suite",
+      "suite": "hardened",
+      "words": null,
+      "label": "hardened.py",
+      "number": null,
+      "reveal": []
+    },
+    {
+      "id": "s13_breath",
+      "t0": 44,
+      "t1": 46,
+      "world": "breath",
+      "suite": null,
+      "words": null,
+      "label": null,
+      "number": null,
+      "reveal": []
+    },
+    {
+      "id": "s14_ivory",
+      "t0": 46,
+      "t1": 56,
+      "world": "crucible",
+      "suite": null,
+      "words": "Test the scoring rule before the miners do.",
+      "label": null,
+      "number": null,
+      "reveal": [
+        46.5,
+        46.75,
+        47,
+        47.25,
+        47.5,
+        47.75,
+        48,
+        48.25
+      ]
+    }
+  ]
+}

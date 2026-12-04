@@ -1,0 +1,34 @@
+# CREDITS — third-party assets in this film
+
+## Fonts
+
+| asset | source | licence |
+|---|---|---|
+| Instrument Serif | https://github.com/google/fonts/tree/main/ofl/instrumentserif | SIL Open Font License 1.1 |
+| JetBrains Mono (variable) | https://github.com/google/fonts/tree/main/ofl/jetbrainsmono | SIL Open Font License 1.1 |
+
+Both are self-hosted in `fonts/` and loaded at render time; nothing is linked from a CDN.
+
+## Music
+
+Synthesised in `music.py` from oscillators and noise with numpy: kick, clap, hat, bass,
+pad, plucked line, bell, cut thuds, risers and a convolution reverb built from a decaying
+noise impulse. No sample library, no generated-music service, no third-party recording.
+Nothing to license.
+
+## Images
+
+| asset | source | licence |
+|---|---|---|
+| assay mark | `assets/logo/assay-mark-512.png`, from this repository | MIT (the project's own) |
+
+No stock footage, no photographs, no generated imagery, no screen capture, no video model.
+
+## Method
+
+The structure and temper follow Anthropic's launch film (one sentence per shot, words
+arriving one at a time, small monospace labels against imagery, one sentence on ivory and
+a logo animation) and the match-cut relay of `github.com/Sac-Y/match-cut` (one shape
+through every cut, each cut a new world, cuts on the beat, landing on the product and the
+logo). Neither film is used as footage, and no frame, shot or score from either appears
+here.
