@@ -14,27 +14,38 @@ hand.
 
 ## Scene map
 
-| time | scene | source |
-|---|---|---|
-| 0:00 | title | — |
-| 0:08 | one miner takes the whole reward | synthetic distribution |
-| 0:22 | seven adversaries, validator side, live chain data | — |
-| 0:35 | `assay run examples/winner_take_all.py` — one FAIL, six INVALID | real stdout |
-| 0:53 | why the baseline failed: 2.78 effective suppliers vs a floor of 3.5 | real stdout |
-| 1:08 | `assay run examples/hardened.py` — 7 of 7 held | real stdout |
-| 1:20 | what makes a pass meaningful | — |
-| 1:40 | **the gate** — FAIL / INVALID / SKIP, and why a green check that measured nothing is worse than no check | — |
-| 1:56 | `assay consensus` — validator-side capture | real stdout |
-| 2:13 | `assay scan` — live mainnet supply shapes | real stdout |
-| 2:20 | `assay scan` continued, on the largest subnets | real stdout |
-| 2:40 | `assay rate` — structural scores, two scenes | real stdout |
-| 3:05 | close | — |
+**There are no seconds in this table, on purpose.** Two versions of this file
+carried them and both were wrong: the first said the film runs 2:41 (it runs
+3:30.73), and the second — written the same day by an assistant who took a
+reviewer's word instead of reading the file — put the gate at 1:40 and `assay
+rate` at 2:40. Frames say otherwise: 1:20 is the `honest_baseline` explanation
+(2.78 suppliers against a floor of 3.5) and 1:50 is `hardened` reporting 7 of 7;
+the two `assay rate` scenes sit around 3:00–3:15.
 
-Two rows were missing from this table until 2026-12-04: the gate scene at
-1:40 and both `assay rate` scenes at 2:40. The table is written by hand, and a
-hand-written index of a film drifts from the film — the same class of defect as a
-hand-written count in a report. When the film is re-cut, re-read the file and
-rewrite this table; do not edit the timings from memory.
+A table of seconds needs a render to keep it true, and the renderer is not in this
+repository. So this lists the scenes in order and leaves the clock to the file.
+
+| # | scene | source |
+|---|---|---|
+| 1 | title | — |
+| 2 | one miner takes the whole reward | synthetic distribution |
+| 3 | seven adversaries, validator side, live chain data | — |
+| 4 | `assay run examples/winner_take_all.py` — one FAIL, six INVALID | real stdout |
+| 5 | why the baseline failed: 2.78 effective suppliers vs a floor of 3.5 | real stdout |
+| 6 | `assay run examples/hardened.py` — 7 of 7 held | real stdout |
+| 7 | what makes a pass meaningful — FAIL / INVALID / SKIP | — |
+| 8 | `assay consensus` — validator-side capture | real stdout |
+| 9 | `assay scan` — live mainnet supply shapes | real stdout |
+| 10 | `assay scan` continued, on the largest subnets | real stdout |
+| 11 | `assay rate` — structural scores, two scenes | real stdout |
+| 12 | close | — |
+
+If you need the clock, read it off the file:
+
+```bash
+ffmpeg -i docs/video/assay-demo.mp4 2>&1 | grep Duration
+ffmpeg -ss 90 -i docs/video/assay-demo.mp4 -frames:v 1 /tmp/frame.png   # any second
+```
 
 ## How it is made
 
@@ -57,13 +68,31 @@ make video-captures
 Those five files are the film's only source of terminal text. If a number in the
 film and a number in `README.md` disagree, one of them did not come from here.
 
+## Words that stay out of the frame
+
+Terminal output is quoted verbatim, but the *body copy* — the lines drawn beside it
+— is written by whoever renders the film, and it drifts into jargon the film never
+defines. Found in the committed cut at ~1:20: **"It is the reciprocal of the
+Herfindahl index over the paid set…"**. A judge who does not know the index learns
+nothing from the sentence, and the scene it sits in is the one scheduled for
+deletion anyway.
+
+The list, for any re-cut: `Herfindahl`, `TVD`, `gini*`, `btauth`, `conformance`,
+`epoch` (say "payout round"), `PR` (say "every change to the scoring rule"),
+`extrinsic` (say "a signed call"). If one of them has to appear, the same frame
+carries a plain-language clause; otherwise it is cut. The banned list lives here,
+next to the caption rule, because both are layout rules and both were broken by a
+render nobody re-checked.
+
 ## Known defect in the committed cut
 
-Between **1:05 and 1:30** the caption strip overlaps the third body line of the
-`honest_baseline` scene ("six numbers that look fine and prove nothing"); frames
-62 s, 78 s and 88 s show two different captions sitting on the same line. The
-rule at the top of this file says nothing overlaps anything, so the film breaks its
-own rule for about 25 seconds.
+In the `honest_baseline` scene the caption strip sits on top of the body text.
+Checked at **t=80 s**: the black caption bar covers the line "It is the reciprocal
+of the Herfindahl index over the paid set…" and clips "six numbers that look fine
+and prove nothing" underneath it. The reviewer who first saw it sampled 62 s /
+78 s / 88 s and found the same overlap, so it lasts roughly 25 seconds. The rule at
+the top of this file says nothing overlaps anything, so the film breaks its own
+rule.
 
 For any re-cut, the layout must **reserve the caption band** and assert it: compute
 the strip's `y` range while laying out the frame, and fail the render if any text

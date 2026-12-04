@@ -1,6 +1,7 @@
 # Team — the person behind assay
 
-**Status: wording signed off 2026-12-04; the owner publishes it himself.**
+**Status: reviewed by the external reviewer (omp) 2026-12-04; awaiting the
+owner pasting it.**
 The team page belongs to the owner's account, so this file only carries the text —
 it exists so the wording can be reviewed (by `omp`, the external reviewer, among
 others) instead of living in an email.
