@@ -9,13 +9,15 @@
   "voice": {
     "p0": {
       "file": "voice/p0.mp3",
-      "dur": 4.008,
-      "text": "A Bittensor subnet pays its miners by a rule its owner writes in code."
+      "dur": 3.744,
+      "text": "A Bittensor subnet pays its miners by a rule its owner writes in code.",
+      "asr": "A bit tensor subnet pays its miners by a rule its owner writes in code."
     },
     "p1": {
       "file": "voice/p1.mp3",
       "dur": 3.984,
-      "text": "assay sends seven scripted opponents at that rule, and reports which ones won."
+      "text": "assay sends seven scripted opponents at that rule, and reports which ones won.",
+      "asr": "A say sends seven scripted opponents at that rule, and reports which ones won."
     },
     "p2": {
       "file": "voice/p2.mp3",
@@ -77,73 +79,73 @@
     {
       "id": "s01_rule",
       "t0": 0.0,
-      "t1": 5.0,
+      "t1": 4.5,
       "part": "product"
     },
     {
       "id": "s02_what",
-      "t0": 5.0,
-      "t1": 10.0,
+      "t0": 4.5,
+      "t1": 9.5,
       "part": "product"
     },
     {
       "id": "s03_template",
-      "t0": 10.0,
-      "t1": 13.5,
+      "t0": 9.5,
+      "t1": 13.0,
       "part": "product"
     },
     {
       "id": "s04_who",
-      "t0": 13.5,
-      "t1": 19.0,
+      "t0": 13.0,
+      "t1": 18.5,
       "part": "product"
     },
     {
       "id": "s05_hardened",
-      "t0": 19.0,
-      "t1": 22.0,
+      "t0": 18.5,
+      "t1": 22.5,
       "part": "product"
     },
     {
       "id": "s06_fail",
-      "t0": 22.0,
-      "t1": 26.5,
+      "t0": 22.5,
+      "t1": 27.0,
       "part": "product"
     },
     {
       "id": "s07_who_pays",
-      "t0": 26.5,
-      "t1": 33.0,
+      "t0": 27.0,
+      "t1": 33.5,
       "part": "gtm"
     },
     {
       "id": "s08_when",
-      "t0": 33.0,
-      "t1": 39.0,
+      "t0": 33.5,
+      "t1": 39.5,
       "part": "gtm"
     },
     {
       "id": "s09_sell",
-      "t0": 39.0,
-      "t1": 47.0,
+      "t0": 39.5,
+      "t1": 47.5,
       "part": "gtm"
     },
     {
       "id": "s10_cheap",
-      "t0": 47.0,
-      "t1": 52.0,
+      "t0": 47.5,
+      "t1": 52.5,
       "part": "gtm"
     },
     {
       "id": "s11_where",
-      "t0": 52.0,
-      "t1": 58.0,
+      "t0": 52.5,
+      "t1": 58.5,
       "part": "gtm"
     },
     {
       "id": "s12_logo",
-      "t0": 58.0,
-      "t1": 61.5,
+      "t0": 58.5,
+      "t1": 62.0,
       "part": "close"
     }
   ],
@@ -155,64 +157,64 @@
     },
     {
       "voice": "p1",
-      "at": 5.25,
+      "at": 4.75,
       "shot": "s02_what"
     },
     {
       "voice": "p2",
-      "at": 10.25,
+      "at": 9.75,
       "shot": "s03_template"
     },
     {
       "voice": "p3",
-      "at": 13.75,
+      "at": 13.25,
       "shot": "s04_who"
     },
     {
       "voice": "p4",
-      "at": 19.25,
+      "at": 18.75,
       "shot": "s05_hardened"
     },
     {
       "voice": "p5",
-      "at": 22.25,
+      "at": 22.75,
       "shot": "s06_fail"
     },
     {
       "voice": "g1",
-      "at": 26.75,
+      "at": 27.25,
       "shot": "s07_who_pays"
     },
     {
       "voice": "g2",
-      "at": 33.25,
+      "at": 33.75,
       "shot": "s08_when"
     },
     {
       "voice": "g3",
-      "at": 39.25,
+      "at": 39.75,
       "shot": "s09_sell"
     },
     {
       "voice": "g4",
-      "at": 42.57,
+      "at": 43.07,
       "shot": "s09_sell"
     },
     {
       "voice": "g5",
-      "at": 47.25,
+      "at": 47.75,
       "shot": "s10_cheap"
     },
     {
       "voice": "g6",
-      "at": 52.25,
+      "at": 52.75,
       "shot": "s11_where"
     },
     {
       "voice": "g7",
-      "at": 54.73,
+      "at": 55.23,
       "shot": "s11_where"
     }
   ],
-  "dur": 61.5
+  "dur": 62.0
 }

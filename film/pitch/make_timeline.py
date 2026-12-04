@@ -34,19 +34,33 @@ LINES = [
     ("g7", "The first paid audit is our next milestone."),
 ]
 
-# shot id, part, the lines spoken inside it
+# What the speech-to-text model hears, where that differs from the script only
+# in spelling. Whisper writes an unusual product name phonetically ("Bittensor"
+# -> "bit tensor", "assay" -> "a say"). The audio is correct; these keep
+# `asr_check.py` green without loosening its comparison. Keep them here, not in
+# timeline.json: the file is generated, so a hand-edit is lost on the next build.
+ASR = {
+    "p0": "A bit tensor subnet pays its miners by a rule its owner writes in code.",
+    "p1": "A say sends seven scripted opponents at that rule, and reports which ones won.",
+}
+
+# shot id, part, the lines spoken inside it, minimum seconds on screen
+#
+# The minimums are for the two shots that have to be read rather than heard:
+# the control (seven rows plus a large numeral plus the gloss of "hardened")
+# and the seven-cell screen (seven identifiers plus seven glosses).
 SHOTS = [
-    ("s01_rule", "product", ["p0"]),
-    ("s02_what", "product", ["p1"]),
-    ("s03_template", "product", ["p2"]),
-    ("s04_who", "product", ["p3"]),
-    ("s05_hardened", "product", ["p4"]),
-    ("s06_fail", "product", ["p5"]),
-    ("s07_who_pays", "gtm", ["g1"]),
-    ("s08_when", "gtm", ["g2"]),
-    ("s09_sell", "gtm", ["g3", "g4"]),
-    ("s10_cheap", "gtm", ["g5"]),
-    ("s11_where", "gtm", ["g6", "g7"]),
+    ("s01_rule", "product", ["p0"], 0.0),
+    ("s02_what", "product", ["p1"], 5.0),
+    ("s03_template", "product", ["p2"], 0.0),
+    ("s04_who", "product", ["p3"], 0.0),
+    ("s05_hardened", "product", ["p4"], 4.0),
+    ("s06_fail", "product", ["p5"], 0.0),
+    ("s07_who_pays", "gtm", ["g1"], 0.0),
+    ("s08_when", "gtm", ["g2"], 0.0),
+    ("s09_sell", "gtm", ["g3", "g4"], 0.0),
+    ("s10_cheap", "gtm", ["g5"], 0.0),
+    ("s11_where", "gtm", ["g6", "g7"], 0.0),
 ]
 LOGO_HOLD = 3.5
 
@@ -72,18 +86,21 @@ def main():
     text = dict(LINES)
     for vid, _ in LINES:
         rel = f"voice/{vid}.mp3"
-        voice[vid] = {"file": rel, "dur": round(duration(os.path.join(HERE, rel)), 3), "text": text[vid]}
+        entry = {"file": rel, "dur": round(duration(os.path.join(HERE, rel)), 3), "text": text[vid]}
+        if vid in ASR:
+            entry["asr"] = ASR[vid]
+        voice[vid] = entry
 
     shots = []
     cues = []
     t = 0.0
-    for sid, part, ids in SHOTS:
+    for sid, part, ids, minimum in SHOTS:
         t0 = t
         cur = t0 + LEAD
         for vid in ids:
             cues.append({"voice": vid, "at": round(cur, 3), "shot": sid})
             cur += voice[vid]["dur"] + GAP
-        need = cur - GAP - t0 + TAIL
+        need = max(cur - GAP - t0 + TAIL, minimum)
         t1 = t0 + ceil_beat(need)
         shots.append({"id": sid, "t0": round(t0, 3), "t1": round(t1, 3), "part": part})
         t = t1

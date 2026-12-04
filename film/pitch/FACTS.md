@@ -10,9 +10,12 @@ Checked on 2026-12-04 against this working tree and against a live PyPI query.
 | hardened control | 7 of 7 | `captures/uvx_hardened.txt` | `uvx --from assay-bittensor assay run hardened.py` → `all scenarios held.`, exit 0 |
 | seven scenarios | 7 | `src/assay` scenario library; `docs/FINDINGS.md` | the capture lists exactly seven rows |
 
-No other number appears on screen. The measured values (1.000 / 0.590 /
-1.000) and their thresholds are **not** in this film: a screen may carry at
-most two numbers, and those belong in the re-cut demo film.
+No other quantity appears on screen. Two digit strings do, and neither is a
+quantity: `exit 1` on the FAIL screen is the run's own exit code (the capture's
+`exit 1`), and `01` / `02` on the what-we-sell screen are list ordinals for the
+two things sold. The measured values (1.000 / 0.590 / 1.000) and their
+thresholds are **not** in this film: a screen may carry at most two numbers, and
+those belong in the re-cut demo film.
 
 ## Version
 
@@ -33,6 +36,21 @@ asserted by `node render.js check`:
 The two `.py` files in `captures/` are the ones `curl -O` fetched from
 `raw.githubusercontent.com/yu7dan/assay/main/examples/…`, so the run is the
 published one, not a local edit.
+
+## Plain-language glosses on screen
+
+These are on-screen text, not narration and not measurements. Each one restates
+something the film already shows, so a viewer who pauses is never left with an
+identifier or a term alone.
+
+| on screen | gloss of | source |
+|---|---|---|
+| honest miners / hands in nothing / copies an answer / a ring that colludes / eight accounts, one owner / replays an old winner / floods with noise | the seven `scenario` identifiers under the cells | the `scenario` column of `captures/uvx_template.txt`; `docs/FINDINGS.md` §1 for the three FAILs |
+| "the official Bittensor subnet template" | the eyebrow on the 3-of-7 screen | the capture's `mechanism: bittensor-subnet-template`; the file run is `examples/real/subnet_template.py` |
+| "the same rule, rewritten to resist them" | "hardened" | `docs/STATUS.md` Evidence A, `hardened` column; the capture's `mechanism: hardened-reference` |
+| "epoch = one payout round" | the code's `epoch` against the narration's "payout round" | the two are the same unit; stated so they do not read as two different things |
+| "argument, not a measurement" | labels the audit-cost line as an argument | that line is an argument, and is labelled as one rather than shown as a figure |
+| "the tool is free and open source; the audit is the product" | what is sold | `pyproject.toml` — `license = { text = "MIT" }`; `docs/ROADMAP.md` Stage 4 |
 
 ## Claims in the narration
 

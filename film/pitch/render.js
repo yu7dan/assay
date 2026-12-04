@@ -165,6 +165,10 @@ function note(ctx, x, y, str, p, color = GREY, px = 22) {
 
 // ----------------------------------------------------------- the 7 cells ----
 // The grid means something: 7 columns = the 7 scenarios in a run.
+//
+// Each cell carries a plain-language gloss, because this is the screen that
+// defines the product and an identifier alone is jargon to anyone who is not
+// already a subnet author.
 const SCEN = [
   'honest_baseline',
   'lazy_miner',
@@ -173,6 +177,15 @@ const SCEN = [
   'sybil_farm',
   'stale_replay',
   'noise_flood',
+];
+const GLOSS = [
+  'honest miners',
+  'hands in nothing',
+  'copies an answer',
+  'a ring that colludes',
+  'eight accounts, one owner',
+  'replays an old winner',
+  'floods with noise',
 ];
 
 function cellStrip(ctx, x, y, w, h, broken, p, labels = false) {
@@ -187,9 +200,24 @@ function cellStrip(ctx, x, y, w, h, broken, p, labels = false) {
     // a cell grows up from its baseline: it is a block, not a chart bar
     bar(ctx, cx, y + h - hh, cw, hh, isBroken ? SIGNAL : INK);
     if (labels && ip > 0.6) {
-      ctx.font = font(500, 19, MONO);
+      // the identifier, then the gloss a layperson can read
+      ctx.font = font(500, 18, MONO);
       ctx.fillStyle = isBroken ? SIGNAL : GREY;
-      ctx.fillText(SCEN[i], cx, y + h + 34);
+      ctx.fillText(SCEN[i], cx, y + h + 32);
+      track(y + h + 32, 18);
+      ctx.font = font(600, 24);
+      ctx.fillStyle = INK;
+      const g = GLOSS[i];
+      // A gloss is never wrapped and never crosses into the next cell's
+      // column. The budget is the cell's own width, so every gloss keeps a
+      // full gutter to its neighbour instead of merely not overlapping.
+      let px = 24;
+      while (ctx.measureText(g).width > cw - 8 && px > 15) {
+        px -= 1;
+        ctx.font = font(600, px);
+      }
+      ctx.fillText(g, cx, y + h + 66);
+      track(y + h + 66, px);
     }
   }
 }
@@ -374,7 +402,7 @@ function s02(ctx, t, s) {
 // 3 — the official template: 3 of 7, real stdout.
 function s03(ctx, t, s) {
   const lt = t - s.t0;
-  note(ctx, M, 130, 'the rule the docs point a new subnet at', snap(lt, 0.15, 0.35));
+  note(ctx, M, 130, 'the official Bittensor subnet template', snap(lt, 0.15, 0.35));
   // the command, as run
   ctx.font = font(500, 30, MONO);
   ctx.fillStyle = GREY;
@@ -435,7 +463,7 @@ function s04(ctx, t, s) {
 // 5 — the control: hardened, 7 of 7, same suite.
 function s05(ctx, t, s) {
   const lt = t - s.t0;
-  note(ctx, M, 130, 'the control, same suite, same seeds', snap(lt, 0.1, 0.3));
+  note(ctx, M, 130, 'the control: same suite, same seeds', snap(lt, 0.1, 0.3));
   ctx.font = font(500, 30, MONO);
   ctx.fillStyle = GREY;
   ctx.globalAlpha = clamp(snap(lt, 0.2, 0.3) * 1.4);
@@ -457,6 +485,20 @@ function s05(ctx, t, s) {
     ctx.fillText(HARD_SUMMARY, W - M, 668);
     ctx.textAlign = 'left';
     track(668, 30);
+  }
+  // "hardened" is a term; say what it means in the words the rest of the film
+  // uses for the three attacks.
+  const gp = snap(lt, 1.5, 0.4);
+  if (gp > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp(gp * 1.4);
+    ctx.font = font(600, 34);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'right';
+    ctx.fillText('the same rule, rewritten to resist them', W - M, 730);
+    ctx.textAlign = 'left';
+    ctx.restore();
+    track(730, 34);
   }
 }
 
@@ -522,6 +564,13 @@ function s08(ctx, t, s) {
     ctx.font = font(700, 34, MONO);
     ctx.fillStyle = INK;
     ctx.fillText('weight = score(miner, epoch)', M, 706);
+    track(706, 34);
+    // the narration says "payout round"; the code says "epoch". Name the
+    // equivalence so the two never read as two different things.
+    ctx.font = font(500, 26, MONO);
+    ctx.fillStyle = GREY;
+    ctx.fillText('epoch = one payout round', M, 756);
+    track(756, 26);
   }
   note(ctx, M, 800, 'and nobody is testing it', snap(lt, 3.4, 0.5));
 }
@@ -565,12 +614,13 @@ function s10(ctx, t, s) {
   const cp = snap(lt, 1.8, 0.4);
   ctx.save();
   ctx.globalAlpha = clamp(cp * 1.4);
-  ctx.font = font(500, 24, MONO);
+  ctx.font = font(500, 26, MONO);
   ctx.fillStyle = GREY;
   ctx.textAlign = 'right';
   ctx.fillText('argument, not a measurement', W - M, 800);
   ctx.textAlign = 'left';
   ctx.restore();
+  track(800, 26);
 }
 
 // 11 — where we are.
