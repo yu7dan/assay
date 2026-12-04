@@ -2,7 +2,7 @@
 
 Scoring rules reproduced from published subnet code, run against the seven adversaries in `assay run`. Every number is a measurement from the run named beside it; the population, the pool, the evaluator and the cut-off around the rule are modelled by the harness — each finding says below what it does not model.
 
-Every number below is a measurement against a reference line *this project chose*. None of it says a mechanism is wrong: read each row as "under these seven adversaries and this line, the rule behaved like this". Where a subnet's own source states a goal, that goal is used instead — and where it states a gate this harness cannot model, the row says so.
+Every number below is a measurement against a reference line *this project chose*. None of it says a mechanism is wrong: read each row as "under these seven adversaries and this line, the rule behaved like this". Where a subnet's own source states a constant the rule depends on, the adapter uses that constant rather than a value we chose; where the source states a gate this harness cannot model, the row says so.
 
 Two kinds of row appear below, and the difference is the point: a **FAIL** is a value past the line, with the line printed beside it; an **INVALID** is the harness saying it could not score that scenario on this mechanism, with the reason. A tool that turned the second into the first would read better and be worth less.
 
@@ -32,7 +32,7 @@ assay run examples/real/subnet_template.py
 **Not modelled here — this page cannot give a verdict on these:**
 
 - registration and slot cost
-- the subnet repository's own statement of goals, if any (none was found when this page was written)
+- any goal the subnet's repository states for these adversary shapes — none was found when this page was written, and nothing in the harness reads one
 
 The criterion and its limit are ours, not the subnet's.
 
