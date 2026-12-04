@@ -100,7 +100,13 @@ Known, not fixed, and each wants a round of its own:
 - The HackQuest description still contradicts itself about the scan ("of the 130,
   67 have a usable sample" vs "65 with a usable sample") and says v0.9.44; the
   0.9.47 text below is now one release stale as well. No browser tooling on this
-  machine (`ego`, `herdr` absent), so there is still no logged-in session.
+  machine (`ego`, `herdr` absent), so there is still no logged-in session. This
+  round's milestone is written to be pasted, both true on `main` and counted:
+
+  1. **title** — "Every coverage claim now carries its denominator" (48) ·
+     **description** — "The report prints \"132 of 132 subnets the chain listed\"
+     instead of \"130 subnets\". The registry size is stamped on every pass, and
+     a pass that measured no denominator says so." (174)
 - `/reports/structure-2026-12-04` scrolls horizontally at 390px (556px of
   document). Pre-existing on 12-03 (543px), so not this round's; the table's own
   wrapper scrolls, so the wide element is elsewhere and unnamed.
