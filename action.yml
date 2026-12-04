@@ -1,6 +1,6 @@
 name: assay
 description: >-
-  Run the adversary library against a Bittensor subnet's incentive mechanism.
+  Run seven scripted adversaries against a Bittensor subnet's scoring rule.
   Fails the job when a scenario that used to hold starts breaking.
 author: yu7dan
 
