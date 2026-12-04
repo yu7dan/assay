@@ -2,7 +2,30 @@
 
 Owner decisions, recorded so later work does not re-litigate them.
 
-## Naming: option A
+## Naming
+
+**Superseded 2026-12-04: `assay` is the one wordmark a judge sees.** The reasoning
+below is kept because the amendment is a correction to it, not a deletion.
+
+### Amended 2026-12-04 — `assay` is the wordmark, `as2ay` is the reading side
+
+The original decision made `as2ay` the visual mark and `assay` the technical
+identifier. It was recorded before anything was published, and the surfaces a judge
+actually meets are the ones that decide: the HackQuest project is called `assay`,
+the PyPI distribution is `assay-bittensor`, both films are titled `assay`, and the
+repository is `assay`. One surface — the site's wordmark — said `as2ay`. Three to
+one, and the one was the surface a judge sees *after* deciding to look.
+
+So: **`assay` everywhere a person reads.** `as2ay` survives as the name of the
+reading-side product (the markets terminal and the dated reports) and as a
+historical brand in documents, always with the same one-line explanation. The
+pixel furnace mark is unchanged and belongs to both.
+
+What this does **not** change: the DeFi separation in the next section. That
+argument was never about the spelling of the mark — it was about not putting a
+scoring tool and a fund under one name, and it holds whatever the wordmark says.
+
+### The original decision, kept for the record (2026-11-30)
 
 **`as2ay` is the brand, `assay` stays as the technical identifier.**
 
@@ -15,6 +38,10 @@ The reason not to rename the command: `assay` is already on PyPI, already on the
 hackathon submission, and every code block in every document says `assay run`.
 Renaming it buys nothing a reader can see and costs a new distribution, a
 migration note, and a broken submission link.
+
+The reason the amendment above does not contradict this paragraph: nothing is being
+renamed. The command, the distribution and the repository keep the names they had;
+what changed is which of the two names a reader sees first.
 
 ## Portfolio: DeFi is a separate brand, not a feature
 
