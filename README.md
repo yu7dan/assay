@@ -16,13 +16,13 @@
 <p align="center">
   A Bittensor subnet pays miners according to rules its owner wrote in code.
   An assayer melts a sample down and tells you what fraction of it is real gold;
-  assay does that for those rules — seven scripted adversaries, one exit code.
+  assay does that for those rules — six scripted adversaries and an honest baseline, one exit code.
 </p>
 
 <h3 align="center"><a href="https://assay-bittensor.vercel.app"><ins>Read the reports</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Install</ins></a> &nbsp;·&nbsp; <a href="docs/STATUS.md"><ins>What is proven →</ins></a></h3>
 
 <p align="center">
-  <a href="https://assay-bittensor.vercel.app"><picture><source srcset="docs/assets/readme/assay-run.webp" type="image/webp"><img src="docs/assets/readme/assay-run.poster.jpg" alt="assay run against a mechanism that pays for quality alone — five of the seven adversaries break it" width="960" /></picture></a>
+  <a href="https://assay-bittensor.vercel.app"><picture><source srcset="docs/assets/readme/assay-run.webp" type="image/webp"><img src="docs/assets/readme/assay-run.poster.jpg" alt="assay run against a mechanism that pays for quality alone — five of the seven rows break it" width="960" /></picture></a>
 </p>
 
 ---
@@ -264,7 +264,7 @@ score. Two things are sold from it; both are the same data, at two depths.
 
 | | **Rule behaviour report** (one subnet, once) | **Network mechanism history** (all subnets, ongoing) |
 |---|---|---|
-| what it is | your scoring rule reproduced as one adapter, run against the seven adversaries, plus one validator-side round | the 12-hourly structural reads of every subnet the chain lists, with the mechanism-behaviour table beside them |
+| what it is | your scoring rule reproduced as one adapter, run against the six adversaries and an honest baseline, plus one validator-side round | the 12-hourly structural reads of every subnet the chain lists, with the mechanism-behaviour table beside them |
 | delivered as | a written report: measured values, the line we drew, the distance to that line, what was not modelled | dated CSV + JSONL + the page that cites them, each with a SHA256 and the command that regenerated it |
 | cadence | once per rule revision | every 12 hours; a missed read is marked as missed and never interpolated |
 | **not included** | anything about price, yield, or whether the subnet will do well | same; plus, there is no backfill before 2026-11-28 and there never will be |
