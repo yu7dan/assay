@@ -516,6 +516,6 @@ def chain_hint() -> str:
     `assay conformance` already did this well — it says what is skipped, why, and
     the exact install line. `scan` and `check` said only "No module named
     'bittensor'", which tells a first-time reader what broke and nothing about
-    what to do; `tests/test_chain_hint.py` pins that all three now agree.
+    what to do; `tests/test_first_run.py` pins that all three now agree.
     """
     return "install the chain extra:  pip install 'assay-bittensor[chain]'"

@@ -60,7 +60,7 @@ def test_the_page_says_what_it_does_not_prove():
     text = PAGE.read_text(encoding="utf-8")
     for claim in (
         "Not that the subnet is exploitable in production",
-        "Not that anything was reported to a subnet owner",
+        "Not that a subnet owner agrees",
         "Not that the harness is right",
         "Not a ranking",
     ):
@@ -175,3 +175,51 @@ def test_the_page_says_the_limits_are_chosen_not_sourced():
     text = PAGE.read_text(encoding="utf-8")
     assert "The limits are design choices, not measurements." in text
     assert "applies to `check`" in text
+
+
+def test_every_reported_finding_carries_its_upstream_record():
+    """A finding sent to an owner is a different claim from one that was not.
+
+    The record has to survive regenerate, so it is data (`CONTACTS`) rather than a
+    sentence somebody added to the markdown: a hand-written record is the kind that
+    silently disappears when the page is rebuilt.
+    """
+    text = PAGE.read_text(encoding="utf-8")
+    for adapter, contact in G.CONTACTS.items():
+        assert contact["url"].startswith("https://github.com/"), adapter
+        assert contact["checked"], adapter
+        # `opened` is absent only where there is nowhere to open anything
+        assert contact.get("opened") or contact["state"] == "cannot be reported", adapter
+        assert contact["state"], adapter
+        assert contact["url"] in text, f"{adapter}: issue link missing from the page"
+        if contact.get("opened"):
+            assert f"**{contact['state']}**" in text, f"{adapter}: state missing"
+        else:
+            # a dead mailbox is recorded as one: no date, a reason, and no hint that
+            # the owner has seen it
+            assert "**Cannot be reported:**" in text, adapter
+            assert contact.get("detail"), adapter
+
+
+def test_a_rebuttal_is_allowed_and_acknowledgement_is_not_a_state():
+    """The page must be able to say "rebutted" — that is the point of recording."""
+    allowed = {
+        "no response yet",
+        "answered",
+        "rebutted",
+        "cannot be reported",
+        "closed without comment after 32 s",
+    }
+    for adapter, contact in G.CONTACTS.items():
+        assert contact["state"] in allowed, adapter
+        assert "acknowledged" not in contact["state"].lower(), adapter
+    assert "A rebuttal will be printed" in PAGE.read_text(encoding="utf-8")
+
+
+def test_a_closed_issue_is_not_recorded_as_a_verdict():
+    """Closed-without-comment is neither a rebuttal nor an acknowledgement."""
+    text = PAGE.read_text(encoding="utf-8")
+    assert "closed without comment after 32 s" in text
+    assert "rebutted" in text.lower() or "rebuttal" in text.lower()
+    for banned in ("acknowledged the finding", "has been rejected", "已被否决"):
+        assert banned not in text
