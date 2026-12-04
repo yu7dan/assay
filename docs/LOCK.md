@@ -24,21 +24,25 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-05 04:35
+HOLDER: none
+SINCE:  2026-12-05 05:22
 ```
 
-Scope: in progress — the supported Python range gets one home. It was typed in
-        eight places: the README's shields badge and its test row, the status
-        checklist, and five strings on the site. One of them had already
-        drifted — the site's installation table said `3.10 – 3.14`, which no CI
-        job runs, while every other surface stopped at 3.13. The range now comes
-        out of `python_range()`/`python_span()` in `tools/gen_status.py`,
-        travels into `site/lib/facts.json` as `python`, and the site's pages read
-        `FACT_PYTHON`; a test sweeps the site for a typed range and fails on
-        sight. Also: the reports page's citation said `assay / assay` — the
-        12-04 wordmark sweep collapsed `as2ay / assay`, which is the reading
-        side and the tool — restored with the reason in the code.
+Scope: released 2026-12-05 05:22 — the supported Python range gets one home.
+        It was typed eight times (README badge and test row, the status
+        checklist, five site strings) and one copy had drifted: the site's
+        installation table said `3.10 – 3.14`, which no CI job runs. It now comes
+        out of `python_range()`/`python_span()` in `tools/gen_status.py`, travels
+        into `site/lib/facts.json` as `python`, and the site reads `FACT_PYTHON`;
+        a test sweeps the site for a typed range, and an unreadable matrix fails
+        the page instead of blanking it. Same round: `/reports`' citation
+        `assay / assay` restored to `as2ay / assay` (the 12-04 wordmark sweep
+        collapsed the reading-side name into the tool), and three stale
+        sentences in `docs/LOOP-PROMPT.md` corrected — the panel has been
+        `--full-network` since 0.9.47, four shipped rules have real verdicts,
+        and the site's wordmark is `assay`. 743 tests, `make status-check` green
+        in a clean clone pair; site `866a4a2` + `04e39dc` deployed and read back.
+        No version bump: `src/` did not move.
 
 Scope: released 2026-12-05 04:00 — the guard, not the habit. Inline
         `<!-- gen:tests -->` / `<!-- gen:pin -->` markers now work on any page

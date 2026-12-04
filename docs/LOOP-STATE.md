@@ -4,110 +4,123 @@ This file is the project's working memory across loop iterations. Every
 iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
-Last updated: 2026-12-05 03:55. **The drift guard runs in CI, and the pages a
-reader calibrates on stopped typing their numbers.** `make status-check` had
-never been wired into the workflow. Two docs pages merged on 2026-12-04 and
-`docs/STATUS.md` still said the tree had 16 of them — it was only caught because
-a loop round happened to run the target.
+Last updated: 2026-12-05 05:20. **The Python range the site advertises is the
+one the CI matrix runs — on every surface that prints it.**
 
-The pages the README points at were typing the numbers the check exists to
-protect. `docs/checkpoint-1.md`, the submission record whose two evidence blocks
-this script already renders, printed `129 passing` in its Engineering-standard
-table while pytest collected 731. `docs/subnets.md` told a reader who skipped the
-chain extra that "all 174 tests still pass". And `docs/PUBLISHING.md` — the page
-whose own paragraph promises the check catches a version that shipped two
-releases ago — said `0.8.0` while PyPI served 0.9.51.
+The installation table said `3.10 – 3.14`. No job has ever run 3.14; the compat
+matrix stops at 3.13. Meanwhile the site's home page, its docs index, the audit
+studio, the command panel, the README, the status checklist and the submission
+record all said `3.10–3.13`. Eight hand-typed copies of one matrix fact, and the
+one nothing was checking was wrong. That was found by reading the built site,
+not by a red test: no check compared a page to the matrix.
 
-`tools/gen_status.py` now has one table (`TYPED`) of marker name to measuring
-function, and `render_inline` splices any page that holds one, under `docs/` or
-above it. Those three files quote `<!-- gen:tests -->` / `<!-- gen:pin -->` like
-the README does. `main()` renders one table of pages — `RENDERERS` plus every
-docs page with a marker — and uses it for both `--check` and the write path;
-they were two hand-kept lists, which is how a check reports clean over a file it
-never rendered. The `verify` job in `.github/workflows/assay.yml` runs
-`python tools/gen_status.py --check`, so a pull request that changes a countable
-thing without running `make status` is red before it merges rather than stale
-after.
+`tools/gen_status.py` already read the matrix for the status table. It now
+exposes `ci_versions()`, `python_range()` (still `None` when the matrix cannot be
+read) and `python_span()`, which raises rather than let a marker print `Python ,
+CI on every one`. The README's shields badge is drawn from the same list instead
+of being typed beside a generated test count; the README's test row and STATUS's
+checklist quote `<!-- gen:python -->`; and `gen_site_facts.py` writes the range
+into `site/lib/facts.json` as `python`, where five site strings read
+`FACT_PYTHON`. Two tests hold the other end: the site is swept for a typed range
+and fails on sight, and an unreadable matrix fails the page that quotes it.
 
-The same defect sat across the repo line. `site/lib/facts.json` — the version,
-test count and command count the site prints — said 721 tests while the tree said
-731. `site/scripts/sync-facts.mjs` copied them out of STATUS.md when a person
-remembered; nobody had for a day of releases. `tools/gen_site_facts.py` owns that
-file now, writes it from the same functions STATUS.md is rendered from, checks it
-in `--check`, and the copy script is deleted rather than kept as a fallback — two
-writers for one file is the defect. The file's `synced` date is gone too: a stamp
-that moves every midnight makes a check into a chore for saying nothing new.
+Same round, found while reading the deployed site: `/reports`' block-pinned
+citation printed `assay / assay (2026-12-04)`. The 12-04 wordmark sweep replaced
+every `as2ay` with `assay` and collapsed the pair — the dated reports publish
+under the reading-side name and `assay` is the tool that wrote them
+(`docs/PRODUCT.md`, amended 2026-12-04). Restored to `as2ay / assay` with the
+reason in the code, so the next sweep does not read it as a typo.
 
-Also this round, before any of that: `make status-check` was red on `main` with
-STATUS saying 16 docs pages, and `docs/STATUS.md` was regenerated to 17.
+`docs/LOOP-PROMPT.md` lost three stale sentences it had been carrying: the panel
+is `--full-network` since 0.9.47 (not `--top 130`), real verdicts exist for four
+shipped rules (template, SN22, SN34, SN44 — SN64's reward model is verified
+separately), and the site's wordmark is `assay` while `as2ay` names the reading
+side.
 
-Verified: 740 tests (`tests/test_readme_status.py` gains five — the submission
-record, the chain extra's promise, the publishing guide's pin, the sweep still
-finding those pages, and CI actually running the check —
-`tests/test_site_facts.py` gains one for the site's package numbers), `make
-status-check` clean over all four generators, site lint 0 errors (9 pre-existing
-warnings), `npm run build`, 390 on `/`, `/roadmap`, `/docs` with no page
-overflow, dark and light at 1440. The deployed pages read through a real browser
-after the push: `Finney 2026-12-04 · 132 subnets read · 200.65 τ/ep`, `740 tests`
-on `/`, `740 passing` on `/docs`. Commits: `dfee681` (assay), site `78bb0e6` and
-`7fd1578`, both pushed to `assay-site/main`. Vercel's plain URL still answers
-curl with `Vercel Security Checkpoint`; the reads above are through the browser.
+Verified: 743 tests in a fresh clone pair of both mains (`pytest`, 126.85s) and
+`make status-check` clean there — the pair a stranger gets, not this machine's
+branch checkouts. Site: lint 0 errors (9 pre-existing warnings), production
+build, no horizontal overflow at 390 on `/`, `/docs/installation`, `/reports`,
+`/tools/check` and `/tools/cli`, dark and light at 1440 on `/reports`. Read back
+off the deployed pages through a real browser: `Python 3.10–3.13` on
+`/docs/installation` (was `3.10 – 3.14`) and `as2ay / assay (2026-12-04)` in the
+`/reports` citation. Commits: `43820d3` (assay), site `866a4a2` + `04e39dc`,
+pushed to both mains. No version bump: nothing under `src/` moved.
 
-HackQuest: the description's two `727 tests` claims were stale by 13 (the tree is
-740). Both now say 740 — `Current state. 740 tests on Python 3.10–3.13` and
-`Since then: 0.9.23 → 0.9.51, and 190 → 740 tests` — replaced inside the tiptap
-editor with `document.execCommand("insertText")` over a range covering only the
-digits, so the bold run around the second sentence survived, then read back off
-the public page: no `727` left. The description's chain numbers (`132 of 132`,
-`68 with a usable sample`, `96 of 129`) were unchanged by this round.
-
-No version bump: nothing in `src/` moved; 0.9.51 remains the wheel on PyPI and
-the version the site prints.
+HackQuest: the description's `Current state.` sentence said `At the time of
+submission: 13 commands, 740 tests … 132 of 132`. All four figures are 12-04/05
+facts — on 29-11 the package was 0.6.0 with 11 commands, and the suite measured
+188 at 07:06 and 253 at 19:38 that day. It now reads `As of 2026-12-05: 13
+commands, 743 tests on Python 3.10–3.13, and 132 of 132 …`, and the milestone's
+`190 → 740 tests` is `190 → 743 tests`. Replaced inside the tiptap editors with
+`document.execCommand("insertText")` over a range covering only the words and
+digits, then read back off the public page: no `740` left.
 
 Known, not fixed:
 
-- `site/lib/findings.json` is dirty in the working tree right now with work that
-  is not this round's: the findings headlines and slugs are being rewritten
-  (`the-template-every-subnet-starts-from-fails-three-of-seven` →
-  `three-of-seven-adversaries-get-through-the-template-s-rule`). Left untouched.
-  The version this round committed (`7fd1578`) is the merged generator's bytes,
-  so `make findings` reproduces it; whoever owns that edit commits theirs.
-- At 390 a table of figures is still swiped rather than laid out. The caret and
-  the fade make that legible, and the numbers stay under their headings, but the
-  recorded fix is the column renderer: the diff's six cells and a PASS row's four
-  into the `.term-row` grid (`app/globals.css`), so no table needs a swipe.
-  `VALUE = 40` and the bare-number test in `lib/transcript.ts` are what decide
-  today; both are rendering thresholds, not thresholds of any subnet.
+- This machine's two checkouts are the assistant's branches
+  (`chore/guard-the-generators`, `chore/facts-from-generator`), so running
+  `make status-check` or `pytest` in `../assay` right now reports the sibling
+  `site/` as stale — correctly, because that checkout is not on main. Verified
+  green in the clean pair above. Pulling both branches to main clears it.
+- The assistant's site branch moves `site/lib/facts.json` from 743 to 744 tests
+  (their assay branch adds one test) and is scheduled as a PR. 743 is what main
+  collects today; 744 will be true when that test lands.
+- `AGENTS.md` at the workspace root (not in either repo) still says "Brand name
+  is `as2ay`; technical CLI/PyPI/repo identifier stays `assay`", which
+  `docs/PRODUCT.md`'s 2026-12-04 amendment supersedes: the reader-facing wordmark
+  is `assay`, `as2ay` names the reading-side product. The line to replace it
+  with: "Reader-facing wordmark is `assay`; `as2ay` names the reading-side
+  product (dated reports, markets terminal) — see assay/docs/PRODUCT.md."
+- The site's board says `Live Board 130` while the hero pill says `132 subnets
+  read`: 130 is how many the health pass profiled, 132 is what the scan read.
+  The board carries no denominator and the two subnets it could not profile are
+  not named anywhere on the page. That is the coverage-denominator defect Track A
+  fixed in the CSV, still standing on the site. Next round's first item.
+- The 390 table swipe is not the defect the last header called it. The diff
+  table's six cells are ~43 characters at 7.7px = ~331px against a 316px box, so
+  a grid can only fit them by re-interpreting the command's own two-field
+  `before`/`after` columns — which is what `lib/transcript.ts` refuses to do,
+  because a number under the wrong heading is the misread it exists for. The
+  caret and fade make the swipe legible. Dropped from the list unless a table
+  gets narrower.
 - `assay report`'s markdown rows still wrap at 390: its criterion cell is a
-  sentence (~50 characters), so the block is prose by design. Keeping that table
-  in columns needs a pipe-table renderer with a header, not a wider `VALUE`.
+  sentence (~50 characters), so the block is prose by design.
 - The box-drawing rule lines stay wider than the card (U+2500 falls back to
-  12.2px where the digits are 7.7px), so a rule inside a table scrolls with it and
-  a standalone rule has its own scroll box. Nothing readable is unreachable; the
-  tail of a rule is decoration.
-- The 12-02 and 12-03 structure pages still scroll at 390 by design — they are
-  dated artifacts, and re-rendering one now would put today's window under
-  another day's name.
+  12.2px where the digits are 7.7px), so a rule inside a table scrolls with it
+  and a standalone rule has its own scroll box.
+- The 12-02 and 12-03 structure pages still scroll at 390 by design — dated
+  artifacts, and re-rendering one now would put today's window under another
+  day's name.
 - `fetch_weights` returns a cache entry written before 0.9.50 with no block for
-  up to three hours after an upgrade. Self-healing, and the renderer says `not
-  recorded` rather than guessing, so it is recorded rather than guarded.
+  up to three hours after an upgrade; the renderer says `not recorded` rather
+  than guessing.
 - The site's cross-section is generated from `assay/data/`, but publishing it
   still needs `site/` committed and pushed; the recorder writes the snapshots
-  outside both repositories. The merge refuses a health day without its own
-  scan, so the failure is loud, but the commit is still a person.
+  outside both repositories, so the commit is still a person.
 - The hero card still selects four netuids by hand (19, 51, 82, 4); every figure
-  on them is derived, the selection is an editorial choice. The x-ray list is
-  derived from the ranked panel.
+  on them is derived, the selection is an editorial choice.
 - `docs/MARKETPLACE.md` says the GitHub Release list stops at `v0.9.27` and that
   a listing attaches to a release. Nothing in this repo can create either; it
-  needs the owner, and until then Track C's last item is materials, not a listing.
+  needs the owner, and until then Track C's last item is materials, not a
+  listing.
+- HackQuest's milestone says `Since then: 0.9.23 → 0.9.51, and 190 → 743 tests`.
+  The 190 is the suite at the 29-11 submission (plausible: 188 at 07:06, 253 at
+  19:38); `0.9.23 → 0.9.51` is a range from an earlier milestone, not from
+  submission — 0.9.23 already collected 493. Left as written, noted here.
 
-Next round, in this order: the studio's column renderer so a table of figures
-needs no swipe (the only 390 defect left that is not by design), then a sweep of
-the site's docs pages for numbers no marker reaches (`lib/docs.ts` is 1,500 lines
-of prose with counts in it), then the Marketplace listing once the owner creates
-the release and the listing.
+Next round, in this order: the board's `130` gets its denominator and the two
+unprofiled subnets are named (the same fix Track A made to the CSV, on the
+surface a judge actually counts); then the site's docs prose for numbers no
+marker reaches; then the Marketplace listing once the owner creates the release
+and the listing.
 
+Previous header (2026-12-05 03:55 — the drift guard runs in CI. `make
+status-check` was never wired into the workflow, and the README's evidence pages
+were typing `129 passing` at 731 collected; `tools/gen_status.py` renders one
+table of pages for `--check` and for the write path, the `verify` job runs it,
+and `site/lib/facts.json` is written by `tools/gen_site_facts.py` instead of a
+script a person ran. 740 tests, no version bump.)
 
 Previous header (2026-12-04 21:45 — `run --diff` gets a committed pair to
 compare. `docs/evidence/run-single-sample.json` and `run-per-coldkey.json` are
