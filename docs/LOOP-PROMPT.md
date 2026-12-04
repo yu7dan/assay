@@ -138,6 +138,13 @@ already be true on `main` — the record cites the repo, never the reverse.
   credential prompt and the hang reads as a dead network.
 - **Tests before a version bump.** `make status-check`; version agrees across
   `pyproject.toml`, `__init__.py`, `CHANGELOG.md`.
+- **A version bump is not a release until the tag is pushed.** Two rounds bumped
+  the version, wrote the CHANGELOG, and stopped — 0.9.45 was claimed in a report
+  while PyPI still served 0.9.44, and 0.9.46/0.9.47 sat unpublished the same way.
+  The sequence is: bump → `git tag -a vX.Y.Z -m "…"` → `git push origin vX.Y.Z`
+  → wait for the `publish` workflow → confirm
+  `https://pypi.org/pypi/assay-bittensor/json` reports X.Y.Z. If the workflow is
+  red, say so in the round report instead of writing "released".
 - **Sync before closing the round** (the table above).
 
 ## Anti-stall

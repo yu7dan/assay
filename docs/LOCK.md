@@ -24,9 +24,9 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  -
-SCOPE:  -
+HOLDER: loop
+SINCE:  2026-12-04 13:05
+SCOPE:  site/ — every coverage claim reads one derived measurement (lib/scan-coverage.ts over the committed scans), so the site stops saying 130 while its own published reports say 132 of 132.
 ```
 
 Previous scope, released 2026-12-04 12:40: Track A — coverage gets its
