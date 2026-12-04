@@ -878,5 +878,16 @@ ALL_SCENARIOS: tuple[type[Scenario], ...] = (
 )
 
 
+def titles() -> dict[str, str]:
+    """name -> the one-line plain-English claim, as `assay list` prints it.
+
+    `assay run` shows criteria (`ring share / per-work-unit fair share <= 1.50`)
+    and never the sentence that says what the scenario is for, so a reader has to
+    run a second command to learn what the seven rows mean. This is that mapping
+    in one place, shared by both renderers.
+    """
+    return {cls().name: cls().title for cls in ALL_SCENARIOS}
+
+
 def registry() -> dict[str, type[Scenario]]:
     return {cls().name: cls for cls in ALL_SCENARIOS}
