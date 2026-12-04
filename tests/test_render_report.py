@@ -248,3 +248,23 @@ def test_no_panel_means_no_panel_claim():
     """Absent the data, the page says nothing rather than inventing a panel."""
     html = render_report.render([narrow()], as_of="2026-12-01")
     assert "most neurons" not in html
+
+
+def test_the_citation_note_can_wrap_a_sha256():
+    """A 64-character hash in a note must not make the document scroll.
+
+    The citation paragraph carries the export's sha256 as one unbroken token. On
+    a 390px phone viewport the block does not break, so the note's content is
+    538px wide inside a 354px column and every structure page published since
+    the hash was added scrolled sideways (556px of document; measured with
+    `site/scripts/check-mobile.mjs` against the served page). The table has its
+    own scroll wrapper — the note was the element that moved the document.
+    """
+    html = render_report.render([narrow()], as_of="2026-12-01")
+    style = html.split("<style>", 1)[1].split("</style>", 1)[0]
+    note = [line for line in style.splitlines() if line.strip().startswith(".note {")]
+    assert note, "no `.note` rule in the report stylesheet"
+    assert "overflow-wrap" in note[0], (
+        "the note carries a 64-character hash; without overflow-wrap the page "
+        "is wider than the screen it is read on"
+    )

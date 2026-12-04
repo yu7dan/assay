@@ -96,7 +96,12 @@ h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.0
 h2 { font-size: 22px; letter-spacing: -.02em; margin: 56px 0 6px; }
 h2:first-of-type { margin-top: 40px; }
 .lede { font-size: 18px; color: #3d3b45; margin: 0; max-width: 60ch; }
-.note { color: var(--muted); font-size: 14px; margin: 10px 0 0; max-width: 68ch; }
+/* `overflow-wrap` is not decoration: the citation note carries a 64-character
+   sha256, and an unbroken token makes the whole page wider than a phone screen
+   (556px of document at a 390px viewport on every structure page published
+   since the hash was added). The table has its own scroll wrapper; this is the
+   one element that made the *document* scroll. */
+.note { color: var(--muted); font-size: 14px; margin: 10px 0 0; max-width: 68ch; overflow-wrap: anywhere; }
 code {
   font: .88em ui-monospace, SFMono-Regular, Menlo, monospace;
   background: #f1eee8; padding: .08em .34em; border-radius: 3px;

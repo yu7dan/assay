@@ -5,7 +5,176 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 12:50 (**"130 subnets" was a panel size standing in for
+Last updated: 2026-12-04 18:55 (**the previous header described work that was on
+disk and in no commit.** It ended "692 → 693 tests, all passing … Synced this
+round … and shipped it"; at 18:35 `git status` held eleven modified files in
+`assay/` and thirty in `site/`, `git tag` stopped at v0.9.47, and PyPI served
+0.9.47. A round that writes down the state it intended instead of the state it
+left is the defect this file exists to catch — the next iteration acts on a lie.
+This round verified that work, finished it, and shipped it.)
+
+The uncommitted tree was sound: 693 tests, `make status-check` clean, the site's
+coverage claims reading one derived measurement. What was missing was everything
+after the code. `make daily` was re-run at the bumped version against the store
+frozen at the last complete pass (`/tmp/store-frozen`, 634 rows) and wrote the
+same pair byte for byte — `sha256 9fe1918…`, 634 rows — so the report's own
+footer names 0.9.48 and `docs/STATUS.md`'s "written by v0.9.48" is read off the
+page rather than assumed from the tag. v0.9.48 is tagged and pushed below; the
+`publish` workflow's result is recorded in the commit that releases the lock,
+because a version is not released until PyPI says so.
+
+**A pass is not the network, and the supply page said it was.** Its KPI read
+"Whole-network daily scans · 4" over a line reading `96/130/131/132`: three of
+those four passes read a panel, and the label called all four whole. It now says
+"Daily network scans", prints the subnets each pass read, and states that only
+the newest read every subnet the chain listed — `coveragePhrase` on the line
+above already carries the ratio, which is the claim that was missing a
+denominator. The same sentence stood in `lib/scan-series.ts`'s docstring ("these
+cover the whole network as each pass found it, 96 / 130 / 131 / 132"), which is
+self-refuting in its own parenthesis; it now says the network *as each pass found
+it* and that only the newest may be called the network. `NETWORK_SCANS` keeps
+its name: a rename would churn ten call sites to say the same thing.
+
+**`200.65` was a fallback, not a reading.** `site/app/page.tsx` passed
+`Number(health.network_total_tao ?? 200.65)`, so the one number on the site that
+could print without a file behind it printed over a file that was missing the
+field — and the field's absence is exactly when nobody knows the total.
+`totalTao` is `number | null` now and both places that render it (the hero pill
+and the device card) print `—`. Nothing visible changed today: the committed
+cross-section carries 200.65, which is why the fallback survived four rounds of
+"no invented numbers".
+
+Checked, not fixed: the studio's `assay health --netuid 82` transcript — the
+newest typed block replaced last round — against
+`site/lib/data/health-2026-12-02.json` read through `cmd_health`'s markdown
+branch: stage `nearly-full` → "nearly full", free 1, paid 78, top-1 3.83% → "4%",
+burn 0.99 → "0.9900", age 65.9 → "66". Every cell is a column of a committed
+file; the transcript stays.
+
+Sync state: `docs/STATUS.md` and the README via `make status`, `CHANGELOG.md` for
+0.9.48 (the footer-version sentence added), `site/lib/facts.json` via
+`node scripts/sync-facts.mjs` (0.9.48 · 693 · 13), `site/reports/` via
+`make daily`, and the site through `npm run lint` (0 errors), `npm run build`,
+`check-mobile.mjs` at 390 on thirteen routes — all 390 of 390, including
+`/reports/structure-2026-12-04`, the page that scrolled — and dark/light
+screenshots at 1440. Two dead `next start` servers from earlier rounds were
+holding port 3000 and serving a stale build to the first probe: a screenshot
+showed "Search 130 subnets…" in a tree that had not contained that string for
+weeks. Killed, rebuilt, re-measured; the numbers above are the second run.
+
+**The 13th pass was in flight at commit time** — started 10:10Z, six rows of 132
+written when this round exported — which is why the pair still says 634 reads and
+12 passes. The recorder republishes both directories itself when the pass lands
+(766 reads, 13 passes). The next round commits that pair; `docs/STATUS.md`, the
+README badge line and every site count follow from the CSV without an edit, which
+is what 0.9.47 and 0.9.48 bought. Do not hand-edit a number in between.
+
+Known, not fixed:
+
+- The studio's `fidelity`, `conformance`, `init` and `report` samples are still
+  typed. `run --suggest`, `list`, `scan`, `health` and `history` now come from a
+  file; the other four have no recorded run in the repo to come from.
+- `--diff` still has no committed before/after pair, and `assay check` has no
+  recorded transcript anywhere.
+- The HackQuest page is three releases stale (v0.9.47 against 0.9.48, and its
+  scan paragraph contradicts itself: "of the 130, 67 have a usable sample" against
+  "65 with a usable sample"). No logged-in browser session on this machine, so it
+  is text ready to paste, not a published edit. This round's milestone, both true
+  on `main`, both counted:
+
+  1. **title** — "132 of 132, and the report fits a phone" (38) ·
+     **description** — "Each page reads its coverage from the newest committed
+     scan, so the site and its report agree: 132 of 132 subnets. The report's
+     citation note now wraps, so it no longer scrolls on a phone." 
+
+Previous header (2026-12-04 18:05 — **the site said 130 in about twenty places
+while the report it publishes said 132 of 132.** Written as that round's record
+before its work was committed; kept as it stood, because what it got right about
+the work is still right and what it got wrong about the state is the lesson at the
+top of this file.)
+
+`site/lib/scan-coverage.ts` is now the one measurement coverage is read from:
+`NETWORK_SCANS` (four committed passes) → `LATEST_SCAN`, `LATEST_COVERAGE`,
+`LATEST_SCAN_HEAD`. `coveragePhrase` is `src/assay/scan.py`'s function word for
+word — a ratio when the payload carries the registry size it was drawn from, a
+bare count when it does not — copied deliberately and short, because two
+implementations of one sentence is one more than this project wants. The
+numerator is the rows, not the file's `count`, so a header and body that
+disagreed would report what the file contains. Surfaces that moved: the supply
+page (h1 without the parenthetical, KPI, lede, scan strip, transcript), the home
+page (`coverage`, and `narrow`/`zero`/share of emission now counted from its own
+rows — 75 of 130, 45, 41.8%, all three untrue as typed), the roadmap
+(`coverage`, plus `logoCount` from `lib/data/subnet-logos.json` — 119 repos and
+119 logos are different facts that happened to share a number, and an unused
+`totalTao` is gone), the subnet detail and stake widget (`rankTotal`, passed in
+with the rank), and the nav, palette, footer, docs shell and layout metadata,
+which stopped printing a network size at all. "Supply 130 Research" is "Supply
+Research" everywhere. The next pass moves all of it without an edit.
+
+Two transcripts were typed and both had drifted: the supply page said "6
+observations · 127 paid miners" over an export holding 9 reads and 134, the
+studio said 10 where the export holds 9. `lib/history-sample.ts` derives the
+`assay history --netuid N` block from the committed CSV — block range, read
+labels, and the paid/top-1/Gini* pair — and the two Δ columns are left out on
+purpose: the CLI computes them from unrounded readings, so a Δ recomputed here
+would print `-4.5 pts` beside the command's `-4.6`, and "supply base widening"
+is a classification with its own two bands. `lib/studio-samples.ts` is the
+server half of the studio's two samples (three pages render it; one function
+feeds all three), and `CMDS` became `buildCmds(samples)` so the scan sample is
+the newest payload's own first four lines piped through `head -4` rather than a
+header someone typed before the pass that produced it existed.
+
+`app/tools/cli/cli-catalog.tsx` is deleted — 377 lines, nine typed transcripts,
+exported and never imported by any page. The 04:55 header claimed the file "no
+longer exists"; it did, and nothing rendered it.
+
+The site counted **474** chain reads where `docs/STATUS.md` counted **634**, from
+the same CSV. `lib/subnet-series.ts` de-duplicated on `netuid + block`, and the
+recorder sometimes reads a block the chain had already produced: two passes, one
+key, one read lost. The key is `netuid + observed_at` — the read is identified by
+when it was taken, the block is what it saw — and both surfaces now say 634, with
+`130 with 3+ reads to trend` matching the status page's 130. Netuid 28's
+transcript ends at `12/04 02:48Z` rather than `12/03 22:16Z` as a result.
+
+Found on the way: `/reports/structure-<date>` was wider than a phone because the
+citation note carries the export's 64-character sha256 as one unbreakable token
+— 538px of content in a 354px column, 556px of document at a 390px viewport, on
+every structure page since the hash was added. The table had its scroll wrapper
+all along, which is why three rounds of probing blamed nothing. `.note` now has
+`overflow-wrap: anywhere` (0.9.48, with a test), and `make daily` republished
+today's pair: same CSV, same `sha256 9fe1918…`, 634 rows. The 12-02 and 12-03
+pages still scroll — they are dated artifacts computed from the store as it stood
+then, and re-rendering one now would put today's window under yesterday's date.
+
+692 → 693 tests, all passing; `make status-check` clean. Synced this round:
+`docs/STATUS.md` and the README via `make status`, `CHANGELOG.md` for 0.9.48,
+`site/lib/facts.json` via `node scripts/sync-facts.mjs` (0.9.48 · 693 · 13),
+`site/reports/` via `make daily`, the site through `npm run lint` and `npm run
+build` with dark/light screenshots at 1440 and `check-mobile.mjs` at 390 on ten
+routes — all 390 of 390 except the two frozen report pages above.
+
+Known, not fixed:
+
+- `app/page.tsx` defaults `network_total_tao` to `200.65` when the field is
+  missing — an invented number in the one place nobody looks. A missing total
+  should render `—`, which needs a nullable prop and two call sites.
+- The studio's `fidelity`, `conformance`, `init` and `report` samples are still
+  typed. `run --suggest`, `list`, `scan`, `health` and `history` now come from a
+  file; the other four have no recorded run in the repo to come from.
+- `--diff` still has no committed before/after pair, and `assay check` has no
+  recorded transcript anywhere.
+- The HackQuest page is now two releases stale (it says v0.9.44 and 0.9.47 in
+  different places, and its scan paragraph still contradicts itself: "of the 130,
+  67 have a usable sample" against "65 with a usable sample"). No logged-in
+  browser session on this machine, so it is still text ready to paste, not a
+  published edit. This round's milestone, both true on `main` and counted:
+
+  1. **title** — "The site now reads its coverage from a file" (45) ·
+     **description** — "Every page derives its subnet count from the newest
+     committed scan: 132 of 132. Two typed command transcripts (127 paid miners,
+     6 observations) are replaced by the export's own numbers." (180)
+
+Previous header (2026-12-04 12:50 — **"130 subnets" was a panel size standing in
 the network.** Track A's first obligation is coverage as a first-class number, and
 this project has been printing the numerator alone since the panel was set. The
 chain listed 131 on 2026-12-03 — `site/lib/data/scan-2026-12-03.json` counts 131 —
@@ -663,8 +832,8 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.47 |
-| Tests | 692 passing |
+| Version | v0.9.48 |
+| Tests | 693 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-04.csv` — 634 chain reads, 132 subnets |

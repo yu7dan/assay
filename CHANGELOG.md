@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.9.48 — 2026-12-04
+
+### The citation note was the one element that made a report scroll
+
+The structure report ends by telling a reader how to check it: the export's name,
+its row count, its last block, and its sha256. That hash is 64 characters with no
+break opportunity in it, and it sits in a `<p class="note">` — the paragraph that
+carries the page's only evidence. On a 390px phone the note's content measured
+538px inside a 354px column, so the *document* was 543–556px wide on every
+structure page published since the hash was added on 2026-12-02. The table below
+it was never the problem: it has had an `overflow-x: auto` wrapper all along, and
+the probe that reports an uncontained element found nothing to blame for three
+rounds. `.note` now carries `overflow-wrap: anywhere`, and the same page measures
+390 of 390.
+
+Nothing but the layout moved. `make daily` re-published today's pair —
+`reports/structure-2026-12-04.{md,html}` and the CSV they cite, unchanged at
+`sha256 9fe1918…`, 634 rows — so the served page is the fixed layout citing the
+same bytes as before. The page's footer names the release that wrote it, so it
+now says 0.9.48 and `docs/STATUS.md` reads that name off the page instead of
+guessing at the newest tag. The 12-02 and 12-03 pages still scroll: they are
+dated artifacts computed from the store as it stood on those days, and
+re-rendering one now would put today's window under yesterday's name. A test
+pins the stylesheet rule, because the CSS is the only place this can be fixed —
+the HTML is served verbatim, so a wrapper at the site would be a second copy of
+the page.
+
+Thresholds, seeds and verdicts are untouched: this release changes how one
+paragraph wraps.
+
 ## 0.9.47 — 2026-12-04
 
 ### "130 subnets" was a panel size pretending to be the network

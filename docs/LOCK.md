@@ -25,9 +25,19 @@ change for that long.
 
 ```
 HOLDER: loop
-SINCE:  2026-12-04 13:05
-SCOPE:  site/ — every coverage claim reads one derived measurement (lib/scan-coverage.ts over the committed scans), so the site stops saying 130 while its own published reports say 132 of 132.
+SINCE:  2026-12-04 18:35
+SCOPE:  finishing the uncommitted 0.9.48 round (assay tree + site tree): verify, test, commit, tag, publish, deploy; no new features until the tree is clean.
 ```
+
+Previous scope, released 2026-12-04 18:05: site + reports — the site's coverage
+        claims read one derived measurement (`site/lib/scan-coverage.ts` over the
+        four committed scans), so it stops saying 130 while its own report says
+        132 of 132; the two typed `assay history` transcripts are derived from
+        the committed CSV instead (`site/lib/history-sample.ts`); the site counts
+        chain reads the way STATUS does (634, not 474); `app/tools/cli/cli-catalog.tsx`
+        — 377 lines nobody imported — is deleted; and `.note` in the structure
+        report wraps its sha256, which was making the page scroll sideways on a
+        phone. Released as 0.9.48.
 
 Previous scope, released 2026-12-04 12:40: Track A — coverage gets its
         denominator. Every surface said "130 subnets"; the chain listed 131 on
