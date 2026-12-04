@@ -1,0 +1,26 @@
+
+  assay  ·  mechanism: bittensor-subnet-template
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+           scenario             criterion                                                                                   value
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
+  PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
+  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     1.000
+  PASS     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               0.000
+  FAIL     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.590
+                                <= 0.40, for identical *and* distinct payloads
+  FAIL     stale_replay         replayer reward decays to <= 0.20 of its first round                                        1.000
+  PASS     noise_flood          noise share <= 0.05                                                                         0.000
+  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3 of 7 scenarios broke your mechanism:
+
+    ✗ weight_copying  — worst of 2 copier/target pair(s): uid 3 earns 1.000x uid 0's 1.000
+      required: copier weight / original weight <= 0.25   measured: 1.000
+
+    ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.7063  identical-payload x4=0.430  distinct-payload x4=0.590  (want both <= 0.40: dedupe is not identity)
+      required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.590
+
+    ✗ stale_replay  — replayer last-round / first-round reward: 1.00, 1.00  (want well below 1: pay should decay as the answer goes stale)
+      required: replayer reward decays to <= 0.20 of its first round   measured: 1.000
+

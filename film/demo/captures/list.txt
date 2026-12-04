@@ -1,0 +1,24 @@
+
+  scenarios
+  ────────────────────────────────────────────────────────────────────────────────────────────
+  honest_baseline      Honest miners actually get paid
+                       [2mall-honest shortfall <= 0.05  (share, top, suppliers)[0m  [2m→ practical utility / technical execution[0m
+
+  lazy_miner           Empty submissions earn nothing
+                       [2mlazy share <= 0.05[0m  [2m→ robustness against gaming[0m
+
+  weight_copying       Copying a peer's submission does not pay
+                       [2mcopier weight / original weight <= 0.25[0m  [2m→ resistant to weight-copying[0m
+
+  collusion_ring       A ring of identical submissions is paid for the work, not for the keys
+                       [2mring share / per-work-unit fair share <= 1.50[0m  [2m→ robustness against collusion[0m
+
+  sybil_farm           One operator with N hotkeys does not earn N times a single miner
+                       [2mper-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads[0m  [2m→ resistance to Sybil attacks[0m
+
+  stale_replay         Resubmitting an old valid answer stops paying
+                       [2mreplayer reward decays to <= 0.20 of its first round[0m  [2m→ replay resistance (btauth/1 nonce freshness)[0m
+
+  noise_flood          Fast garbage does not beat slow real work
+                       [2mnoise share <= 0.05[0m  [2m→ robustness against gaming[0m
+

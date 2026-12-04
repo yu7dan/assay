@@ -1,0 +1,19 @@
+
+  assay  ·  mechanism: hardened-reference
+  validator-side: mechanism runs once per validator, combined by stake
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+           scenario             criterion                                                                 value
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  PASS     weight_concentration largest single-UID share of output <= 0.60                                0.178
+  SKIP     validator_outlier    excess share granted to a zero-work miner by 1/6 stake (informational)    0.167
+  SKIP     validator_capture    captured miner share / fair share (informational)                         0.600
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 informational (measured, not gated):
+    · validator_outlier  zero-work miner received 0.167 of emission  (fair=0.000)  from 1 of 6 validators holding 1/6 of stake
+    · validator_capture  zero-work miner received 0.600 of emission for 0.600 excess  bloc stake 60% = 40% outlier + 20% copier that never runs the code
+
+  all scenarios held.
+
+  ⚠️  2 scenario(s) are informational: a hostile validator overwrites the mechanism's output after it runs, so no scoring rule prevents the damage. Those numbers measure stake concentration, not your code.
+

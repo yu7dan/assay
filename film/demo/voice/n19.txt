@@ -1,0 +1,1 @@
+It reads the repo the subnet published on chain, and looks for the rule.

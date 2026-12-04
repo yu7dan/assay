@@ -1,0 +1,111 @@
+1
+00:00:00,350 --> 00:00:05,990
+This is assay. It tests the scoring rule of a subnet, before the miners do.
+
+2
+00:00:06,850 --> 00:00:11,926
+On Bittensor, a subnet pays its miners by a rule its owner writes in code.
+
+3
+00:00:11,976 --> 00:00:16,008
+Nobody tests that rule until the miners find a way around it.
+
+4
+00:00:16,850 --> 00:00:21,038
+First, here is what it attacks with: seven scripted opponents.
+
+5
+00:00:21,088 --> 00:00:23,332
+One copies a neighbor's answer.
+
+6
+00:00:23,382 --> 00:00:26,346
+One runs eight accounts from a single desk.
+
+7
+00:00:26,396 --> 00:00:29,204
+One replays an old winning answer.
+
+8
+00:00:29,850 --> 00:00:33,414
+Now run it against the official Bittensor subnet template.
+
+9
+00:00:33,464 --> 00:00:35,768
+Three of the seven break it.
+
+10
+00:00:39,850 --> 00:00:43,630
+A copier earns exactly what the miner it copied earns.
+
+11
+00:00:43,680 --> 00:00:48,084
+One operator with eight accounts keeps fifty-nine percent of honest weight.
+
+12
+00:00:48,134 --> 00:00:51,830
+And an old answer keeps paying, round after round.
+
+13
+00:00:52,350 --> 00:00:57,006
+A FAIL belongs to the rule under test, not to the tool that measured it.
+
+14
+00:00:57,850 --> 00:01:02,398
+Same tests, same seeds, against a rule rewritten to resist them.
+
+15
+00:01:02,448 --> 00:01:06,192
+All seven hold. That is what a pass is worth.
+
+16
+00:01:07,850 --> 00:01:11,918
+A pass only means something if the tool can also refuse to answer.
+
+17
+00:01:11,968 --> 00:01:16,576
+A result that looks fine but proves nothing is worse than a refusal.
+
+18
+00:01:17,350 --> 00:01:21,874
+Next, give it a whole repository: subnet two's published code.
+
+19
+00:01:21,924 --> 00:01:26,280
+It reads the repo the subnet published on chain, and looks for the rule.
+
+20
+00:01:26,330 --> 00:01:29,702
+Here it found a candidate, and could not reproduce it.
+
+21
+00:01:29,752 --> 00:01:34,204
+So it refuses, and says plainly that nothing is wrong with the subnet.
+
+22
+00:01:34,254 --> 00:01:38,670
+Picking one and calling it a finding would be worse than no answer.
+
+23
+00:01:39,350 --> 00:01:43,010
+The validator side is the second way a subnet breaks.
+
+24
+00:01:43,060 --> 00:01:48,280
+A miner can only lie about its own work. A validator lies about everyone's.
+
+25
+00:01:48,330 --> 00:01:53,514
+On this side the rule holds, and two more numbers are measured but not gated.
+
+26
+00:01:54,350 --> 00:01:58,682
+Finally, the network itself. This is not a simulation.
+
+27
+00:01:58,732 --> 00:02:03,700
+It reads the chain and ranks subnets by how their reward is actually split.
+
+28
+00:02:04,350 --> 00:02:08,622
+That is assay. Test the scoring rule before the miners do.

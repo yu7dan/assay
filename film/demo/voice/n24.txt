@@ -1,0 +1,1 @@
+A miner can only lie about its own work. A validator lies about everyone's.

@@ -1,0 +1,1 @@
+The validator side is the second way a subnet breaks.

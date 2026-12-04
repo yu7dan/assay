@@ -1,0 +1,1 @@
+On Bit-tensor, a subnet pays its miners by a rule its owner writes in code.

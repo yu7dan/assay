@@ -1,0 +1,1 @@
+It reads the chain and ranks subnets by how their reward is actually split.

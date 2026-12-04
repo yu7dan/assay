@@ -1,0 +1,1 @@
+This is assay. It tests the scoring rule of a subnet, before the miners do.

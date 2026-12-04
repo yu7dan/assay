@@ -1,0 +1,55 @@
+  netuid 2 (DaniLabs) publishes https://github.com/DaniLabsAI/subnet on chain — using it
+  repository at /Users/bingjie758/.cache/assay/repos/DaniLabsAI-subnet
+
+  assay check  ·  /Users/bingjie758/.cache/assay/repos/DaniLabsAI-subnet
+  ────────────────────────────────────────────────────────────────────────────
+  →  14  src/danilabs_validator/weights.py:26 generate_weight_hash()
+        [2m· name names the payout (generate_weight_hash)[0m
+        [2m· takes a response or uid argument[0m
+        [2m· lives in weights.py[0m
+        [2m· returns a computed number[0m
+     12  src/danilabs_validator/reports.py:134 score()
+      9  src/danilabs_validator/reports.py:277 poll()
+
+  Ambiguous. The top two candidates scored within 2 points;
+  picking one would be a guess dressed as a finding. Name the function
+  explicitly with --function if you know which one is the rule.
+
+
+  could not reproduce this mechanism
+  ✗ calling the rule raised TypeError: generate_weight_hash() takes 0 positional arguments but 2 were given. The rule is (*, address, netuid, uids, values, salt, version_key), and this wrapper can supply one quality per response, one uid-to-quality mapping, or a pair of parallel (identifiers, values) — not whatever shape the rule expects. Stubbed on this machine: bittensor_wallet — arithmetic on a placeholder raises this same way.
+
+  Nothing is wrong with the subnet. The scanner wrapped the function it
+  found (src/danilabs_validator/weights.py:26 generate_weight_hash()) but could not supply the arguments that function
+  expects, so any verdict from here would describe the wrapper rather
+  than the mechanism.
+
+
+  the adapter could not supply this rule's arguments, so the seven
+  scenarios did not run. One question still had an answer:
+
+    what does each candidate do when every miner submits nothing?
+
+    ? INVALID  src/danilabs_validator/weights.py:26 generate_weight_hash()
+      could not load the rule — ModuleNotFoundError: No module named 'bittensor_wallet'
+      called with address=None, netuid=None, uids=None, values=None, salt=None, version_key=None
+
+    ? INVALID  src/danilabs_validator/reports.py:134 score()
+      could not load the rule — ModuleNotFoundError: No module named 'certifi'
+      called with report=None, identities=None
+
+    ? INVALID  src/danilabs_validator/reports.py:277 poll()
+      could not load the rule — ModuleNotFoundError: No module named 'certifi'
+      called with chain=None, snapshot=None
+
+  3 candidate(s) could not be asked; 0 were.
+  The answer below covers the ones that were measured.
+
+  No verdict. The probe could not build an argument or a rule could not
+  be called; that is a limit of the probe, not of the subnet.
+
+  One scenario out of seven, measured without knowing what the subnet's data
+  looks like: a lower bound, not a verdict on the mechanism.
+
+  /Users/bingjie758/.cache/assay/repos/DaniLabsAI-subnet/assay_adapter.py already exists — not overwriting it.
+
