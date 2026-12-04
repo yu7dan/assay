@@ -24,10 +24,15 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-04 18:55
-SCOPE:  the Audit Studio's four typed transcripts become generated files (tools/gen_studio_samples.py → site/lib/studio-samples.json + docs/evidence/weights-sn64-2026-12-04.json), guarded by make status-check; then release, site deploy, sync.
+HOLDER: none
+SINCE:  2026-12-04 19:12
 ```
+
+Previous scope, released 2026-12-04 19:12: the Audit Studio's four typed
+        transcripts became generated files (`tools/gen_studio_samples.py` →
+        `docs/evidence/studio-samples.json` and the site's copy, plus a recorded
+        SN64 weight snapshot), guarded by `make status-check` and seven tests.
+        Released as 0.9.49; the site's copy committed and pushed.
 
 Previous scope, released 2026-12-04 18:55: the site's 0.9.48 half was on
         disk and in no commit — coverage read from one measurement, two typed

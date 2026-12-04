@@ -5,87 +5,122 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 18:55 (**the previous header described work that was on
-disk and in no commit.** It ended "692 → 693 tests, all passing … Synced this
-round … and shipped it"; at 18:35 `git status` held eleven modified files in
-`assay/` and thirty in `site/`, `git tag` stopped at v0.9.47, and PyPI served
-0.9.47. A round that writes down the state it intended instead of the state it
-left is the defect this file exists to catch — the next iteration acts on a lie.
-This round verified that work, finished it, and shipped it.)
+Last updated: 2026-12-04 19:12. **The Audit Studio's four typed transcripts
+are the commands' output now, and generating them found a wrong label and a wrong
+shape behind a page that had claimed "every number below is a recorded run".**
 
-The uncommitted tree was sound: 693 tests, `make status-check` clean, the site's
-coverage claims reading one derived measurement. What was missing was everything
-after the code. `make daily` was re-run at the bumped version against the store
-frozen at the last complete pass (`/tmp/store-frozen`, 634 rows) and wrote the
-same pair byte for byte — `sha256 9fe1918…`, 634 rows — so the report's own
-footer names 0.9.48 and `docs/STATUS.md`'s "written by v0.9.48" is read off the
-page rather than assumed from the tag. v0.9.48 is tagged and pushed below; the
-`publish` workflow's result is recorded in the commit that releases the lock,
-because a version is not released until PyPI says so.
+`fidelity`, `conformance`, `init` and `report` were typed into
+`site/components/audit-studio.tsx`. Two had drifted: the `report` card drew four
+rows and a `…` where `assay report` prints seven verdicts, and the `fidelity` card
+drew a three-line summary (`17 mainnet subnets, 2026-11-28` / `16 within TVD <=
+0.05 · median TVD 0.001` / `PASS (exit 0)`) that the command has never printed in
+any version — it prints a header, an agreement line and a table of the worst
+miners. Neither number was invented; both were paraphrases of runs that exist in
+`docs/mechanism.md`. A paraphrase on a panel that says "recorded run" is the same
+defect as an invented figure, one step quieter.
 
-**A pass is not the network, and the supply page said it was.** Its KPI read
-"Whole-network daily scans · 4" over a line reading `96/130/131/132`: three of
-those four passes read a panel, and the label called all four whole. It now says
-"Daily network scans", prints the subnets each pass read, and states that only
-the newest read every subnet the chain listed — `coveragePhrase` on the line
-above already carries the ratio, which is the claim that was missing a
-denominator. The same sentence stood in `lib/scan-series.ts`'s docstring ("these
-cover the whole network as each pass found it, 96 / 130 / 131 / 132"), which is
-self-refuting in its own parenthesis; it now says the network *as each pass found
-it* and that only the newest may be called the network. `NETWORK_SCANS` keeps
-its name: a rename would churn ten call sites to say the same thing.
+`tools/gen_studio_samples.py` runs each command in process and writes its stdout,
+its exit code and the line it was cut at, to `docs/evidence/studio-samples.json`
+(the record this repository and CI can see) and to `site/lib/studio-samples.json`
+(what the three studio pages import). One function writes both, so they cannot
+disagree; `make status-check` fails when either goes stale, and
+`tests/test_studio_samples.py` holds the property from the other side — 7 tests,
+one of which checks that a `| head -N` on a panel is the number of lines beneath
+it, so a panel cannot promise a truncation it did not make.
 
-**`200.65` was a fallback, not a reading.** `site/app/page.tsx` passed
-`Number(health.network_total_tao ?? 200.65)`, so the one number on the site that
-could print without a file behind it printed over a file that was missing the
-field — and the field's absence is exactly when nobody knows the total.
-`totalTao` is `number | null` now and both places that render it (the hero pill
-and the device card) print `—`. Nothing visible changed today: the committed
-cross-section carries 200.65, which is why the fallback survived four rounds of
-"no invented numbers".
+`fidelity` needed an input, and the honest one is a recorded read:
+`docs/evidence/weights-sn64-2026-12-04.json`, a SN64 weight snapshot taken from
+finney at 10:33Z (sha256 `9983ab2a…`). The panel is now reproducible with no
+chain access at all — a smaller claim than the 17-subnet sweep it was
+paraphrasing, and a checkable one. `docs/evidence/README.md` states the rule for
+that directory: readings and recorded outputs, each with its generator, none of
+them edited by hand.
 
-Checked, not fixed: the studio's `assay health --netuid 82` transcript — the
-newest typed block replaced last round — against
-`site/lib/data/health-2026-12-02.json` read through `cmd_health`'s markdown
-branch: stage `nearly-full` → "nearly full", free 1, paid 78, top-1 3.83% → "4%",
-burn 0.99 → "0.9900", age 65.9 → "66". Every cell is a column of a committed
-file; the transcript stays.
+Three defects found on the way, two fixed here:
 
-Sync state: `docs/STATUS.md` and the README via `make status`, `CHANGELOG.md` for
-0.9.48 (the footer-version sentence added), `site/lib/facts.json` via
-`node scripts/sync-facts.mjs` (0.9.48 · 693 · 13), `site/reports/` via
-`make daily`, and the site through `npm run lint` (0 errors), `npm run build`,
-`check-mobile.mjs` at 390 on thirteen routes — all 390 of 390, including
-`/reports/structure-2026-12-04`, the page that scrolled — and dark/light
-screenshots at 1440. Two dead `next start` servers from earlier rounds were
-holding port 3000 and serving a stale build to the first probe: a screenshot
-showed "Search 130 subnets…" in a tree that had not contained that string for
-weeks. Killed, rebuilt, re-measured; the numbers above are the second run.
+- **A label, not a number.** `assay report` exits with the report's own exit
+  code, so the card showing three failures exits 1 — and it said `0 ok`. It says
+  `0 all held · 1 something broke`; `fidelity`'s `0 ok` became `0 model holds ·
+  1 diverged`.
+- **A comment with a moving number.** `site/lib/subnet-series.ts` explained the
+  read key with "474 reads here against the 634 rows `assay status` counts". The
+  13th pass moved that number, which is exactly the drift the comment described,
+  so the sentence no longer quotes a count.
+- **Not fixed — a snapshot without a block.** The weight snapshot records
+  `fetched_at` and not the block height, so the one chain read this project
+  commits as evidence cannot say which state it was taken at, while `scan` and
+  `history` stamp the block on every read. Adding it needs `WeightSnapshot`,
+  `measure_fidelity` and the fidelity header to carry it; that is a 0.9.50
+  change, not a trailing edit to a released tree.
 
-**The 13th pass was in flight at commit time** — started 10:10Z, six rows of 132
-written when this round exported — which is why the pair still says 634 reads and
-12 passes. The recorder republishes both directories itself when the pass lands
-(766 reads, 13 passes). The next round commits that pair; `docs/STATUS.md`, the
-README badge line and every site count follow from the CSV without an edit, which
-is what 0.9.47 and 0.9.48 bought. Do not hand-edit a number in between.
+**A second writer committed to `main` while this round held the lock.** Between
+10:31Z and 11:02Z `main` gained `8fec025` (the findings generator calls the CLI
+in process), `6c1bcbc` (conformance SKIPs when `bittensor` is stubbed instead of
+failing) and `a35bb2f` (two tests that only hold where both repositories exist).
+They were in `HEAD` when this round committed, are untouched by it, and one of
+them matters here: a stubbed `bittensor` in `sys.modules` makes `conformance`
+print SKIP rows, which would change the generated transcript. `report` is
+protected — the generator clears `stubs.STUBBED` around its run and restores it —
+but `conformance` is not, and both CI jobs install `[chain,dev]` so it is stable
+there and here today. Recorded rather than fixed, because the fix belongs with
+the block field above.
+
+Verified this round: 700 tests pass, `make status-check` clean (STATUS, README,
+`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`), v0.9.49 tagged and
+pushed, the `publish` workflow green in 39s, and `https://pypi.org/pypi/
+assay-bittensor/json` reporting **0.9.49** — read off PyPI, not off the tag. The
+site: `npm run lint` 0 errors, `npm run build`, `check-mobile.mjs` at 390 on `/`,
+`/subnets/supply`, `/tools/check`, `/tools/cli`, `/tools/ci` and
+`/reports/structure-2026-12-04` (no page overflow, no uncontained element),
+dark/light at 1440 with the `report` and `fidelity` cards opened and measured.
+The recorder's 13th pass landed mid-round (634 reads in twelve passes → 766 in
+thirteen); `make daily` republished the pair at 0.9.49 (`sha256 fb76c7fe…`), and
+`docs/STATUS.md`, the README badge, `site/lib/facts.json` (0.9.49 · 700 · 13) and
+every site count follow from that CSV without an edit — the pipeline behaved
+exactly as 0.9.43 designed it.
+
+Sync state: `docs/STATUS.md` and the README via `make status`; `CHANGELOG.md`
+0.9.49; `site/reports/` via `make daily`; `site/lib/findings.json` via `make
+findings`; the site committed as `e22e642` and pushed. **HackQuest is now three
+releases stale** (its page says v0.9.47 in one place and 0.9.44 in another) and
+no logged-in browser session was used this round, so this is text to paste, not a
+published edit — both strings counted:
+
+  1. **title** — "The studio's transcripts are the commands' output" (49 chars) ·
+     **description** — "The studio's four typed panels now show what the commands
+     really print, generated by the package and checked by `make status-check`;
+     fidelity runs offline on a committed snapshot." (179 chars)
 
 Known, not fixed:
 
-- The studio's `fidelity`, `conformance`, `init` and `report` samples are still
-  typed. `run --suggest`, `list`, `scan`, `health` and `history` now come from a
-  file; the other four have no recorded run in the repo to come from.
+- The weight snapshot has no block height (above), and `conformance`'s transcript
+  is not protected from a stubbed `bittensor` in the same process (above). Both
+  are one change each.
+- `assay health --netuid 82 -f markdown` is still transcribed by hand from
+  `site/lib/data/health-2026-12-02.json`; the command has no `--snapshot` input,
+  so it cannot join the generator until it can read a saved payload.
 - `--diff` still has no committed before/after pair, and `assay check` has no
-  recorded transcript anywhere.
-- The HackQuest page is three releases stale (v0.9.47 against 0.9.48, and its
-  scan paragraph contradicts itself: "of the 130, 67 have a usable sample" against
-  "65 with a usable sample"). No logged-in browser session on this machine, so it
-  is text ready to paste, not a published edit. This round's milestone, both true
-  on `main`, both counted:
+  recorded transcript anywhere. The pair is small — `single_sample.py` →
+  `per_coldkey.py` moves `sybil_farm` from 0.577 to 0.072 and holds the other six
+  — and it would give the studio's `run --diff` a file to draw from.
+- The HackQuest page (above), and the 12-02/12-03 structure pages that still
+  scroll at 390 by design (dated artifacts, not re-rendered).
 
-  1. **title** — "132 of 132, and the report fits a phone" (38) ·
-     **description** — "Each page reads its coverage from the newest committed
-     scan, so the site and its report agree: 132 of 132 subnets. The report's
-     citation note now wraps, so it no longer scrolls on a phone." 
+Next round, in this order: the block on the weight snapshot, then the `--diff`
+pair, then the HackQuest page if there is a session.
+
+Previous header (2026-12-04 18:55 — **the header described work on disk and in
+no commit, and this round made that impossible to repeat for the site half:
+`site/` held thirty-four changed files at 10:31Z, from a round whose record said
+it had shipped them.** The work itself was sound — 693 tests, `status-check`
+clean, coverage on every page read from one derived measurement
+(`site/lib/scan-coverage.ts`), the supply KPI renamed from "whole-network daily
+scans" to "daily network scans" because three of the four passes had read a
+panel, and `network_total_tao ?? 200.65` gone: `totalTao` is `number | null` and
+both places that render it print `—`. v0.9.48 was released (tag pushed, PyPI
+serving it) before that site half was committed; it is committed now as
+`02b16d2`, and the lesson this round adds is that a release is not a round
+finished — the second repository is part of the same change.)
 
 Previous header (2026-12-04 18:05 — **the site said 130 in about twenty places
 while the report it publishes said 132 of 132.** Written as that round's record
