@@ -579,7 +579,7 @@ def build_readme_live() -> str:
     """The one-line standing summary the README's Status section quotes."""
     _, reads, subnets = series_counts()
     return (
-        f"as2ay {package_version()} · {test_count()} tests · "
+        f"assay {package_version()} · {test_count()} tests · "
         f"{reads} chain reads · {subnets} subnets"
     )
 

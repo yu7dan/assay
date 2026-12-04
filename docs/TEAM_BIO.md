@@ -25,8 +25,8 @@ others) instead of living in an email.
 > Bittensor docs point new subnet owners at. That is the part I care about: the
 > tool's first useful outputs were about other people's code, not my own.
 >
-> I work alone on it. assay is on PyPI as `assay-bittensor`; the reading side is
-> published as as2ay — as2ay is the brand, assay is the command.
+> I work alone on it. `assay` is the tool, on PyPI as `assay-bittensor`; as2ay is
+> the reading side.
 
 ## What the owner still has to decide
 

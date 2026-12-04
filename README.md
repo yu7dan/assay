@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://assay-bittensor.vercel.app"><img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/logo/assay-mark-256.png" alt="as2ay" width="96" valign="middle" /></a> as2ay
+  <a href="https://assay-bittensor.vercel.app"><img src="https://raw.githubusercontent.com/yu7dan/assay/main/assets/logo/assay-mark-256.png" alt="assay" width="96" valign="middle" /></a> assay
 </h1>
 
 <p align="center">
@@ -16,7 +16,7 @@
 <p align="center">
   A Bittensor subnet pays miners according to rules its owner wrote in code.
   An assayer melts a sample down and tells you what fraction of it is real gold;
-  as2ay does that for those rules — seven scripted adversaries, one exit code.
+  assay does that for those rules — seven scripted adversaries, one exit code.
 </p>
 
 <h3 align="center"><a href="https://assay-bittensor.vercel.app"><ins>Read the reports</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Install</ins></a> &nbsp;·&nbsp; <a href="docs/STATUS.md"><ins>What is proven →</ins></a></h3>
@@ -235,7 +235,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.51 · 721 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.51 · 721 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The audit is the product**: a written review
