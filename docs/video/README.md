@@ -107,10 +107,18 @@ nothing.
 
 ## Design rules this film follows
 
-**One logo.** The brand is a charcoal A with an orange thread through it,
-ending in three connector nodes. It is placed on paper here. The dark variant
-exists for surfaces that must be dark; there are none in this film, and using it
-on dark backgrounds produced a white mark that is not the logo.
+**One logo.** The mark is a pixel-art furnace: grey stone blocks, a mouth of
+molten gold, and a curl of smoke above it, drawn at 24–32 px and scaled up by whole
+integers so the pixels stay square (`assets/logo/assay-mark-{16..256}.png`). It is
+placed on paper here. The white-on-transparent variant exists for dark surfaces;
+there are none in this film, and using it on paper produced a mark that is not the
+logo.
+
+> This paragraph described "a charcoal A with an orange thread through it, ending
+> in three connector nodes" until 2026-12-04 — a mark the project stopped using
+> when the pixel furnace was adopted, and one that is not in `assets/` at all. The
+> film had always used the real asset; only the document was behind. If the two
+> ever disagree again, `assets/logo/` is the record.
 
 **Nothing overlaps anything.** Type sits in its own band, charts in theirs,
 captions get the bottom strip. Where a frame already carries its own copy — the
