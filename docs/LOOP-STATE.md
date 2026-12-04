@@ -20,15 +20,17 @@ commit, unbuilt and unpublished. The lock was 46 minutes stale when this round
 read it, so it was taken per `LOCK.md`.
 
 **0.9.51 is released, not merely bumped.** `v0.9.51` is pushed and
-`pypi.org/pypi/assay-bittensor/json` reports 0.9.51 (read this round). 716 tests,
-`make status-check` clean. No bump now: nothing in `src/` moved, and the wheel the
-site prints is 0.9.51.
+`pypi.org/pypi/assay-bittensor/json` reports 0.9.51 (read this round). 721 tests
+on `main`, `make status-check` clean. No bump now: nothing in `src/` moved, and
+the wheel the site prints is 0.9.51.
 
 **The first defect was already on `main`.** Two docs pages merged while the loop
 was mid-release (`docs/TEAM_BIO.md`, `docs/PROJECT_PAGE_FIELDS.md`), taking the
-generated docs count from 13 to 15 — so the committed `docs/STATUS.md` failed
-`make status-check` on main. Regenerated from the tree, which is what `make
-status` is for.
+generated docs count from 13 to 15 — so `make status-check` failed on a clean
+checkout. Regenerated with `make status`; by the time this commit landed, the
+docs branches on `origin/main` had regenerated the same page (15 pages, 721
+tests), so the fix travelled with them and this commit carries none of it. The
+check that matters is the one that runs on `main`, and it is green.
 
 **The site's health panel is the command's bytes.** `assay health -f json` writes
 `docs/evidence/health-board.json` (sha256 `d01d367a…`, the 2026-12-04 scan joined
@@ -57,7 +59,8 @@ demonstrate. The subnet detail's date fallback printed the literal `2026-12-02`
 over a row that recorded no sample; it says `date not recorded`. And the
 Makefile's `studio-samples` comment still described five samples; there are six.
 
-Verified: 716 tests (2:31), `make status-check` clean, site lint 0 errors (9
+Verified: 721 tests (3:05, after the docs branches that landed mid-round),
+`make status-check` clean, site lint 0 errors (9
 pre-existing warnings), `npm run build`, `check-mobile.mjs` at 390 on `/`,
 `/tools/cli`, `/tools/check` and `/tools/ci` (no page overflow), all ten panels
 cycled at 390 with no console error, the caret's scroll behaviour read back, dark
