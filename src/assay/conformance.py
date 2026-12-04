@@ -119,6 +119,20 @@ def check_ed25519_signature() -> Check:
     except Exception as exc:  # pragma: no cover
         return Check("ed25519 golden signature", "SKIP", f"cannot derive //Alice ({exc})")
 
+    # `stubs` stands in for a missing bittensor so the rest of the tool can be
+    # exercised offline; everything it returns is an `_Any` whose repr says so.
+    # Without this branch the golden-vector check compares "<stub ...>" against
+    # the published address and reports FAIL — an environment problem promoted to
+    # a verdict, and it turned CI red on every commit that installed `. [dev]`
+    # without the chain extra.
+    if not isinstance(kp.ss58_address, str) or kp.ss58_address.startswith("<stub "):
+        return Check(
+            "ed25519 golden signature",
+            "SKIP",
+            "bittensor is stubbed in this environment — install the chain extra "
+            "(`pip install assay-bittensor[chain]`) to verify against the vectors",
+        )
+
     if kp.ss58_address != ALICE_ED:
         return Check(
             "ed25519 address derivation",
