@@ -3,7 +3,7 @@
   "note": "Each `out` is one command's own stdout, with the exit code beside it. Edit the command or the generator, never this file: `make status-check` compares it to a fresh run.",
   "evidence": {
     "path": "docs/evidence/weights-sn64-2026-12-04.json",
-    "sha256": "9983ab2a50da062bdd9533bc2336091ca431fdedefc09329da6cf634f6b52507",
+    "sha256": "d557593a26c6b776f0cc9198ce61a989c874a3e1d22552edccc054388131e543",
     "netuid": 64,
     "repro": "assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json"
   },
@@ -22,7 +22,7 @@
     },
     "fidelity": {
       "exit": 0,
-      "out": "$ assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json | head -10\n\n  assay fidelity  ·  netuid 64  ·  finney\n  ──────────────────────────────────────────────────────────────────────────────\n  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v\n  validators with weights    14\n  stake across them          3,691,394.9\n  miners receiving incentive 17\n\n  agreement   TVD 0.0042   exact\n  the stake-weighted model reproduces the chain's own incentive figure to within rounding\n"
+      "out": "$ assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json | head -11\n\n  assay fidelity  ·  netuid 64  ·  finney\n  ──────────────────────────────────────────────────────────────────────────────\n  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v\n  block                     9,648,460\n  validators with weights    14\n  stake across them          3,691,822.0\n  miners receiving incentive 16\n\n  agreement   TVD 0.0001   exact\n  the stake-weighted model reproduces the chain's own incentive figure to within rounding\n"
     }
   }
 }

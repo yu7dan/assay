@@ -22,6 +22,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import types
+from contextlib import contextmanager
 from pathlib import Path
 
 #: Modules that were replaced by a placeholder, in the order they were hit.
@@ -123,6 +124,44 @@ def install(root: str) -> None:
     module.__all__ = ()
     sys.modules[root] = module
     STUBBED.append(root)
+
+
+@contextmanager
+def fresh_import_state():
+    """The import table a new process starts with: nothing stubbed, nothing replaced.
+
+    A recorded transcript has to be what a reader's own `assay <cmd>` prints, and
+    that process starts here — `STUBBED` empty, no root registered with the
+    finder, no placeholder sitting in `sys.modules` under a real package's name.
+    This process may hold all three, because a test that ran earlier stubbed
+    something. A placeholder for `bittensor` is exactly the state that makes
+    `conformance` print SKIP rows (`bittensor is stubbed in this environment`),
+    which no reader outside the test run would see.
+
+    The caller's stubs are borrowed, not cleared: the names, the finder's roots
+    and the replaced modules all go back on exit.
+    """
+    saved_modules = {
+        name: module
+        for name, module in list(sys.modules.items())
+        if isinstance(module, _StubModule)
+    }
+    saved_roots = set(_FINDER.roots)
+    saved_stubbed = list(STUBBED)
+
+    for name in saved_modules:
+        del sys.modules[name]
+    _FINDER.roots.clear()
+    STUBBED.clear()
+    try:
+        yield
+    finally:
+        _FINDER.roots.update(saved_roots)
+        # The capture may have stubbed a module of its own; keep that one, because
+        # the module is still in `sys.modules` and the list is how a command says
+        # which dependencies a verdict was measured without.
+        STUBBED[:] = saved_stubbed + [n for n in STUBBED if n not in saved_stubbed]
+        sys.modules.update(saved_modules)
 
 
 def load_module(path: Path | str, *, allow_stubs: bool = True, attempts: int = 12):

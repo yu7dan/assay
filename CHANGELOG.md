@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.9.50 — 2026-12-04
+
+### The one chain read this project commits as evidence can name its block
+
+`docs/evidence/weights-sn64-2026-12-04.json` is the input to the fidelity
+studio panel: a SN64 weight snapshot a reader can download, hash and re-run with
+no chain access. It recorded `fetched_at` and not the block, so — unlike `scan`
+and `history`, which stamp a block on every read — the only committed chain read
+could say *when* it happened and not *which state of the chain* it described. A
+date is not a state. A weight snapshot is a state of two pallets, and two reads
+an hour apart on the same day are two different states with the same date on
+them.
+
+`WeightSnapshot` now carries `block`, `fetch_weights` fills it from the
+metagraph, `measure_fidelity` puts it on the result, and the fidelity header and
+its JSON print it:
+
+```
+  assay fidelity  ·  netuid 64  ·  finney
+  ──────────────────────────────────────────────────────────────────────────────
+  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v
+  block                     9,648,460
+```
+
+The committed read was re-taken with the field, at block **9,648,460** on
+2026-12-04 12:01Z (sha256 `d557593a…`); the studio transcript follows, because
+the generator writes it, and the pinned hash with it. A snapshot written before
+this version has no block, and says so — `not recorded in this snapshot`, in the
+header and `null` in the JSON — because `0` is genesis, not "unrecorded", and
+the two must not render the same way. `tests/test_studio_samples.py` now fails
+when the committed read does not name a block.
+
+### A stub left in the process no longer reaches a transcript
+
+`assay.stubs.STUBBED` is process-global, and a substituted `bittensor` makes
+`assay conformance` print `SKIP` rows instead of the golden vectors. A panel
+rendered after such a test would show an environment no reader has. The studio
+generator previously cleared the *list* around one run; `stubs.fresh_import_state()`
+now borrows the whole import state for the length of one capture — the list, the
+finder's roots and the placeholder modules in `sys.modules` — and puts it back
+afterwards. Every panel is measured as a fresh process prints it, and a test
+installs a stub, regenerates, and requires the bytes to be unchanged.
+
+`fidelity`'s panel is eleven lines now, ending on the verdict's own explanation
+where it used to stop at ten.
+
+Nothing about the model, the thresholds or the verdicts moved: `exact` is still
+TVD ≤ 0.01 and `close` TVD ≤ 0.05, and the re-taken read lands at 0.0001.
+
 ## 0.9.49 — 2026-12-04
 
 ### The studio's transcripts are now the commands' own output

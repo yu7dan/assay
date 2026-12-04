@@ -26,6 +26,7 @@ def _snap(
     incentive: dict[int, float],
     permitted: set[int] | None = None,
     netuid: int = 1,
+    block: int | None = None,
 ) -> WeightSnapshot:
     return WeightSnapshot(
         netuid=netuid,
@@ -36,6 +37,7 @@ def _snap(
         stake=stake,
         incentive=incentive,
         permitted=frozenset(permitted) if permitted is not None else frozenset(),
+        block=block,
     )
 
 
@@ -267,3 +269,35 @@ def test_json_output_is_parseable():
     assert payload["verdict"] == "exact"
     assert "model" in payload
     assert payload["tvd"] == pytest.approx(0.0, abs=TOL)
+
+
+# ---------------------------------------------------------------------------
+# the state the read was taken at
+# ---------------------------------------------------------------------------
+
+
+def test_the_block_travels_from_the_read_to_the_output():
+    """A snapshot is a state, not a date: the header and the JSON name the block."""
+    snap = _snap(
+        rows={0: {1: 1.0}}, stake={0: 1.0}, incentive={1: 1.0}, permitted={0}, block=9_648_451
+    )
+    result = f.measure_fidelity(snap)
+    assert result.block == 9_648_451
+    assert "9,648,451" in f.render_fidelity(result, color=False)
+    assert json.loads(f.render_fidelity_json(result))["block"] == 9_648_451
+
+    restored = WeightSnapshot.from_dict(json.loads(json.dumps(snap.to_dict())))
+    assert restored.block == 9_648_451
+
+
+def test_a_snapshot_written_before_the_field_says_so_instead_of_printing_zero():
+    """0 is genesis, not "unrecorded" — the two must not render the same."""
+    written = _snap(rows={0: {1: 1.0}}, stake={0: 1.0}, incentive={1: 1.0}, permitted={0})
+    old = written.to_dict()
+    del old["block"]  # exactly the bytes 0.9.49 wrote
+
+    restored = WeightSnapshot.from_dict(old)
+    assert restored.block is None
+    text = f.render_fidelity(f.measure_fidelity(restored), color=False)
+    assert "not recorded in this snapshot" in text
+    assert json.loads(f.render_fidelity_json(f.measure_fidelity(restored)))["block"] is None

@@ -88,7 +88,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->700<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->703<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -120,7 +120,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.49<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.50<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -186,7 +186,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.49 · 700 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.50 · 703 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -202,7 +202,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->700<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->703<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

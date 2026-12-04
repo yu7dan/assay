@@ -17,9 +17,11 @@ the site renders:
     fidelity      `assay fidelity --snapshot <json>`  the model against a recorded read
 
 `fidelity` needs a weight snapshot, and the one it names is committed:
-`docs/evidence/weights-sn64-2026-12-04.json`, read from finney at 10:33Z. Its
+`docs/evidence/weights-sn64-2026-12-04.json`, read from finney at 12:01Z. Its
 sha256 travels in the payload beside the transcript, so a reader can hash the
 input to the panel they are looking at — and re-run it with no chain access.
+That read records the block it was taken at, so the panel names a state of the
+chain and not a date.
 
 The `| head -N` in a displayed command is a claim about the transcript, so the
 slice is the one place that implements it (`_head`), not the renderer.
@@ -76,13 +78,14 @@ def _capture(argv: list[str], *, cwd: Path | None = None) -> tuple[str, int]:
     four commits the last time a generator shelled out to the console script.
     """
     from assay import cli as cli_mod
+    from assay.stubs import fresh_import_state
 
     out, err = io.StringIO(), io.StringIO()
     previous = Path.cwd()
     try:
         if cwd is not None:
             os.chdir(cwd)
-        with redirect_stdout(out), redirect_stderr(err):
+        with fresh_import_state(), redirect_stdout(out), redirect_stderr(err):
             code = cli_mod.main(argv)
     finally:
         os.chdir(previous)
@@ -119,20 +122,7 @@ def report(scratch: Path) -> dict:
     transcript shows a whole table rather than a table cut off by a card.
     """
     artifact = scratch / "assay-report.json"
-    # `assay.stubs.STUBBED` is process-global, and a run that imported a missing
-    # package prints what it stubbed above the table. A fresh process starts with
-    # an empty list; this one may not, because `pytest` shares a process between
-    # modules and `make status-check` does not. So the run is measured against an
-    # empty list and the caller's is put back — otherwise the transcript would
-    # carry whatever another test happened to stub.
-    from assay import stubs
-
-    previous = list(stubs.STUBBED)
-    stubs.STUBBED.clear()
-    try:
-        _capture(["run", REPORT_ADAPTER, "-f", "json", "-o", str(artifact), "--no-color"])
-    finally:
-        stubs.STUBBED[:] = previous
+    _capture(["run", REPORT_ADAPTER, "-f", "json", "-o", str(artifact), "--no-color"])
     return _panel(
         "assay report assay-report.json --format markdown | head -11",
         ["report", str(artifact), "--format", "markdown", "--no-color"],
@@ -141,10 +131,18 @@ def report(scratch: Path) -> dict:
 
 
 def fidelity() -> dict:
+    """The model against a committed read, through the line that names its block.
+
+    Eleven lines end on the verdict's own explanation: the header, the block the
+    read was taken at, the four facts it was measured from, and the agreement
+    line. The per-uid table starts on the twelfth and is cut, because the panel
+    is about whether the model holds, and the table is what `assay fidelity`
+    prints when a reader runs it themselves.
+    """
     return _panel(
-        f"assay fidelity --snapshot {SNAPSHOT} | head -10",
+        f"assay fidelity --snapshot {SNAPSHOT} | head -11",
         ["fidelity", "--snapshot", str(ROOT / SNAPSHOT), "--no-color"],
-        head=10,
+        head=11,
     )
 
 

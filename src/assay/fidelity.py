@@ -71,6 +71,12 @@ class WeightSnapshot:
     #: non-permitted hotkey's row never enters consensus. Including those rows
     #: is the single easiest way to make a reconstruction look wildly wrong.
     permitted: frozenset[int] = frozenset()
+    #: Block height the read was taken at, when the node reported one. A
+    #: snapshot is a *state* of two pallets, not a moment in a day: without this
+    #: "read 2026-12-04" names a date and the rows belong to no state anyone can
+    #: re-read. ``None`` for snapshots written before 0.9.50, which is why it
+    #: defaults to ``None`` and the renderer says so rather than printing 0.
+    block: int | None = None
 
     @property
     def qualifying_rows(self) -> dict[int, dict[int, float]]:
@@ -110,6 +116,7 @@ class WeightSnapshot:
             "network": self.network,
             "mechid": self.mechid,
             "fetched_at": self.fetched_at,
+            "block": self.block,
             "rows": {str(v): {str(m): f for m, f in row.items()} for v, row in self.rows.items()},
             "stake": {str(u): s for u, s in self.stake.items()},
             "incentive": {str(u): i for u, i in self.incentive.items()},
@@ -127,6 +134,7 @@ class WeightSnapshot:
             stake={int(u): float(s) for u, s in d["stake"].items()},
             incentive={int(u): float(i) for u, i in d["incentive"].items()},
             permitted=frozenset(int(u) for u in d.get("permitted", [])),
+            block=None if d.get("block") is None else int(d["block"]),
         )
 
 
@@ -192,6 +200,7 @@ def fetch_weights(
         stake=stake,
         incentive=incentive,
         permitted=frozenset(permitted),
+        block=getattr(mg, "block", None),
     )
     path.write_text(json.dumps(snap.to_dict()), encoding="utf-8")
     return snap
@@ -241,6 +250,8 @@ class FidelityResult:
     validators_with_weights: int
     total_validator_stake: float
     participants: int
+    #: block height the snapshot was read at; ``None`` when it did not record one
+    block: int | None = None
     #: rows on chain from hotkeys with no validator permit (not counted)
     excluded_validators: int = 0
     excluded_stake: float = 0.0
@@ -301,6 +312,7 @@ def measure_fidelity(snapshot: WeightSnapshot, *, worst_n: int = 10) -> Fidelity
         validators_with_weights=snapshot.validators_with_weights,
         total_validator_stake=snapshot.total_validator_stake,
         participants=len(onchain),
+        block=snapshot.block,
         excluded_validators=len(snapshot.excluded_rows),
         excluded_stake=snapshot.excluded_stake,
         worst=tuple(rows[:worst_n]),
@@ -327,12 +339,19 @@ def render_fidelity(result: FidelityResult, *, color: bool = True) -> str:
 
     tvd_text = paint("{:.4f}".format(result.tvd), tone)
     verdict_text = paint(result.verdict, tone)
+    # The state the numbers belong to, or an admission that it is unknown. A
+    # snapshot written before the field existed cannot name its block, and 0 is
+    # genesis rather than "unrecorded".
+    block_text = (
+        f"{result.block:,}" if result.block is not None else "not recorded in this snapshot"
+    )
 
     lines = [
         "",
         f"  {paint('assay fidelity', BOLD)}  ·  netuid {result.netuid}  ·  {result.network}",
         "  " + "─" * 78,
         dim("  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v"),
+        f"  block                     {block_text}",
         f"  validators with weights    {result.validators_with_weights}",
         f"  stake across them          {result.total_validator_stake:,.1f}",
     ]
@@ -379,6 +398,7 @@ def render_fidelity_json(result: FidelityResult) -> str:
             "validators_with_weights": result.validators_with_weights,
             "total_validator_stake": round(result.total_validator_stake, 4),
             "participants": result.participants,
+            "block": result.block,
             "worst": [
                 {
                     "uid": uid,

@@ -206,7 +206,7 @@ Stated so a reader does not overestimate coverage:
 ```bash
 git clone https://github.com/yu7dan/assay && cd assay
 make install
-make fidelity     # the 17-subnet reward-model check
+make fidelity     # the reward model against SN64's live weights, one subnet per run
 make rate         # structural scores across the largest subnets
 make track        # record today, then read the trend back
 ```

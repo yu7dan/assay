@@ -24,9 +24,17 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-04 19:12
+HOLDER: loop
+SINCE:  2026-12-04 20:02
 ```
+
+Current scope: the weight snapshot names its block. `WeightSnapshot.block`,
+        carried through `fetch_weights`, `measure_fidelity`, the fidelity header
+        and its JSON, so the one chain read this project commits as evidence can
+        say which state of the chain it was taken at; the committed SN64 read is
+        retaken with the field, and the studio's generator measures every
+        transcript as a fresh process (a stubbed `bittensor` no longer reaches
+        `conformance`).
 
 Previous scope, released 2026-12-04 19:12: the Audit Studio's four typed
         transcripts became generated files (`tools/gen_studio_samples.py` →

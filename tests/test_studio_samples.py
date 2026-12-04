@@ -63,6 +63,30 @@ def test_every_panel_is_a_command_and_its_answer():
         assert sample["exit"] == EXPECTED_EXIT[key], f"{key}: exit {sample['exit']}"
 
 
+def test_a_stub_in_this_process_does_not_reach_the_transcript():
+    """A placeholder for a real package is a property of the test run, not the page.
+
+    `pytest` shares one process between modules, so a test that stubbed
+    `bittensor` leaves a placeholder in `sys.modules` for everything after it.
+    `conformance` notices a stubbed backend and prints SKIP rows instead of the
+    golden vectors — which would make the panel show an environment no reader
+    has. The generator measures each command against a fresh import state.
+    """
+    import sys
+
+    from assay import stubs
+
+    before = G.render()
+    stubs.install("bittensor")
+    try:
+        assert "bittensor" in sys.modules
+        assert G.render() == before
+    finally:
+        sys.modules.pop("bittensor", None)
+        stubs.STUBBED.remove("bittensor")
+        stubs._FINDER.roots.discard("bittensor")
+
+
 def test_a_shown_head_is_the_number_of_lines_below_it():
     """`| head -N` on the page is a claim about the transcript under it."""
     for key, sample in record()["samples"].items():
@@ -95,8 +119,13 @@ def test_the_fidelity_panel_names_the_snapshot_it_was_computed_from():
 
 
 def test_the_snapshot_is_a_recorded_read_not_a_synthetic_one():
-    """It says which netuid, which network and when — a chain read leaves a trail."""
+    """It says which netuid, which network, when — and which state of the chain."""
     snapshot = json.loads((ROOT / G.SNAPSHOT).read_text(encoding="utf-8"))
     assert snapshot["network"] == "finney"
     assert snapshot["fetched_at"] > 0
     assert snapshot["rows"] and snapshot["stake"]
+    # A date is not a state: the panel cites numbers that belong to one block.
+    assert isinstance(snapshot["block"], int) and snapshot["block"] > 0, (
+        "the committed read does not name its block — re-take it with `assay fidelity "
+        "--netuid 64 --refresh --save " + G.SNAPSHOT + "`"
+    )
