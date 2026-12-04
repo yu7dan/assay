@@ -5,7 +5,7 @@ The team page belongs to the owner's account, so this file only carries the text
 it exists so the wording can be reviewed (by `omp`, the external reviewer, among
 others) instead of living in an email.
 
-## The bio, as it would be pasted (English, first person, 172 words)
+## The bio, as it would be pasted (English, first person)
 
 > ting lan
 >
@@ -44,6 +44,9 @@ others) instead of living in an email.
 - **The claim is checkable.** "It has found four defects in shipped subnet code"
   points at `docs/FINDINGS.md`, where each row carries the command that reproduces
   it and the sha256 of the adapter that was run.
+- **There is no word count in this file.** Two earlier versions carried one (110,
+  then 148) and both were wrong; a document whose argument is "every number has a
+  source" should not open with a number somebody counted by hand.
 - **It says what is not true yet.** The README and `docs/STATUS.md` both say no
   subnet has changed a rule because of a report from this tool. The bio does not
   claim otherwise, and a reviewer who reads both will find them agreeing.
