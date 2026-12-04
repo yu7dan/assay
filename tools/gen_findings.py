@@ -83,16 +83,19 @@ CONTACTS: dict[str, dict] = {
 #: metadata belongs beside the run, not inside the file that produced it.
 CONTEXT: dict[str, dict] = {
     "examples/real/subnet_template.py": {
-        "setup": "3 honest miners (quality 0.80–0.90), 4 copiers, 4 ring members, "
-                 "8 hotkeys from one operator, 5 rounds, whole reward rule",
+        "run": "3 honest (quality 0.85 ± 0.05), 4 copiers, 4 ring members, 5 rounds, "
+               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
+        "setup": "whole reward rule (no lane split)",
         "unmodelled": [
             "registration and slot cost",
             "whether the subnet's own code states a goal for any of these adversary shapes (it declares none)",
         ],
     },
     "examples/real/sn34_generator_pay.py": {
-        "setup": "3 honest miners (0.80–0.90), 8 hotkeys from one operator, "
-                 "5 rounds, generator lane only (16% of emission)",
+        "run": "3 honest (quality 0.85 ± 0.05), 8 adversary hotkeys (quality 0.5), "
+               "5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest "
+               "honest miner",
+        "setup": "generator lane only (16% of emission)",
         "unmodelled": [
             "`GeneratorQualification`: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)",
             "registration and slot cost",
@@ -101,7 +104,9 @@ CONTEXT: dict[str, dict] = {
         ],
     },
     "examples/real/sn22_paid_volume.py": {
-        "setup": "3 honest miners, 2 copiers, 4 ring members, 5 rounds, paid-volume rule",
+        "run": "3 honest (quality 0.85 ± 0.05), 2 copiers, 4 ring members, 5 rounds, "
+               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
+        "setup": "paid-volume rule with a binary pass/fail verdict",
         "unmodelled": [
             "the subnet's per-task payload assignment, which is why `weight_copying` comes back INVALID rather than PASS",
             "registration and slot cost",
@@ -109,7 +114,9 @@ CONTEXT: dict[str, dict] = {
         ],
     },
     "examples/real/sn44_score_vision.py": {
-        "setup": "3 honest miners, 2 copiers, 4 replayers, 5 rounds, `final_score ** 12` curve",
+        "run": "3 honest (quality 0.85 ± 0.05), 2 copiers, 4 replayers, 5 rounds, "
+               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
+        "setup": "`final_score ** 12` curve, quality 0.65 / speed 0.35",
         "unmodelled": [
             "the subnet's own quality model (this harness substitutes a noisy scalar)",
             "registration and slot cost",
@@ -147,23 +154,24 @@ SUBJECTS = (
         adapter="examples/real/subnet_template.py",
         label="Official v11 Template",
         netuid=None,
-        headline="Three of seven adversaries get through the template's rule",
+        headline="The archived template: three of seven assertions do not hold (our limits)",
         source="RaoFoundation/bittensor-subnet-template",
         why=(
-            "The reference scaffold a new subnet starts from — archived upstream on "
-            "2026-07-10, which is the point: nobody is fixing it. Its rule is "
+            "The repository was archived upstream on 2026-07-10, so no owner response is "
+            "possible. Whether the Bittensor docs still point new owners at it was not "
+            "checked here. Its rule is "
             "binary reward, exact match or nothing. A copier that resubmits another "
             "miner's answer is paid the same as the miner who produced it, an "
             "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
             "a winning answer never decays. None of that needs a sophisticated "
-            "attacker."
+            "each of these is reachable with the seven scripted adversaries; none required a custom attack."
         ),
     ),
     Subject(
         adapter="examples/real/sn34_generator_pay.py",
         label="SN34 · BitMind",
         netuid=34,
-        headline="SN34's rule pays a Sybil hotkey 0.545 of an honest miner's weight (our line: 0.40)",
+        headline="SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)",
         source="BitMind-AI/bitmind-subnet (SN34), generator lane",
         why=(
             "The rule multiplies a pass rate by a claimed model price: "
@@ -177,7 +185,7 @@ SUBJECTS = (
         adapter="examples/real/sn22_paid_volume.py",
         label="SN22 · DEsearch",
         netuid=22,
-        headline="SN22 lets one of seven through, and refuses to score another",
+        headline="SN22: one of seven assertions does not hold, and one is not scored (our limits)",
         source="desearch-ai/subnet-22",
         why=(
             "Weight is perc × share_i / sum(shares) over verified rows per pool, "
@@ -192,7 +200,7 @@ SUBJECTS = (
         adapter="examples/real/sn44_score_vision.py",
         label="SN44 · Score Vision",
         netuid=44,
-        headline="SN44's curve pays a stale replay 6× an honest miner's reward (measured)",
+        headline="SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)",
         source="Score-technologies/score-vision (SN44)",
         why=(
             "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
@@ -285,8 +293,10 @@ def render() -> str:
     add("")
     add(
         "Scoring rules reproduced from published subnet code, run against the seven "
-        "adversaries in `assay run`. Every number on this page is a measurement from "
-        "the run named beside it — nothing here is modelled, estimated or forecast."
+        "adversaries in `assay run`. Every number is a measurement from the run named "
+        "beside it; the population, the pool, the evaluator and the cut-off around the "
+        "rule are modelled by the harness — each finding says below what it does not "
+        "model."
     )
     add("")
     add(
@@ -346,13 +356,18 @@ def render() -> str:
         if context:
             add(f"**How this was set up:** {context['setup']}.")
             add("")
+            if context.get("run"):
+                add(f"**Run:** {context['run']}.")
+                add("")
             if context["unmodelled"]:
                 add("**Not modelled here — a row this page cannot give a verdict on:**")
                 add("")
                 for gap in context["unmodelled"]:
                     add(f"- {gap}")
                 add("")
-        add("| verdict | scenario | criterion | measured |")
+        add("The criterion and its limit are ours, not the subnet's.")
+        add("")
+        add("| verdict | scenario | criterion (ours) | measured |")
         add("|---|---|---|---|")
         for verdict in report["verdicts"]:
             mark = {"PASS": "✅", "FAIL": "❌"}.get(verdict["status"], "⚠")

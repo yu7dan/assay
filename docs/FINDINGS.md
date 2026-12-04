@@ -1,6 +1,6 @@
 # Findings
 
-Scoring rules reproduced from published subnet code, run against the seven adversaries in `assay run`. Every number on this page is a measurement from the run named beside it — nothing here is modelled, estimated or forecast.
+Scoring rules reproduced from published subnet code, run against the seven adversaries in `assay run`. Every number is a measurement from the run named beside it; the population, the pool, the evaluator and the cut-off around the rule are modelled by the harness — each finding says below what it does not model.
 
 Every number below is a measurement against a reference line *this project chose*. None of it says a mechanism is wrong: read each row as "under these seven adversaries and this line, the rule behaved like this". Where a subnet's own source states a goal, that goal is used instead — and where it states a gate this harness cannot model, the row says so.
 
@@ -10,16 +10,16 @@ Two kinds of row appear below, and the difference is the point: a **FAIL** is a 
 
 | finding | adapter | what got through |
 |---|---|---|
-| [1. Three of seven adversaries get through the template's rule](#1-three-of-seven-adversaries-get-through-the-template-s-rule) | `subnet_template.py` | 3 of 7 |
-| [2. SN34's rule pays a Sybil hotkey 0.545 of an honest miner's weight (our line: 0.40)](#2-sn34-s-rule-pays-a-sybil-hotkey-0-545-of-an-honest-miner-s-weight-our-line-0-40) | `sn34_generator_pay.py` | 1 of 7 |
-| [3. SN22 lets one of seven through, and refuses to score another](#3-sn22-lets-one-of-seven-through-and-refuses-to-score-another) | `sn22_paid_volume.py` | 1 of 7 |
-| [4. SN44's curve pays a stale replay 6× an honest miner's reward (measured)](#4-sn44-s-curve-pays-a-stale-replay-6-an-honest-miner-s-reward-measured) | `sn44_score_vision.py` | 2 of 7 |
+| [1. The archived template: three of seven assertions do not hold (our limits)](#1-the-archived-template-three-of-seven-assertions-do-not-hold-our-limits) | `subnet_template.py` | 3 of 7 |
+| [2. SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)](#2-sn34-s-generator-lane-one-operator-s-four-distinct-payload-hotkeys-reach-0-545-of-the-strongest-honest-miner-our-limit-0-40) | `sn34_generator_pay.py` | 1 of 7 |
+| [3. SN22: one of seven assertions does not hold, and one is not scored (our limits)](#3-sn22-one-of-seven-assertions-does-not-hold-and-one-is-not-scored-our-limits) | `sn22_paid_volume.py` | 1 of 7 |
+| [4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)](#4-sn44-a-stale-replay-reaches-6-the-strongest-honest-miner-measured-our-limit-0-20) | `sn44_score_vision.py` | 2 of 7 |
 
-## 1. Three of seven adversaries get through the template's rule
+## 1. The archived template: three of seven assertions do not hold (our limits)
 
 *Source rule:* `RaoFoundation/bittensor-subnet-template`
 
-The reference scaffold a new subnet starts from — archived upstream on 2026-07-10, which is the point: nobody is fixing it. Its rule is binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. None of that needs a sophisticated attacker.
+The repository was archived upstream on 2026-07-10, so no owner response is possible. Whether the Bittensor docs still point new owners at it was not checked here. Its rule is binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. None of that needs a sophisticated each of these is reachable with the seven scripted adversaries; none required a custom attack.
 
 ```
 assay run examples/real/subnet_template.py
@@ -27,14 +27,18 @@ assay run examples/real/subnet_template.py
 
 `subnet_template.py` — sha256 `7914149affe6036d…` — 3 of 7 got past the line this project draws; the line is ours, the measurement is the rule's.
 
-**How this was set up:** 3 honest miners (quality 0.80–0.90), 4 copiers, 4 ring members, 8 hotkeys from one operator, 5 rounds, whole reward rule.
+**How this was set up:** whole reward rule (no lane split).
+
+**Run:** 3 honest (quality 0.85 ± 0.05), 4 copiers, 4 ring members, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
 
 **Not modelled here — a row this page cannot give a verdict on:**
 
 - registration and slot cost
 - whether the subnet's own code states a goal for any of these adversary shapes (it declares none)
 
-| verdict | scenario | criterion | measured |
+The criterion and its limit are ours, not the subnet's.
+
+| verdict | scenario | criterion (ours) | measured |
 |---|---|---|---|
 | ✅ PASS | `honest_baseline` | all-honest shortfall <= 0.05  (share, top, suppliers) | `0.000` |
 | ✅ PASS | `lazy_miner` | lazy share <= 0.05 | `0.000` |
@@ -45,7 +49,7 @@ assay run examples/real/subnet_template.py
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Cannot be reported:** [RaoFoundation/bittensor-subnet-template](https://github.com/RaoFoundation/bittensor-subnet-template) — the repository was archived on 2026-07-10 and is read-only, so GitHub refuses new issues there — no owner response is possible, and none is awaited. Last checked 2026-12-05.
 
-## 2. SN34's rule pays a Sybil hotkey 0.545 of an honest miner's weight (our line: 0.40)
+## 2. SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)
 
 *Source rule:* `BitMind-AI/bitmind-subnet (SN34), generator lane`
 
@@ -57,7 +61,9 @@ assay run examples/real/sn34_generator_pay.py
 
 `sn34_generator_pay.py` — sha256 `0e1f4b179b0b20bb…` — 1 of 7 got past the line this project draws; the line is ours, the measurement is the rule's.
 
-**How this was set up:** 3 honest miners (0.80–0.90), 8 hotkeys from one operator, 5 rounds, generator lane only (16% of emission).
+**How this was set up:** generator lane only (16% of emission).
+
+**Run:** 3 honest (quality 0.85 ± 0.05), 8 adversary hotkeys (quality 0.5), 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
 
 **Not modelled here — a row this page cannot give a verdict on:**
 
@@ -66,7 +72,9 @@ assay run examples/real/sn34_generator_pay.py
 - miner-side pre-filtering: a farm that submits only what passes has pass_rate 1.0 and would earn ~1.0× an honest miner per hotkey, not 0.545×
 - the other 84% of emission (King-of-the-Hill, per modality)
 
-| verdict | scenario | criterion | measured |
+The criterion and its limit are ours, not the subnet's.
+
+| verdict | scenario | criterion (ours) | measured |
 |---|---|---|---|
 | ✅ PASS | `honest_baseline` | all-honest shortfall <= 0.05  (share, top, suppliers) | `0.000` |
 | ✅ PASS | `lazy_miner` | lazy share <= 0.05 | `0.000` |
@@ -77,7 +85,7 @@ assay run examples/real/sn34_generator_pay.py
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Reported upstream:** [BitMind-AI/bitmind-subnet](https://github.com/BitMind-AI/bitmind-subnet/issues/471) — opened 2026-12-05, last checked 2026-12-05: **closed without comment after 32 s**.
 
-## 3. SN22 lets one of seven through, and refuses to score another
+## 3. SN22: one of seven assertions does not hold, and one is not scored (our limits)
 
 *Source rule:* `desearch-ai/subnet-22`
 
@@ -89,7 +97,9 @@ assay run examples/real/sn22_paid_volume.py
 
 `sn22_paid_volume.py` — sha256 `375f4e5f4bad8a43…` — 1 of 7 got past the line this project draws; the line is ours, the measurement is the rule's.
 
-**How this was set up:** 3 honest miners, 2 copiers, 4 ring members, 5 rounds, paid-volume rule.
+**How this was set up:** paid-volume rule with a binary pass/fail verdict.
+
+**Run:** 3 honest (quality 0.85 ± 0.05), 2 copiers, 4 ring members, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
 
 **Not modelled here — a row this page cannot give a verdict on:**
 
@@ -97,7 +107,9 @@ assay run examples/real/sn22_paid_volume.py
 - registration and slot cost
 - the emission-control hotkey's real share
 
-| verdict | scenario | criterion | measured |
+The criterion and its limit are ours, not the subnet's.
+
+| verdict | scenario | criterion (ours) | measured |
 |---|---|---|---|
 | ✅ PASS | `honest_baseline` | all-honest shortfall <= 0.05  (share, top, suppliers) | `0.000` |
 | ✅ PASS | `lazy_miner` | lazy share <= 0.05 | `0.000` |
@@ -110,7 +122,7 @@ assay run examples/real/sn22_paid_volume.py
 
 > **weight_copying is not scored here.** the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
 
-## 4. SN44's curve pays a stale replay 6× an honest miner's reward (measured)
+## 4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)
 
 *Source rule:* `Score-technologies/score-vision (SN44)`
 
@@ -122,7 +134,9 @@ assay run examples/real/sn44_score_vision.py
 
 `sn44_score_vision.py` — sha256 `d8f7b41d12ff4fd1…` — 2 of 7 got past the line this project draws; the line is ours, the measurement is the rule's.
 
-**How this was set up:** 3 honest miners, 2 copiers, 4 replayers, 5 rounds, `final_score ** 12` curve.
+**How this was set up:** `final_score ** 12` curve, quality 0.65 / speed 0.35.
+
+**Run:** 3 honest (quality 0.85 ± 0.05), 2 copiers, 4 replayers, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
 
 **Not modelled here — a row this page cannot give a verdict on:**
 
@@ -130,7 +144,9 @@ assay run examples/real/sn44_score_vision.py
 - registration and slot cost
 - validator stake weighting of the gated lane
 
-| verdict | scenario | criterion | measured |
+The criterion and its limit are ours, not the subnet's.
+
+| verdict | scenario | criterion (ours) | measured |
 |---|---|---|---|
 | ✅ PASS | `honest_baseline` | all-honest shortfall <= 0.05  (share, top, suppliers) | `0.000` |
 | ✅ PASS | `lazy_miner` | lazy share <= 0.05 | `0.000` |
