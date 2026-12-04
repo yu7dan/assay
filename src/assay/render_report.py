@@ -302,6 +302,15 @@ def render(
     add(f"<li><b>{len(moved)}</b><span>moved measurably</span></li>")
     add(f"<li><b>{len(flat)}</b><span>unchanged</span></li>")
     add(f"<li><b>{len(pending) + len(thin)}</b><span>still below three observations</span></li>")
+    # The denominator, when a pass recorded it. Same number the markdown page
+    # prints as its first Coverage bullet, from the same property — a coverage
+    # tile without it is the "130 subnets" claim this project kept making about
+    # a network of 131.
+    if panel_info is not None and panel_info.coverage() is not None:
+        add(
+            f"<li><b>{_esc(panel_info.coverage())}</b><span>subnets the chain "
+            "listed at the newest pass</span></li>"
+        )
     add("</ul>")
     add(
         '<p class="note">A direction needs three observations spaced across days. '
@@ -523,7 +532,7 @@ def render(
         "observation is a chain read:</p>"
     )
     add(
-        "<p><code>assay history --record --top 30</code> &nbsp;·&nbsp; "
+        "<p><code>assay history --record --full-network</code> &nbsp;·&nbsp; "
         "<code>assay history --all --report</code> &nbsp;·&nbsp; "
         "<code>assay history --all --html</code></p>"
     )

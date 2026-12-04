@@ -67,7 +67,7 @@ Assertions are one-sided — *"this attacker must not earn more than X"*, never 
 
 #### Watch the network
 
-A recorder reads 30 subnets twice a day. The report says what moved, by how much, over what window — and how much of the network it could actually read.
+A recorder reads every registered subnet twice a day. The report says what moved, by how much, over what window — and how much of the network it could actually read.
 
 When an earlier read's direction was overturned, it says that too. That is what a series is for.
 
@@ -75,7 +75,7 @@ When an earlier read's direction was overturned, it says that too. That is what 
 
 </td>
 <td width="54%">
-  <a href="https://assay-bittensor.vercel.app/reports"><picture><source srcset="docs/assets/readme/assay-network.webp" type="image/webp"><img src="docs/assets/readme/assay-network.poster.jpg" alt="Coverage and payout concentration across the whole network: 130 of 130 subnets read, median 24 paid miners, 13 subnets where one miner takes over half" width="100%" /></picture></a>
+  <a href="https://assay-bittensor.vercel.app/reports"><picture><source srcset="docs/assets/readme/assay-network.webp" type="image/webp"><img src="docs/assets/readme/assay-network.poster.jpg" alt="Coverage and payout concentration across the network on 2026-12-04: 132 of 132 subnets read, 68 with a usable sample, median 28.5 paid miners, 16 where one miner takes over half" width="100%" /></picture></a>
 </td>
 </tr>
 </table>
@@ -88,13 +88,13 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->662<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->691<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
 | **Conformance** | `btauth/1` golden vectors match byte for byte |
 | **Real subnet findings** | SN34 `sybil_farm` 0.020 → **0.545 FAIL** after the attack was split in two |
-| **Recorded series** | <!-- gen:series-row -->130 subnets, 502 chain reads, 5.3-day window, blocks 9,604,793 → 9,644,390<!-- /gen:series-row --> |
+| **Recorded series** | <!-- gen:series-row -->132 subnets, 634 chain reads, 5.4-day window, blocks 9,604,793 → 9,645,693<!-- /gen:series-row --> |
 | **Findings** | [four defects measured in shipped subnet code](docs/FINDINGS.md), each with the command that reproduces it |
 
 **What is *not* proven:** that any subnet has been made safer by this. There are no real users yet, and no subnet has changed a rule because of a report from this tool. That is the honest state, and it is on the [status page](docs/STATUS.md) rather than buried here.
@@ -120,7 +120,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.46<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.47<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -186,7 +186,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.46 · 662 tests · 502 chain reads · 130 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.47 · 691 tests · 634 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -202,7 +202,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->662<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->691<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

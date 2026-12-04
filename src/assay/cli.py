@@ -111,8 +111,16 @@ def _build_parser() -> argparse.ArgumentParser:
     scan.add_argument(
         "--top",
         type=int,
-        default=20,
-        help="when --netuids is omitted, scan the N largest subnets by neuron count (default 20)",
+        default=None,
+        help="when --netuids is omitted, scan the N largest subnets by neuron count "
+        "(default 20; --full-network scans every one)",
+    )
+    scan.add_argument(
+        "--full-network",
+        action="store_true",
+        help="scan every registered subnet — the payload records how many the "
+        "chain listed, so a later page cannot call the scan the whole network "
+        "when it was not",
     )
     scan.add_argument("--network", default="finney")
     scan.add_argument("--workers", type=int, default=4, help="parallel fetches (default 4)")
@@ -239,6 +247,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     hist.add_argument("--netuid", type=int, action="append", help="subnet(s) to record or read")
     hist.add_argument("--top", type=int, help="record this many of the largest subnets")
+    hist.add_argument(
+        "--full-network",
+        action="store_true",
+        help="record every registered subnet — no size cut-off, so the panel "
+        "grows with the network instead of falling behind it",
+    )
     hist.add_argument("--record", action="store_true", help="take a new observation")
     hist.add_argument("--all", action="store_true", help="show every subnet that has history")
     hist.add_argument("--network", default="finney")
@@ -568,6 +582,10 @@ def cmd_scan(args: argparse.Namespace) -> int:
     from . import scan as scan_mod
     from .live import ChainUnavailable
 
+    registered = 0
+    if args.full_network and args.top:
+        print("assay: --full-network and --top choose the same thing two ways", file=sys.stderr)
+        return 2
     if args.netuids:
         try:
             netuids = [int(x.strip()) for x in args.netuids.split(",") if x.strip()]
@@ -576,8 +594,12 @@ def cmd_scan(args: argparse.Namespace) -> int:
             return 2
     else:
         try:
-            netuids = scan_mod.list_active_netuids(
-                network=args.network, min_neurons=args.min_neurons, limit=args.top
+            listed = scan_mod.list_subnets(
+                network=args.network,
+                # "full network" has to mean full: a neuron floor of its own
+                # default would read 131 of 132 and call it everything.
+                min_neurons=0 if args.full_network else args.min_neurons,
+                limit=None if args.full_network else (args.top or 20),
             )
         except ChainUnavailable as exc:
             print(f"assay: {exc}", file=sys.stderr)
@@ -585,6 +607,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
         except Exception as exc:
             print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
             return 2
+        netuids = list(listed.netuids)
+        registered = listed.registered
 
     if not netuids:
         print("assay: no subnets to scan", file=sys.stderr)
@@ -623,11 +647,13 @@ def cmd_scan(args: argparse.Namespace) -> int:
         return 2
 
     if args.format == "json":
-        text = scan_mod.render_scan_json(profiles)
+        text = scan_mod.render_scan_json(profiles, registered=registered)
     elif args.format == "markdown":
-        text = scan_mod.render_scan_markdown(profiles)
+        text = scan_mod.render_scan_markdown(profiles, registered=registered)
     else:
-        text = scan_mod.render_scan(profiles, color=not args.no_color)
+        text = scan_mod.render_scan(
+            profiles, color=not args.no_color, registered=registered
+        )
 
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
@@ -1215,17 +1241,38 @@ def cmd_history(args: argparse.Namespace) -> int:
     # ---- record -----------------------------------------------------------
     partial_pass = False
     if args.record:
+        if args.top and args.full_network:
+            print(
+                "assay: --full-network and --top choose the panel two ways; "
+                "pick one",
+                file=sys.stderr,
+            )
+            return 2
         netuids = list(args.netuid or [])
-        if args.top:
+        # The registry size travels with the pass. It is the denominator of the
+        # report's coverage claim, and it cannot be recovered afterwards: the
+        # list this pass ranked is gone by the time the page is written, so the
+        # page would have to guess the network's size from the panel's — which
+        # is how "130 subnets" came to mean "the network" for four releases.
+        network_subnets = 0
+        if args.top or args.full_network:
             from . import scan as scan_mod
 
             try:
-                netuids += scan_mod.list_active_netuids(network=args.network, limit=args.top)
+                listed = scan_mod.list_subnets(
+                    network=args.network,
+                    limit=None if args.full_network else args.top,
+                )
             except Exception as exc:
                 print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
                 return 2
+            netuids += list(listed.netuids)
+            network_subnets = listed.registered
         if not netuids:
-            print("assay: --record needs --netuid or --top", file=sys.stderr)
+            print(
+                "assay: --record needs --netuid, --top or --full-network",
+                file=sys.stderr,
+            )
             return 2
 
         # Every success is written the moment it lands. The pass used to write
@@ -1248,7 +1295,10 @@ def cmd_history(args: argparse.Namespace) -> int:
                 )
 
         accepted, unread = hist_mod.collect_observations(
-            netuids, network=args.network, on_observation=keep
+            netuids,
+            network=args.network,
+            on_observation=keep,
+            network_subnets=network_subnets,
         )
 
         print(
@@ -1317,7 +1367,8 @@ def cmd_history(args: argparse.Namespace) -> int:
         held = [n for n in targets if hist_mod.load(n, store=store)]
         print(
             f"  {len(held)} subnet(s) have only one observation — a trend needs at least two.\n"
-            "  run `assay history --record --top 24` again later.",
+            "  run `assay history --record --full-network` again later, on a schedule:\n"
+            "  a second pass is what turns one read into a series.",
             file=sys.stderr,
         )
         return 0

@@ -5,48 +5,94 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 09:25 (**a repair had no verdict.** `--suggest` printed the
-smallest edit a failure implies and nothing in the tool then said whether
-applying it worked, so the story stopped one step short of the proof. Track B2
-shipped: `assay run mech.py --diff before.json` re-runs the mechanism and prints
-both runs row by row — status, value, and the signed move — with every row in
-exactly one of `fixed`/`broken`/`still short`/`held`, the four counts summing to
-the rows compared so the summary is checkable against the table. Every scenario
-in the library is a ceiling, so a negative delta means "better" on all seven and
-one signed column needs no legend. `-f markdown` carries the same rows as a
-section and `-f json` as a `diff` object, so the three surfaces cannot disagree.
+Last updated: 2026-12-04 12:34 (**"130 subnets" was a panel size standing in for
+the network.** Track A's first obligation is coverage as a first-class number, and
+this project has been printing the numerator alone since the panel was set. The
+chain listed 131 on 2026-12-03 — `site/lib/data/scan-2026-12-03.json` counts 131 —
+so the store was one subnet short (SN86, OnSale, 8 neurons) and no surface could
+say so; today it is two short (SN86 and SN131 Unidroid), because `--top 130` is a
+number and the network is not. The previous iteration wrote this change and did
+not commit it; this one verified it, carried it into the two renderers that were
+still printing a bare count, and shipped it as 0.9.47.)
 
-The load-bearing half is what it refuses. A delta between two populations is a
-fabricated verdict one layer out, so a run now records its conditions in the
-payload (`"run": {"seed", "sigma"}`, present only when a run produced the
-report) and `--diff` exits 3 with the reason *and the fixing command* when the
-baseline was measured at another seed, another sigma, another chain snapshot, or
-by a version that recorded neither. A baseline from before 0.9.46 is refused,
-not assumed. Three notes ride along: a baseline that measured another mechanism
-is called "two mechanisms side by side, not a repair"; a row whose own limit
-moved between the runs is flagged as partly a change of criterion (the SN22
-rule); a scenario present in only one run is named as not compared, never
-dropped. The exit code stays the run's — a diff describes, it does not gate.
+`--record` now takes the registry in the same `subnets.all()` read that ranks the
+panel, and stamps its size on every observation of the pass (`network_subnets`,
+the 14th CSV column). Coverage is printed as a ratio or not at all: `132 of 132`,
+`130 of 131 — 1 subnet not read in it`, or `130 subnets recorded` beside a
+sentence that says the panel is **not** claimed to be the network. A denominator
+the tool did not measure is a number it does not print — 0 means "not recorded",
+never "zero subnets". `assay history --record --full-network` records every
+registered subnet, so the panel grows with the network instead of falling behind
+it; `--top N` still takes the N largest and the two are refused together. The
+same flag on `scan`, whose payload now carries `registered`: the daily fleet scan
+ran `--top 131` with a `--min-neurons 8` floor and printed "131 of 131" over a
+chain that listed 132, which is this defect one filter further in.
 
-Two dead links were on the front page while this went in. `README.md` pointed
-twice at `docs/SCENARIOS.md`, which has not existed for several releases, on the
-one page a judge reads first; the adversary library is documented on the site at
-`/docs/scenarios/overview`, so both links go there. The same block called
-`assay list` "the twelve commands" — it lists seven adversaries, and the tool
-has thirteen commands — and now says what the command does instead of counting
-it. The exit-code table gained the second meaning of `3`, because a refused
-`--diff` is now one.
+The first full-network pass, 2026-12-04, read 132 subnets where the previous rule
+had read 130: SN86 had never been recorded, and SN131 (Unidroid) had registered
+without being noticed. `data/scan-2026-12-04.json` is now `count 132, registered
+132, unread null`. That is the round's evidence and it is in the repo.
 
-18 tests in `tests/test_diff.py`; the first edits a mechanism for real (one
-dedupe guard) and asserts the copy scenario moves FAIL to PASS while the honest
-baseline holds, so the feature is proved by the measurement it reports. This
-round's synced surfaces: `docs/STATUS.md` and the README badge via `make status`,
-`docs/FINDINGS.md` and `site/lib/findings.json` via `make findings`,
-`site/lib/facts.json` via `scripts/sync-facts.mjs` (all three moved only in their
-version fields), `CHANGELOG.md` for 0.9.46, and the site's CLI catalogue, whose
-`run` flags now list `--diff`. The site was rebuilt, linted (0 errors), checked at
-390px with no horizontal overflow, screenshotted dark and light, and deployed;
-commit `c93f501` in `site`.
+Two sentences went with it, both instances of the same defect — a page guessing
+the command that produced it. The report explained the panel as "`assay history
+--record --top {panel_size}`", derived from the panel's own size, so any change of
+flag left the sentence describing a schedule nobody ran; `gen_status` had already
+been fixed for this and then inferred `--top {size}` from the CSV, so both now
+state the rule and the two counts. The "panel window" line called itself what the
+table below was computed from, which stopped being true as soon as a pass read a
+wider panel than the one before; it now says what it is, and both pages stop
+saying "1 full passes". The panel-window collapse that a growing panel causes
+(one full pass after every registration) is real and is *deliberately* left
+alone: the alternative rule — a pass that was the widest of its time — reads
+better and claims more than the store knows, since those 130-read passes ran on a
+chain that already listed 131. A page may say "one pass of the 132 the chain
+lists today"; it may not say five passes of the network.
+
+26 tests in `tests/test_coverage.py` — 29 now, the round added the two scan
+renderers and the CLI wiring between them — from the registry to the JSONL line,
+the CSV column, the coverage sentence on both report renderers, the header of
+both `assay scan` exports, and the status page. Both refusals are pinned
+(`--full-network` with `--top`, and an unrecorded denominator: a scan handed its
+own netuids says "132 subnets" and never "132 of 0"). The scan renderers were
+the last surface printing a numerator alone — `coverage_phrase` in `scan.py` is
+the one function the table, the markdown and the count fallback all use, so the
+ratio and its refusal cannot drift apart.
+
+This round's synced surfaces: `docs/STATUS.md` and the README via `make status`,
+`site/lib/findings.json` via `make findings`, the report pair and the site's
+`reports/` via `make daily`, the README's network preview rebuilt from today's
+scan (132 of 132, median 28.5), `CHANGELOG.md` for 0.9.47, `docs/subnets.md`
+whose recorder sentence still said `--top 30`, and the site's CLI catalogue whose
+`history` flags listed `--top 30` and a `--export` that does not exist. The two
+recorder scripts outside the repo (`~/.local/bin/assay-record-history`,
+`assay-record-fleet`) now run `--full-network` — a change outside this repository,
+noted here because the schedule is what makes the asset.
+
+Known, not fixed, and each wants a round of its own:
+
+- **The site still says 130 in about twenty places**, on pages that cite scans
+  which said 130 at the time and are re-read by a judge today:
+  `app/subnets/supply/page.tsx` (metadata title "State of Bittensor Miner Supply
+  (130/130)", a transcript "130 / 130 subnets read" beside its own "96/130/131
+  read" line), `components/home-interactive.tsx` ("130 / 130 live", "75 of 130
+  subnets pay ≤ 5 miners"), `app/subnets/board.tsx`, the detail canvas's
+  "Rank #N of 130", `command-palette`, `layout.tsx` metadata. The docs/reports
+  now say 132 of 132, so the site and its own reports disagree. The fix is one
+  derived number (`site/lib/scan-coverage.ts`: newest scan's `registered` and
+  `count`) consumed everywhere, not twenty edits — and it is a site round, not
+  a tail of this one.
+- The HackQuest description still contradicts itself about the scan ("of the 130,
+  67 have a usable sample" vs "65 with a usable sample") and says v0.9.44; the
+  0.9.46 text below is now one release stale as well. No browser tooling on this
+  machine (`ego`, `herdr` absent), so there is still no logged-in session.
+- `--diff` has no committed before/after pair; the CLI playground's chain
+  transcripts are still typed into the component rather than derived from
+  `site/lib/data/`; `assay check` still has no recorded transcript anywhere.
+- The `scan` markdown export is still produced by hand nowhere: the site's scan
+  pages read the JSON payload, and the markdown header now has a denominator no
+  committed artifact exercises. Not a defect — a transcript that nobody cites —
+  but the first `assay scan -f markdown` worth publishing should be recorded
+  beside its JSON.
 
 Previous header (2026-12-04 07:55 — **the studio drew numbers no run had
 produced.** `site/components/audit-studio.tsx` — the first panel on /tools/check,
@@ -592,11 +638,11 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.46 |
-| Tests | 662 passing |
+| Version | v0.9.47 |
+| Tests | 691 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
-| Evidence | `reports/series-2026-12-04.csv` — 502 chain reads, 130 subnets |
+| Evidence | `reports/series-2026-12-04.csv` — 634 chain reads, 132 subnets |
 <!-- /gen:live -->
 
 The rows below are judgement and status, not counts:

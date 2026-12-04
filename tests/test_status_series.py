@@ -53,7 +53,23 @@ def test_the_block_counts_the_committed_csv_not_the_recorder():
     rows = csv_rows()
     block = series_block()
     assert f"**{len(rows)}** chain reads" in block
-    assert f"**{len({r['netuid'] for r in rows})}** subnets recorded" in block
+
+    # The panel row is a store count until the export carries the registry size,
+    # and a ratio from 0.9.47 on. Either way both numbers come from the rows:
+    # the numerator is the widest pass, the denominator the `network_subnets`
+    # column, which is the registry the pass itself recorded.
+    subnets = len({r["netuid"] for r in rows})
+    by_pass: dict[str, int] = {}
+    for row in rows:
+        by_pass[row.get("pass", "")] = by_pass.get(row.get("pass", ""), 0) + 1
+    registered = max(
+        (int(r["network_subnets"]) for r in rows if (r.get("network_subnets") or "").isdigit()),
+        default=None,
+    )
+    if registered is None:
+        assert f"**{subnets}** subnets recorded" in block
+    else:
+        assert f"**{max(by_pass.values())} of {registered}**" in block
 
 
 def test_every_read_is_accounted_for_in_the_pass_split():

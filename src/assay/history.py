@@ -107,8 +107,19 @@ class Observation:
     #: and it did not record it.
     network: str = ""
 
+    #: How many non-root subnets the chain listed when this pass ranked its
+    #: panel — the denominator a coverage claim needs, recorded with the reads
+    #: because nothing else in the store can recover it. A pass that read named
+    #: netuids never ranked the registry, and rows written before 0.9.47 have no
+    #: such key: both are 0, which means "not recorded", never "the network was
+    #: empty". Counted before any size cut-off, so 130 of 131 is visible as a
+    #: shortfall instead of passing for the whole network.
+    network_subnets: int = 0
+
     @classmethod
-    def from_snapshot(cls, snapshot: MetagraphSnapshot) -> "Observation":
+    def from_snapshot(
+        cls, snapshot: MetagraphSnapshot, *, network_subnets: int = 0
+    ) -> "Observation":
         profile: SubnetProfile = profile_from_snapshot(snapshot)
         earning = sorted(n.uid for n in snapshot.miners if n.incentive > 0)
         return cls(
@@ -125,6 +136,7 @@ class Observation:
             top1_of_earning=profile.top1_of_earning,
             incentive_gini_all=profile.incentive_gini,
             earning_uids=tuple(earning),
+            network_subnets=network_subnets,
         )
 
     @classmethod
@@ -143,6 +155,7 @@ class Observation:
             incentive_gini_all=float(d.get("incentive_gini_all", 0.0)),
             earning_uids=tuple(int(u) for u in d.get("earning_uids", [])),
             network=str(d.get("network", "") or ""),
+            network_subnets=int(d.get("network_subnets", 0) or 0),
         )
 
 
@@ -239,12 +252,17 @@ def collect_observations(
     pauses: Sequence[float] = RETRY_PAUSES,
     timeout: float = FETCH_TIMEOUT_SECONDS,
     sleep=time.sleep,
+    network_subnets: int = 0,
 ) -> tuple[int, dict[int, str]]:
     """Read every netuid, retry what failed, hand each success over immediately.
 
     Returns ``(accepted, unread)``. ``unread`` maps netuid -> one-line reason and
     is empty only when every requested subnet was read. The caller decides what a
     partial pass means; this function never claims a subnet it did not read.
+
+    ``network_subnets`` is the registry size the caller ranked this pass from; it
+    is stamped on every observation so the report can say what fraction of the
+    network the pass covered.
 
     ``fetch`` and ``sleep`` are injectable so the retry ladder can be tested
     without a chain and without waiting fifteen seconds.
@@ -272,7 +290,9 @@ def collect_observations(
             unread.pop(netuid, None)
             accepted += 1
             if on_observation is not None:
-                on_observation(Observation.from_snapshot(snap))
+                on_observation(
+                    Observation.from_snapshot(snap, network_subnets=network_subnets)
+                )
         pending = still
 
     return accepted, unread
@@ -394,6 +414,28 @@ class Panel:
     partial: tuple[Pass, ...] = ()
     #: what the full passes alone cover, in time and in blocks
     window: PassWindow | None = None
+    #: non-root subnets the chain listed when the newest full pass ranked the
+    #: panel. 0 when no pass recorded it — a claim about the network's size is
+    #: then absent, not assumed to equal the panel.
+    registered_at_last_pass: int = 0
+
+    @property
+    def uncovered(self) -> int:
+        """Listed subnets the newest pass did not read. 0 when unrecorded."""
+        if self.registered_at_last_pass <= 0:
+            return 0
+        return max(0, self.registered_at_last_pass - self.panel_size)
+
+    def coverage(self) -> str | None:
+        """``"130 of 131"`` — or None when no pass recorded the registry size.
+
+        The ratio is the panel against the registry it was drawn from, not the
+        store against anything: a store can hold a subnet no full pass read, and
+        calling that coverage would count a stray as part of the panel.
+        """
+        if self.registered_at_last_pass <= 0 or not self.n_passes:
+            return None
+        return f"{self.panel_size} of {self.registered_at_last_pass}"
 
     @property
     def n_passes(self) -> int:
@@ -401,11 +443,20 @@ class Panel:
 
     @property
     def full_passes(self) -> tuple[Pass, ...]:
-        """Passes that read a whole panel.
+        """Passes that read a whole panel: every subnet the widest pass read.
 
         The store can hold ad-hoc records — one netuid, once, before the panel
         was set — and counting those as panel passes would report a stable panel
         as one that loses thirty members out of thirty-one.
+
+        Deliberately the widest pass *in the store*, which means the count
+        restarts when the network grows (2026-12-04: 132 subnets where the five
+        passes before it read 130). The alternative — a pass that was the widest
+        of its time — reads nicely and claims more than the store knows: those
+        130 reads happened when the chain already listed 131, so calling them
+        whole-network passes is the SN86 shortfall again, in the flattering
+        direction. A page may say "one pass of the 132 the chain lists today";
+        it may not say five passes of the network.
         """
         size = self.panel_size
         full = tuple(p for p in self.passes if p.size == size)
@@ -441,6 +492,11 @@ class Panel:
     def partial_reads(self) -> int:
         """Reads taken outside every full pass."""
         return sum(p.size for p in self.partial)
+
+    @property
+    def newest_members(self) -> tuple[int, ...]:
+        """The subnets the newest full pass read — the panel as it stands."""
+        return self.full_passes[-1].netuids
 
     @property
     def partial_netuids(self) -> tuple[int, ...]:
@@ -529,6 +585,8 @@ def panel(*, store: Path | None = None) -> Panel:
     seen: dict[int, int] = {}
     names: dict[int, str] = {}
     first_seen: dict[int, float] = {}
+    registered = 0
+    newest = full[-1]
     for netuid in available_netuids(store=store):
         series = load(netuid, store=store)
         if not series:
@@ -536,6 +594,12 @@ def panel(*, store: Path | None = None) -> Panel:
         seen[netuid] = sum(1 for p in full if netuid in p.netuids)
         names[netuid] = series[-1].name or series[0].name
         first_seen[netuid] = series[0].ts
+        # The newest pass's own registry reading. Every read inside one pass
+        # shares it (the list is taken once, before the reads), so the maximum
+        # over that pass is that reading and not a composite of two.
+        for obs in series:
+            if newest.first_ts <= obs.ts <= newest.last_ts:
+                registered = max(registered, obs.network_subnets)
 
     gaps: list[PanelGap] = []
     strays: list[PanelGap] = []
@@ -557,6 +621,7 @@ def panel(*, store: Path | None = None) -> Panel:
         strays=tuple(strays),
         partial=partial,
         window=pass_window(full, store=store),
+        registered_at_last_pass=registered,
     )
 
 
@@ -598,6 +663,31 @@ def pass_window(runs: Sequence[Pass], *, store: Path | None = None) -> PassWindo
     )
 
 
+def coverage_line(p: Panel | None, store_subnets: int) -> str:
+    """The Coverage bullet: how much of the network this store holds.
+
+    One function for the markdown page and the HTML page, because the number a
+    reader cites has to be the same one in both — and because "130 subnets
+    recorded" is not a coverage claim. It is a store count, and printed alone it
+    invites the reader to assume the network is 130. The denominator is the
+    registry the newest pass ranked, recorded with the reads, so this line is
+    either a ratio or a plain count that admits it has no denominator.
+    """
+    ratio = p.coverage() if p is not None else None
+    if ratio is None:
+        return f"- **{store_subnets}** subnets recorded"
+    if p.uncovered:
+        _spare = "subnet" if p.uncovered == 1 else "subnets"
+        return (
+            f"- **{ratio}** subnets the chain listed at the newest pass — "
+            f"{p.uncovered} {_spare} not read in it"
+        )
+    return (
+        f"- **{ratio}** subnets the chain listed at the newest pass — the panel "
+        "is the whole network as the chain reported it"
+    )
+
+
 def panel_paragraphs(p: Panel) -> list[str]:
     """Plain sentences describing the panel, for either renderer to wrap.
 
@@ -608,13 +698,37 @@ def panel_paragraphs(p: Panel) -> list[str]:
         return []
 
     n_full = p.n_full_passes
+    coverage = p.coverage()
     out = [
-        "Which subnets these are: the recorder is invoked as "
-        f"`assay history --record --top {p.panel_size}`, which takes the "
-        "registered subnets with the most neurons on the chain — netuid 0, the "
-        "root, excluded. The ranking is size, not anything this project thinks "
-        "looks interesting, and the same rule picks the panel on every pass."
+        "Which subnets these are: the registered subnets with the most neurons "
+        "on the chain — netuid 0, the root, excluded — "
+        f"{p.panel_size} of them at the newest pass. The ranking is size, not "
+        "anything this project thinks looks interesting, and the same rule picks "
+        "the panel on every pass."
     ]
+    if coverage is None:
+        # Not the same as "the network is the panel". Before 0.9.47 nothing
+        # recorded how many subnets the chain listed, and a store that cannot
+        # state its denominator must not be read as covering all of it.
+        out.append(
+            "No pass has yet recorded how many subnets the chain listed, so the "
+            "panel is not claimed to be the whole network — only as large as the "
+            "largest pass in this store."
+        )
+    elif p.uncovered:
+        _spare = "subnet" if p.uncovered == 1 else "subnets"
+        out.append(
+            f"The chain listed {p.registered_at_last_pass} non-root subnets when "
+            f"that pass ranked the panel, so {p.uncovered} {_spare} "
+            f"{'is' if p.uncovered == 1 else 'are'} not in it — recorded as a "
+            "shortfall rather than rounded up to the network."
+        )
+    else:
+        out.append(
+            f"The chain listed {p.registered_at_last_pass} non-root subnets when "
+            "that pass ranked the panel, and the panel is all of them: this store "
+            "covers the whole network as the chain reported it."
+        )
 
     lines = []
     if p.gaps:
@@ -628,8 +742,8 @@ def panel_paragraphs(p: Panel) -> list[str]:
         )
     else:
         lines.append(
-            f"All {p.steady} subnets were read on every one of the {n_full} full "
-            "passes — the panel has not lost or gained a member."
+            f"All {p.steady} subnets were read on every one of the "
+            f"{_full_passes(n_full)} — the panel has not lost or gained a member."
         )
     if p.strays:
         listed = ", ".join(
@@ -655,8 +769,24 @@ def panel_paragraphs(p: Panel) -> list[str]:
         # window" from being read as the same number.
         members = tuple(n for n in p.partial_netuids if all(n != s.netuid for s in p.strays))
         if members:
-            named = ", ".join(str(n) for n in members)
             _one = len(members) == 1
+            # A handful is worth naming; a whole panel is not. An earlier
+            # version printed all 130 names inside the sentence a reader uses to
+            # decide whether the page is worth reading — the same mistake the
+            # Coverage section had already made and fixed for thin subnets.
+            if len(members) <= 8:
+                named = ", ".join(str(n) for n in members)
+            else:
+                # A whole panel inside a sentence is not readable, and the
+                # reader's question is the opposite one: which members this
+                # record missed, because that is what the newer series are.
+                seen = set(members)
+                missing = [n for n in p.newest_members if n not in seen]
+                named = (
+                    f"all but {', '.join(str(n) for n in missing)}"
+                    if len(missing) <= 8
+                    else f"{len(members)} of the {p.panel_size} panel members"
+                )
             earlier = p.partial[0].first_ts < p.full_passes[0].first_ts
             where = (
                 f"so {'that series starts' if _one else 'those series start'} "
@@ -664,11 +794,19 @@ def panel_paragraphs(p: Panel) -> list[str]:
                 if earlier
                 else "after the panel's last pass"
             )
+            _howmany = (
+                "One earlier record, narrower than the panel, also read"
+                if len(p.partial) == 1
+                else f"{len(p.partial)} earlier records, narrower than the panel, "
+                "also read"
+            )
+            _which = "this record" if len(p.partial) == 1 else "these records"
             lines.append(
-                f"The same record also read {len(members)} panel "
-                f"member{'s' if not _one else ''} ({named}), {where}. The panel's "
+                f"{_howmany} "
+                f"{'1 panel member' if _one else f'{len(members)} panel members'}"
+                f" ({named}), {where}. The panel's "
                 "own window is the full-pass one under Coverage; the store's is "
-                "the wider number, and the difference is this record."
+                f"the wider number, and the difference is {_which}."
             )
     lines.append(
         "A subnet that leaves the top set stops being observed until it returns. "
@@ -1318,9 +1456,9 @@ def panel_window_sentence(w: PassWindow) -> str:
     )
     return (
         f"panel window: {_iso_utc(w.first_ts)} → {_iso_utc(w.last_ts)} "
-        f"({w.days:.1f} days{blk}), the {w.reads} reads inside the full passes "
-        "— what the table below is computed from; the store's window above is "
-        "wider than this one"
+        f"({w.days:.1f} days{blk}) — the {w.reads} reads inside the passes that "
+        "read the panel as it stands now; the store's window above is wider "
+        "because it also counts reads a narrower record took"
     )
 
 
@@ -1913,6 +2051,7 @@ CSV_COLUMNS = (
     "earning_uids",
     "network",
     "pass",
+    "network_subnets",
 )
 
 #: What each column means, in the order the export writes them.
@@ -1972,6 +2111,15 @@ CSV_COLUMN_DOCS: tuple[tuple[str, str], ...] = (
         "whole panel, which is the number of subnets in the widest pass; with "
         "this column that is a count over the rows rather than a rule the "
         "reader has to infer from minute-round timestamps.",
+    ),
+    (
+        "network_subnets",
+        "Non-root subnets the chain listed when this pass ranked its panel — the "
+        "denominator of every coverage claim. The panel is a prefix of that "
+        "list, so `network_subnets` equal to the widest pass means the store "
+        "holds the whole network and a larger number means it does not. Empty "
+        "on rows taken before 0.9.47 and on passes that read named netuids "
+        "without ranking the registry: empty means not recorded, never zero.",
     ),
 )
 
@@ -2053,6 +2201,7 @@ def render_csv(
                 " ".join(str(u) for u in o.earning_uids),
                 o.network,
                 str(numbers.get((o.netuid, o.ts), "")),
+                "" if not o.network_subnets else str(o.network_subnets),
             ]
             out.append(",".join(_csv_cell(c) for c in row))
     return "\n".join(out) + "\n"
@@ -2258,7 +2407,10 @@ def render_report(
 
     lines.append("## Coverage")
     lines.append("")
-    lines.append(f"- **{total_nets}** subnets recorded")
+    # The ratio, not the store count, when a pass recorded the registry size —
+    # see ``coverage_line``. A page that prints "130 subnets recorded" beside a
+    # network of 131 is the defect this line exists to make impossible.
+    lines.append(coverage_line(panel_info, total_nets))
     lines.append(f"- **{len(rated)}** subnets with enough history to read")
     # Where 99 names used to go. Listing every subnet that lacks three readings
     # put ~1,500 characters of names inside the sentence a reader uses to decide

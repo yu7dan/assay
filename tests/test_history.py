@@ -738,7 +738,13 @@ def test_panel_paragraphs_name_the_selection_rule_and_the_window(tmp_path):
     H.record([obs(1, ts=0.0), obs(2, ts=0.0)], store=tmp_path, min_interval=0)
     H.record([obs(1, ts=12 * HOUR), obs(2, ts=12 * HOUR)], store=tmp_path, min_interval=0)
     text = "\n".join(H.panel_paragraphs(H.panel(store=tmp_path)))
-    assert "--record --top 2" in text
+    # The rule and the observed size, never the flag that produced it: the page
+    # used to derive "`assay history --record --top {panel_size}`" from the
+    # panel's own size, so changing the recorder's flag left the sentence
+    # describing a command nobody ran — and it read as evidence of coverage it
+    # had not checked.
+    assert "2 of them at the newest pass" in text
+    assert "--record --top" not in text
     assert "2 full passes" in text or "both" in text
     assert "netuid 0" in text  # the exclusion is stated, not implied
 
@@ -797,7 +803,7 @@ def test_the_panel_window_is_reported_separately_from_the_store_window(tmp_path)
     # ...and the panel's is printed beside it, shorter, with its own blocks.
     assert f"- panel window: {H._iso_utc(BASE + 12 * HOUR)}" in text
     assert "blocks 9,611,776 → 9,613,790" in text
-    assert "the 9 reads inside the full passes" in text
+    assert "the 9 reads inside the passes that read the panel as it stands now" in text
 
 
 def test_the_reads_count_reconciles_with_the_passes(tmp_path):

@@ -25,17 +25,28 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 09:10
-SCOPE:  — (released: Track B2, `assay run --diff before.json`. A run records the
-        conditions that produced its verdicts (`"run": {"seed", "sigma"}` in the
-        JSON), and the comparison refuses rather than subtracts when the baseline
-        was measured at another seed, sigma or chain snapshot, or by a version
-        that recorded neither. Rows land in exactly one of fixed/broken/still
-        short/held; a moved limit or a different mechanism is said out loud.
-        Same commit: the README's two dead `docs/SCENARIOS.md` links (the library
-        lives on the site) and its "twelve commands" caption for `assay list`,
-        which lists seven scenarios. 18 tests in `tests/test_diff.py`.)
+SINCE:  -
+SCOPE:  -
 ```
+
+Previous scope, released 2026-12-04 12:40: Track A — coverage gets its
+        denominator. Every surface said "130 subnets"; the chain listed 131 on
+        2026-12-03, so the store was one subnet short (SN86, unread) and no page
+        could say so. The registry count now travels in the recorded observation,
+        the CSV column, the report's Coverage, `history --record --full-network`,
+        the scan payload, and — this iteration — the header of both `assay scan`
+        exports, through one `coverage_phrase`. The recorder's schedule outside
+        the repo moved to `--full-network`. Released as 0.9.47.
+
+Previous scope, released 2026-12-04 09:10: Track B2, `assay run --diff
+before.json`. A run records the conditions that produced its verdicts
+(`"run": {"seed", "sigma"}` in the JSON), and the comparison refuses rather
+than subtracts when the baseline was measured at another seed, sigma or chain
+snapshot, or by a version that recorded neither. Rows land in exactly one of
+fixed/broken/still short/held; a moved limit or a different mechanism is said
+out loud. Same commit: the README's two dead `docs/SCENARIOS.md` links (the
+library lives on the site) and its "twelve commands" caption for `assay list`,
+which lists seven scenarios. 18 tests in `tests/test_diff.py`.
 
 ## Why a file and not a convention
 

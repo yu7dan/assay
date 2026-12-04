@@ -210,10 +210,10 @@ def test_the_page_says_which_subnets_it_records_and_why_those():
         members=30, steady=30, gaps=(), strays=(),
     )
     html = render_report.render([narrow()], as_of="2026-12-01", panel_info=p)
-    assert "--record --top 30" in html
     assert "most neurons" in html
     assert "netuid 0" in html
     assert "3</b> full recording" in html
+    assert "--record --top" not in html
 
 
 def test_the_page_separates_an_ad_hoc_record_from_a_panel_member():

@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.9.47 — 2026-12-04
+
+### "130 subnets" was a panel size pretending to be the network
+
+Track A. Every surface this project publishes said some version of "130
+subnets": the report's Coverage, the status page, the README, the site. On
+2026-12-03 the chain listed 131 — the committed scan in `site/lib/data/` counts
+131 — so the store was one subnet short of the network and nothing in the store
+could say so. The missing one was SN86 (OnSale, 8 neurons), which `--top 130`
+left out because the panel was a fixed number and the network was not.
+
+A coverage claim now carries its denominator, and the denominator is recorded.
+`--record` takes the registry in the same `subnets.all()` read that ranks the
+panel, stamps the count on every observation of that pass (`network_subnets`,
+also a new column in the CSV), and the report prints `132 of 132` or `130 of
+131 — 1 subnet not read in it`. Where an older pass recorded nothing the page
+prints a store count and says, in as many words, that the panel is **not**
+claimed to be the whole network. A denominator the tool did not measure is a
+number the tool does not print.
+
+`assay history --record --full-network` records every registered subnet, so the
+panel grows with the network instead of falling behind it; `--top N` still
+selects the N largest, and the two are refused together. The recorder now runs
+the former. Its first pass read 132 subnets — the 130 the old rule had been
+reading, plus SN86 and SN131 (Unidroid), which had registered without being
+noticed — and the page says `132 of 132` for the first time.
+
+Two sentences went with it. The report explained the panel by reconstructing the
+command from its size — "`assay history --record --top {panel_size}`" — which
+would describe whatever flag the page guessed rather than the one that ran, the
+same defect `gen_status` had already been fixed for; it now states the rule and
+the two counts. And the "panel window" line called itself what the table below
+was computed from, which stopped being true as soon as a pass read a wider panel
+than the one before; it now says what it is. Both pages also said "1 full
+passes".
+
+`assay scan`'s table and markdown exports carry the ratio too. Its JSON payload
+had recorded `registered` since the fleet scan first printed "131 of 131" over a
+chain that listed 132, but the two renderers a person actually reads still
+printed the scan's own count and nothing beside it. They now print "132 of 132
+subnets the chain listed" — or, when the scan was handed its own netuids and
+never ranked the registry, its count and no ratio at all.
+
 ## 0.9.46 — 2026-12-04
 
 ### The repair, shown as a subtraction

@@ -200,15 +200,23 @@ def series_shape() -> dict | None:
     per_subnet: dict[str, int] = {}
     stamps: list[datetime] = []
     blocks: list[int] = []
+    #: The newest registry reading in the file, as ``(when, count)``. The column
+    #: exists from 0.9.47; a file written before it has no denominator and this
+    #: stays None rather than borrowing the panel's size for the network's.
+    registered: tuple[datetime, int] | None = None
     for row in rows:
         per_subnet[row["netuid"]] = per_subnet.get(row["netuid"], 0) + 1
         try:
-            stamps.append(datetime.strptime(row.get("observed_at_utc", ""), "%Y-%m-%dT%H:%MZ"))
+            when = datetime.strptime(row.get("observed_at_utc", ""), "%Y-%m-%dT%H:%MZ")
         except ValueError:
             continue  # an unreadable stamp still leaves a read; it just cannot date it
+        stamps.append(when)
         block = row.get("block", "")
         if block.isdigit():
             blocks.append(int(block))
+        listed = (row.get("network_subnets") or "").strip()
+        if listed.isdigit() and (registered is None or when >= registered[0]):
+            registered = (when, int(listed))
     if not stamps:
         return None
 
@@ -261,6 +269,7 @@ def series_shape() -> dict | None:
         "full_size": max(sized),
         "small_passes": sum(1 for size in sized if size < max(sized)),
         "stray_reads": sum(size for size in sized if size < max(sized)),
+        "registered": registered[1] if registered else None,
     }
 
 
@@ -291,8 +300,7 @@ def build_series() -> str:
         )
 
     cells = [
-        ("Panel", f"**{shape['subnets']}** subnets recorded, {shape['readable']} with "
-                  f"three or more reads, {shape['thin']} still below that"),
+        ("Panel", panel_cell(shape)),
         ("Reads", reads),
         ("Window", f"{stamp(shape['first'])} → {stamp(shape['last'])} ({shape['days']} days)"),
     ]
@@ -319,19 +327,67 @@ def build_series() -> str:
     return "\n".join(lines)
 
 
+def panel_cell(shape: dict) -> str:
+    """The Panel row: how much of the network the store holds, then how deep.
+
+    The first number is a ratio from 0.9.47 on. Before that it was the store's
+    count and nothing else, which read as "the network is 130" on a day the
+    chain listed 131 — the panel was one subnet short and this page could not
+    say so. The denominator comes from the CSV's own ``network_subnets`` column
+    (the registry the pass ranked), so it is evidence beside the rows, not a
+    number kept here.
+    """
+    head = f"**{shape['subnets']}** subnets recorded"
+    if shape.get("registered"):
+        head = (
+            f"**{shape['full_size']} of {shape['registered']}** subnets the chain "
+            "listed at the newest pass"
+        )
+    return (
+        f"{head}, {shape['readable']} with three or more reads, "
+        f"{shape['thin']} still below that"
+    )
+
+
 def build_panel_note() -> str:
-    """The sentence that says what the panel is, with the size taken from the CSV.
+    """The sentence that says what the panel is, from the CSV's own numbers.
 
     It read "the panel is `assay history --record --top 30`" for two releases
     after the recorder had been asked for 130 — a doc sentence describing a
-    schedule nobody was running any more.
+    schedule nobody was running any more. It then inferred the flag from the
+    observed panel size, which is the same defect with a shorter half-life: the
+    sentence would follow any change of flag by inventing the command that must
+    have produced it. So this states the rule and the two counts, and the
+    command is the owner's to read off the recorder's script.
     """
     shape = series_shape()
-    size = shape["full_size"] if shape else 30
+    if shape is None:
+        return (
+            "The panel is the registered subnets with the most neurons on the "
+            "chain, root excluded — chosen by size and not by anything this "
+            "project finds interesting."
+        )
+    size = shape["full_size"]
+    registered = shape.get("registered")
+    if not registered:
+        return (
+            f"The panel is the {size} registered subnets with the most neurons on "
+            "the chain, root excluded, chosen by size and not by anything this "
+            "project finds interesting. No pass yet records how many subnets the "
+            "chain listed, so the panel is not claimed to be the whole network."
+        )
+    if registered > size:
+        spare = registered - size
+        return (
+            f"The panel is the {size} largest of the {registered} registered "
+            f"subnets the chain listed at the newest pass, root excluded — so "
+            f"{spare} subnet{'s are' if spare != 1 else ' is'} not in it. The "
+            "ranking is size, not anything this project finds interesting."
+        )
     return (
-        f"The panel is `assay history --record --top {size}` — the registered "
-        "subnets with the most neurons on the chain, root excluded, chosen by size "
-        "and not by anything this project finds interesting."
+        f"The panel is every registered subnet the chain listed — {registered} of "
+        "them at the newest pass, root excluded — so the series covers the whole "
+        "network as the chain reported it."
     )
 
 
@@ -436,10 +492,18 @@ def build_stats() -> str:
     # further down: it is the one asset here nobody can reproduce from the code.
     shape = series_shape()
     if shape is not None:
+        # The ratio where the CSV carries the registry size, the store count
+        # otherwise — the same rule as the Panel row below, so the two tables on
+        # this page cannot describe different coverages.
+        _panel = (
+            f"{shape['full_size']} of {shape['registered']}"
+            if shape.get("registered")
+            else str(shape["subnets"])
+        )
         cells.append(
             (
                 "Panel",
-                f"{shape['subnets']} subnets · {shape['reads']} chain reads "
+                f"{_panel} subnets · {shape['reads']} chain reads "
                 f"since {shape['first']:%Y-%m-%d} · `assay history`",
             )
         )

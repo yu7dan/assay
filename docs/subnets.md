@@ -26,7 +26,7 @@ real subnet without network access, which is what the CI workflow does.
 pip install 'assay-bittensor[chain]'   # adds bittensor >= 11 and python-socks
 assay live   --netuid 64               # read a subnet now
 assay rate   --top 12                  # read twelve, score their supply shape
-assay history --record --top 24        # append today's observation
+assay history --record --full-network  # append today's observation
 ```
 
 Without the `chain` extra the package still installs and all 174 tests still
@@ -149,9 +149,12 @@ support — which is the same objection this tool raises against subnet code.
 
 `assay history` was developed against **netuid 8 (Vanta)** and **netuid 64
 (Chutes)** — small enough to read in full, active enough to change. The recorder
-has since moved to a fixed panel: `assay history --record --top 30`, twice a day
-from launchd (`io.as2ay.history`), so the panel is chosen by size and not by
-what the project finds interesting.
+has since moved to a panel chosen by size rather than by what the project finds
+interesting: `assay history --record --full-network` twice a day from launchd
+(`io.as2ay.history`), so the panel grows with the network instead of being a
+number that falls behind it. (Before 0.9.47 the recorder asked for `--top 130`,
+which was the whole network on the day it was written and one subnet short of it
+two days later.)
 
 **As of block 9,626,349 (2026-12-01T10:17Z)**: 31 subnets in the store, 152 chain
 reads, 5 full passes over the same 30-subnet panel, window **2026-11-28T16:04Z →

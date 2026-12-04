@@ -163,6 +163,36 @@ def failure_summary() -> str:
     return f"{total} subnet(s) could not be read: {parts}"
 
 
+@dataclass(frozen=True, slots=True)
+class SubnetList:
+    """The registry a pass chooses a panel from, and how large it was.
+
+    ``registered`` is counted *before* ``limit`` cuts the list and before the
+    neuron floor filters it, which makes it the denominator of every coverage
+    claim this project makes. A report that says "130 subnets recorded" and stops
+    invites the reader to assume the network is 130; on 2026-12-03 it was 131, and
+    the store was one subnet short of it with nothing in the store able to say so.
+    A floor is a second, quieter cut: "the whole network" with ``--min-neurons 8``
+    is still a panel, so the count kept here is the unfiltered one.
+
+    Root (netuid 0) is excluded throughout: it is the validator set's own
+    subnet, it has no incentive mechanism to audit, and every panel rule in
+    this project has always left it out.
+    """
+
+    netuids: tuple[int, ...]
+    registered: int
+
+    @property
+    def short(self) -> int:
+        """How many listed subnets the limit cut away."""
+        return self.registered - len(self.netuids)
+
+
+#: Kept for the callers that only want the ids. The registry size travels in
+#: :class:`SubnetList` because a count is only meaningful beside the list it
+#: counted — passed separately, the two can disagree and the coverage claim with
+#: them.
 def list_active_netuids(
     *, network: str = "finney", min_neurons: int = 0, limit: int | None = None
 ) -> list[int]:
@@ -170,6 +200,18 @@ def list_active_netuids(
 
     Uses ``subnets.all()`` — one batched read — so this is cheap compared with
     fetching a metagraph per subnet.
+    """
+    return list(list_subnets(network=network, min_neurons=min_neurons, limit=limit).netuids)
+
+
+def list_subnets(
+    *, network: str = "finney", min_neurons: int = 0, limit: int | None = None
+) -> SubnetList:
+    """The registry: ids ordered by size, and the count before ``limit``.
+
+    One ``subnets.all()`` read serves both, so the denominator is the registry
+    the panel was actually chosen from rather than a second read that could
+    describe a different block.
     """
     import bittensor as bt
 
@@ -179,10 +221,12 @@ def list_active_netuids(
         (int(getattr(i, "netuid", 0)), int(getattr(i, "neuron_count", 0) or 0))
         for i in infos
     ]
-    rows = [r for r in rows if r[1] >= min_neurons and r[0] != 0]
+    rows = [r for r in rows if r[0] != 0]
+    registered = len(rows)
+    rows = [r for r in rows if r[1] >= min_neurons]
     rows.sort(key=lambda r: r[1], reverse=True)
-    netuids = [r[0] for r in rows]
-    return netuids[:limit] if limit else netuids
+    netuids = tuple(r[0] for r in rows)
+    return SubnetList(netuids=netuids[:limit] if limit else netuids, registered=registered)
 
 
 def scan(
@@ -305,8 +349,28 @@ def _paint(text: str, code: str, color: bool) -> str:
     return f"{code}{text}\033[0m" if color else text
 
 
+def coverage_phrase(n_read: int, registered: int) -> str:
+    """``"132 of 132 subnets the chain listed"``, or the count when unrecorded.
+
+    A scan's own count is a numerator, and printed alone it reads as the network.
+    On 2026-12-04 a fleet scan printed "131 of 131" over a chain that listed 132,
+    because its neuron floor cut one subnet away before the count began. The
+    denominator is counted before any cut-off, in the same registry read that
+    chose the subnets, so the two numbers cannot describe different blocks; a scan
+    handed its own netuids never ranked the registry and has none, so it prints
+    its count and no ratio rather than borrowing one.
+    """
+    if registered <= 0:
+        return f"{n_read} subnet{'' if n_read == 1 else 's'}"
+    return f"{n_read} of {registered} subnets the chain listed"
+
+
 def render_scan(
-    profiles: Sequence[SubnetProfile], *, color: bool = True, top: int | None = None
+    profiles: Sequence[SubnetProfile],
+    *,
+    color: bool = True,
+    top: int | None = None,
+    registered: int = 0,
 ) -> str:
     BOLD = "\033[1m"
     DIM = "\033[2m"
@@ -316,9 +380,10 @@ def render_scan(
 
     rows = list(profiles)[: top] if top else list(profiles)
 
+    read = coverage_phrase(len(profiles), registered)
     lines = [
         "",
-        f"  {_paint('assay scan', BOLD, color)}  ·  {len(profiles)} subnets, "
+        f"  {_paint('assay scan', BOLD, color)}  ·  {read}, "
         f"ranked by reward shape among miners that actually get paid",
         "  " + "─" * 100,
         f"  {'netuid':>6}  {'subnet':<16} {'paid':>4} {'paid%':>6} "
@@ -387,12 +452,15 @@ def render_scan(
     return "\n".join(lines)
 
 
-def render_scan_markdown(profiles: Sequence[SubnetProfile], top: int | None = None) -> str:
+def render_scan_markdown(
+    profiles: Sequence[SubnetProfile], top: int | None = None, *, registered: int = 0
+) -> str:
     rows = list(profiles)[: top] if top else list(profiles)
+    read = coverage_phrase(len(profiles), registered)
     lines = [
         "# assay scan",
         "",
-        f"{len(profiles)} subnets profiled, ranked by reward shape among the miners "
+        f"{read}, profiled and ranked by reward shape among the miners "
         "that actually get paid.",
         "",
         "| netuid | subnet | paid miners | paid % | top-1 share | gini* | gini (all) | reading |",
@@ -419,7 +487,18 @@ def render_scan_markdown(profiles: Sequence[SubnetProfile], top: int | None = No
     return "\n".join(lines)
 
 
-def render_scan_json(profiles: Sequence[SubnetProfile]) -> str:
+def render_scan_json(
+    profiles: Sequence[SubnetProfile], *, registered: int = 0
+) -> str:
+    """The scan as a payload, with the two numbers a coverage claim needs.
+
+    ``count`` is what was read and ``unread`` is what failed, and their sum is
+    what the scan *attempted* — which is the whole network only when the attempt
+    was. A page that prints "131 of 131" from those two numbers on a day the
+    chain listed 132 is the defect this field exists to prevent: ``registered``
+    is the registry size read in the same call that chose the subnets, and it is
+    absent when the caller named netuids itself or when the scan predates it.
+    """
     import json
 
     return json.dumps(
@@ -428,6 +507,8 @@ def render_scan_json(profiles: Sequence[SubnetProfile]) -> str:
             # Present only when the read was incomplete. A report generated from
             # this file must be able to say how much of the network it covers.
             "unread": dict(LAST_FAILURES) or None,
+            # The denominator, from the registry the subnets were chosen from.
+            "registered": registered or None,
             "ranked_by": "thin_supply first, then earning_gini",
             "caveat": (
                 "incentive is per-epoch; a zero means no reward that epoch, not "
