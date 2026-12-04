@@ -5,7 +5,7 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 23:58. **0.9.51 was released at 22:26 and then
+Last updated: 2026-12-05 00:03. **0.9.51 was released at 22:26 and then
 stopped: the release was real, its sync was not. This round finished the sync,
 and fixed the misread the new panel exposed — at 390 a table row wrapped, and
 `0.9900` and `66` sat under another subnet's name.**
@@ -87,7 +87,7 @@ Known, not fixed:
 - `assay report`'s markdown rows still wrap at 390: its criterion cell is a
   sentence (~50 characters), so the block is prose by design. Keeping that table
   in columns needs a pipe-table renderer with a header, not a wider `VALUE`.
-- **The live home page contradicts the rest of the site.** Read back at 00:05
+- **The live home page contradicts the rest of the site.** Read back at 00:02
   through a browser: `Finney 2026-12-02 · 130 subnets read · 200.65 τ/ep`, two
   screens above a coverage claim of 132 of 132 and beside a health panel that
   says `payout through 2026-12-04`. The number is the health board's row count
