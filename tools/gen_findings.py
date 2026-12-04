@@ -622,7 +622,14 @@ def main(argv: list[str]) -> int:
         return 0
 
     if "--json" in argv:
-        target = Path(argv[argv.index("--json") + 1])
+        index = argv.index("--json")
+        # No argument means "the path this process discovered": a hard-coded
+        # sibling is what this PR exists to remove, and `make findings` used to
+        # pass one, which re-created the wrong directory on the other machine.
+        if index + 1 < len(argv) and not argv[index + 1].startswith("--"):
+            target = Path(argv[index + 1])
+        else:
+            target = SITE_JSON
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(payload(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {target}")
@@ -635,9 +642,18 @@ def main(argv: list[str]) -> int:
             print(f"{OUT.relative_to(ROOT)} is stale — run `make findings`", file=sys.stderr)
             return 1
         print(f"{OUT.relative_to(ROOT)} matches the tree")
+        override = os.environ.get("ASSAY_SITE_JSON")
+        if override and not SITE_JSON.parent.is_dir():
+            print(f"ASSAY_SITE_JSON points at {SITE_JSON.parent}, which does not exist", file=sys.stderr)
+            return 1
         if not SITE_JSON.parent.is_dir():
             print(f"skipped: site not cloned at {SITE_JSON.parent} — the copy it reads was not checked")
             return 0
+        if not SITE_JSON.is_file():
+            # The site directory exists, so the copy is expected; a missing file is
+            # "not generated", not "not cloned".
+            print(f"{SITE_JSON} is missing — run `make findings`", file=sys.stderr)
+            return 1
         if SITE_JSON.is_file():
             fresh = json.dumps(payload(), indent=2, ensure_ascii=False) + "\n"
             if SITE_JSON.read_text(encoding="utf-8") != fresh:

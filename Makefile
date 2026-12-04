@@ -99,7 +99,7 @@ status-check:
 # that adapter's bytes. A hand-copied verdict is what 0.9.20 and 0.9.22 both were.
 findings:
 	. .venv/bin/activate && python tools/gen_findings.py
-	. .venv/bin/activate && python tools/gen_findings.py --json ../assay-site/lib/findings.json
+	. .venv/bin/activate && python tools/gen_findings.py --json
 
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check
