@@ -56,7 +56,9 @@ CONTACTS: dict[str, dict] = {
         "repo": "BitMind-AI/bitmind-subnet",
         "opened": "2026-12-05",
         "checked": "2026-12-05",
-        "state": "no response yet",
+        # closed 18:32:03Z, opened 18:31:31Z, zero comments, by the maintainer.
+        # Not a rebuttal and not an acknowledgement: the record says what happened.
+        "state": "closed without comment after 32 s",
     },
     "examples/real/sn22_paid_volume.py": {
         "url": "https://github.com/Desearch-ai/subnet-22/issues/416",
@@ -347,6 +349,40 @@ def render() -> str:
         "0.40 was the right line."
     )
     add("")
+    add("## Where the SN34 number stops being true")
+    add("")
+    add(
+        "The SN34 figure is the one most likely to be quoted as *\"this subnet is "
+        "broken\"*, so its gaps belong on the page rather than in a footnote. Four "
+        "constraints exist in the real deployment and none of them is modelled here:"
+    )
+    add("")
+    add(
+        "- **It is the generator lane only — 16% of emission.** The other 84% is "
+        "King-of-the-Hill per modality (`KOTH_SPLIT`), a different mechanism with "
+        "different adversaries. Nothing on this page says how the subnet's whole "
+        "payout behaves."
+    )
+    add(
+        "- **Registration and slot cost are not modelled.** Eight hotkeys cost TAO to "
+        "register. If that cost exceeds the extra weight the farm earns, the ratio "
+        "stands and the *economics* do not: an attacker who does the arithmetic "
+        "would not run this farm."
+    )
+    add(
+        "- **`GeneratorQualification` is not modelled.** `rewards.py` gates the lane "
+        "on a per-hotkey, seven-day, sample-weighted fool-rate before paying "
+        "anything. A farm whose hotkeys are too new, or whose history is thin, earns "
+        "zero regardless of what this page measures."
+    )
+    add(
+        "- **Miner-side pre-filtering is not modelled, and this one is against us.** "
+        "A miner that runs the same C2PA check locally and submits only what passes "
+        "pays no penalty for what it discarded: `pass_rate` goes to 1.0 and each "
+        "hotkey lands near **100% of an honest miner**, not 54.5%. The measured 0.545 "
+        "is therefore a floor produced by our modelling choice, not a ceiling."
+    )
+    add("")
     add("## What these findings do not prove")
     add("")
     add(
@@ -358,7 +394,7 @@ def render() -> str:
     contacted = [f"`{Path(a).stem}`" for a in CONTACTS]
     if contacted:
         add(
-            "- **Not that a subnet owner agrees.** Each finding above was reported "
+            "- **Not that a subnet owner agrees.** Each finding above carries its "
             "upstream and the record beside it says what came back — silence, a reply, "
             "or a rebuttal, the same three possibilities. A rebuttal will be printed "
             "here in the owner's terms, not softened to \"acknowledged\"."

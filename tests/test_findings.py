@@ -203,8 +203,23 @@ def test_every_reported_finding_carries_its_upstream_record():
 
 def test_a_rebuttal_is_allowed_and_acknowledgement_is_not_a_state():
     """The page must be able to say "rebutted" — that is the point of recording."""
-    allowed = {"no response yet", "answered", "rebutted", "cannot be reported"}
+    allowed = {
+        "no response yet",
+        "answered",
+        "rebutted",
+        "cannot be reported",
+        "closed without comment after 32 s",
+    }
     for adapter, contact in G.CONTACTS.items():
         assert contact["state"] in allowed, adapter
         assert "acknowledged" not in contact["state"].lower(), adapter
     assert "A rebuttal will be printed" in PAGE.read_text(encoding="utf-8")
+
+
+def test_a_closed_issue_is_not_recorded_as_a_verdict():
+    """Closed-without-comment is neither a rebuttal nor an acknowledgement."""
+    text = PAGE.read_text(encoding="utf-8")
+    assert "closed without comment after 32 s" in text
+    assert "rebutted" in text.lower() or "rebuttal" in text.lower()
+    for banned in ("acknowledged the finding", "has been rejected", "已被否决"):
+        assert banned not in text

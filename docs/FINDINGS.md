@@ -57,7 +57,7 @@ assay run examples/real/sn34_generator_pay.py
 | ❌ FAIL | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.545` |
 | ✅ PASS | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `0.000` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
-**Reported upstream:** [BitMind-AI/bitmind-subnet](https://github.com/BitMind-AI/bitmind-subnet/issues/471) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
+**Reported upstream:** [BitMind-AI/bitmind-subnet](https://github.com/BitMind-AI/bitmind-subnet/issues/471) — opened 2026-12-05, last checked 2026-12-05: **closed without comment after 32 s**.
 
 ## 3. SN22 holds five of seven — one refused, one broke
 
@@ -123,10 +123,19 @@ A one-sided assertion has exactly one flip point: the measured value. Raise the 
 
 **The limits are design choices, not measurements.** The rule that a threshold must come from the subnet's own source applies to `check`, which parses a repository; a seven-adversary scenario has no source to read. What this table does instead is state the distance: the closest row above flips first if the limit moves, and a reader can decide for themselves whether 0.40 was the right line.
 
+## Where the SN34 number stops being true
+
+The SN34 figure is the one most likely to be quoted as *"this subnet is broken"*, so its gaps belong on the page rather than in a footnote. Four constraints exist in the real deployment and none of them is modelled here:
+
+- **It is the generator lane only — 16% of emission.** The other 84% is King-of-the-Hill per modality (`KOTH_SPLIT`), a different mechanism with different adversaries. Nothing on this page says how the subnet's whole payout behaves.
+- **Registration and slot cost are not modelled.** Eight hotkeys cost TAO to register. If that cost exceeds the extra weight the farm earns, the ratio stands and the *economics* do not: an attacker who does the arithmetic would not run this farm.
+- **`GeneratorQualification` is not modelled.** `rewards.py` gates the lane on a per-hotkey, seven-day, sample-weighted fool-rate before paying anything. A farm whose hotkeys are too new, or whose history is thin, earns zero regardless of what this page measures.
+- **Miner-side pre-filtering is not modelled, and this one is against us.** A miner that runs the same C2PA check locally and submits only what passes pays no penalty for what it discarded: `pass_rate` goes to 1.0 and each hotkey lands near **100% of an honest miner**, not 54.5%. The measured 0.545 is therefore a floor produced by our modelling choice, not a ceiling.
+
 ## What these findings do not prove
 
 - **Not that the subnet is exploitable in production.** Each adapter reproduces the published scoring rule; the pool, the evaluator and the cut-off around it are modelled. A defect here is a defect in the rule, and the rule is what pays.
-- **Not that a subnet owner agrees.** Each finding above was reported upstream and the record beside it says what came back — silence, a reply, or a rebuttal, the same three possibilities. A rebuttal will be printed here in the owner's terms, not softened to "acknowledged".
+- **Not that a subnet owner agrees.** Each finding above carries its upstream and the record beside it says what came back — silence, a reply, or a rebuttal, the same three possibilities. A rebuttal will be printed here in the owner's terms, not softened to "acknowledged".
 - **Not that the harness is right.** Its reward model is checked separately: `assay fidelity` reproduces on-chain incentive across 17 mainnet subnets at a median total-variation distance of 0.001. Where that check does not run, the report says so.
 - **Not a ranking.** These four were chosen because their published rules were available and readable, not because they are the worst subnets. A subnet not listed here has not been cleared.
 
