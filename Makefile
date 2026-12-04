@@ -78,9 +78,10 @@ video-captures:
 status:
 	. .venv/bin/activate && python tools/gen_status.py
 
-# The site's home-page numbers, written from the newest health + scan snapshot.
-# Refuses to publish a snapshot older than three days: a stale front page is worse
-# than a failed deploy.
+# The site's home-page numbers and the cross-section every page reads, written
+# from the newest health + scan + registry snapshots. Refuses to publish a
+# snapshot older than three days, or a cross-section that would put one day's
+# scan columns under another day's health rows.
 site-facts:
 	. .venv/bin/activate && python tools/gen_site_facts.py
 

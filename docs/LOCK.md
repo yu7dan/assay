@@ -24,11 +24,17 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-04 23:58
+HOLDER: loop
+SINCE:  2026-12-05 01:45
 ```
 
-Scope: released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
+Scope: the site's cross-section is generated, not imported by date. Every page
+        reads one `site/lib/data/health-current.json` that
+        `tools/gen_site_facts.py` writes from the newest health + scan + registry
+        snapshots; the supply page's 12-02 prose and the dead `getNetworkMeta`
+        go with it. No version bump unless `src/` moves.
+
+Previous scope, released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
         The 22:05 claim went stale with its work committed (`41e0b57`) and its
         sync unfinished: the site's health panel, `facts.json`, `findings.json`
         and `studio-samples.json` were on disk and in no commit. They are
