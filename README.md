@@ -11,7 +11,7 @@
   <a href="https://assay-bittensor.vercel.app"><img src="https://img.shields.io/badge/reports-live-e44a0a?style=flat" alt="Live reports" /></a>
 </p>
 
-<h2 align="center">Test your incentive mechanism before miners do.</h2>
+<h2 align="center">Test the scoring rule before the miners do.</h2>
 
 <p align="center">
   A Bittensor subnet pays miners according to rules its owner wrote in code.
@@ -237,6 +237,12 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ```
 <!-- gen:live -->as2ay 0.9.51 · 721 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
+
+**The tool is free and open source. The audit is the product**: a written review
+of a mechanism before its subnet launches, and a hosted check on every change to
+the scoring rule afterwards. There are no paying customers yet; the first paid
+audit is the next milestone, and [`docs/STATUS.md`](docs/STATUS.md) keeps that
+sentence honest.
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 
