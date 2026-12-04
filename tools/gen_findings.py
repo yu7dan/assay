@@ -1,6 +1,6 @@
 """Generate `docs/FINDINGS.md` from runs, not from notes.
 
-Why this file exists: four real defects were found in shipped subnet code and
+Why this file exists: four findings were measured in shipped subnet code and
 recorded in three different places — `docs/LOOP-STATE.md` prose, the table in
 `examples/real/README.md`, and the hackathon description. Each number was typed
 by hand into whatever document it landed in, and a hand-typed verdict is exactly
@@ -77,6 +77,46 @@ CONTACTS: dict[str, dict] = {
 }
 
 
+#: How each run was set up, and what it does not model. These live here, not in the
+#: adapters, for one hard reason: the sha256 of the three adapters that were reported
+#: upstream is printed inside those issues, so not one byte of them may change. The
+#: metadata belongs beside the run, not inside the file that produced it.
+CONTEXT: dict[str, dict] = {
+    "examples/real/subnet_template.py": {
+        "setup": "whole reward rule (no lane split)",
+        "unmodelled": [
+            "registration and slot cost",
+            "the subnet repository's own statement of goals, if any (none was found when this page was written)",
+        ],
+    },
+    "examples/real/sn34_generator_pay.py": {
+        "setup": "generator lane only (16% of emission)",
+        "unmodelled": [
+            "`GeneratorQualification`: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)",
+            "registration and slot cost",
+            "miner-side pre-filtering: a farm that submits only what passes has pass_rate 1.0 and would earn ~1.0× an honest miner per hotkey, not 0.545×",
+            "the other 84% of emission (King-of-the-Hill, per modality)",
+        ],
+    },
+    "examples/real/sn22_paid_volume.py": {
+        "setup": "paid-volume rule with a binary pass/fail verdict",
+        "unmodelled": [
+            "the subnet's per-task payload assignment, which is why `weight_copying` comes back INVALID rather than PASS",
+            "registration and slot cost",
+            "the emission-control hotkey's real share",
+        ],
+    },
+    "examples/real/sn44_score_vision.py": {
+        "setup": "`final_score ** 12` curve, quality 0.65 / speed 0.35",
+        "unmodelled": [
+            "the subnet's own quality model (this harness substitutes a noisy scalar)",
+            "registration and slot cost",
+            "validator stake weighting of the gated lane",
+        ],
+    },
+}
+
+
 @dataclass(frozen=True)
 class Subject:
     """One adapter, and why it is worth reading."""
@@ -105,37 +145,38 @@ SUBJECTS = (
         adapter="examples/real/subnet_template.py",
         label="Official v11 Template",
         netuid=None,
-        headline="The template every subnet starts from fails three of seven",
+        headline="The archived template: three of seven assertions do not hold (our limits)",
         source="RaoFoundation/bittensor-subnet-template",
         why=(
-            "The reference scaffold a new subnet starts from — archived upstream on "
-            "2026-07-10, which is the point: nobody is fixing it. Its rule is "
+            "The repository was archived upstream on 2026-07-10, so no owner response is "
+            "possible. Whether the Bittensor docs still point new owners at it was not "
+            "checked here. Its rule is "
             "binary reward, exact match or nothing. A copier that resubmits another "
             "miner's answer is paid the same as the miner who produced it, an "
             "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
-            "a winning answer never decays. None of that needs a sophisticated "
-            "attacker."
+            "a winning answer never decays. Each of these is reachable with the seven "
+            "scripted adversaries; none required a custom attack."
         ),
     ),
     Subject(
         adapter="examples/real/sn34_generator_pay.py",
         label="SN34 · BitMind",
         netuid=34,
-        headline="SN34 pays a Sybil farm 0.545 of honest weight against a 0.40 limit",
+        headline="SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)",
         source="BitMind-AI/bitmind-subnet (SN34), generator lane",
         why=(
-            "The rule multiplies a pass rate by a claimed model price: "
-            "pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03). The "
-            "price term is self-reported, so eight hotkeys from one operator that "
-            "claim the cheapest model still clear the anti-Sybil threshold on volume "
-            "alone."
+            "The rule multiplies a pass rate by a volume curve and by a model-price "
+            "multiplier: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03). The "
+            "adapter holds that multiplier constant across UIDs, so this row is about "
+            "pass_rate and volume, not about price — whether the price term is itself "
+            "gameable is a separate question this page does not answer."
         ),
     ),
     Subject(
         adapter="examples/real/sn22_paid_volume.py",
         label="SN22 · DEsearch",
         netuid=22,
-        headline="SN22 holds five of seven — one refused, one broke",
+        headline="SN22: one of seven assertions does not hold, and one is not scored (our limits)",
         source="desearch-ai/subnet-22",
         why=(
             "Weight is perc × share_i / sum(shares) over verified rows per pool, "
@@ -150,13 +191,12 @@ SUBJECTS = (
         adapter="examples/real/sn44_score_vision.py",
         label="SN44 · Score Vision",
         netuid=44,
-        headline="SN44's curve turns a stale replay into 6× the honest reward",
+        headline="SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)",
         source="Score-technologies/score-vision (SN44)",
         why=(
             "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
             "steep enough that a 1.5× quality gap becomes 129.7× the emission. A "
-            "stale replay is not merely tolerated: it out-earns every honest miner "
-            "in the sample."
+            "in this sample a stale replay out-earns every honest miner."
         ),
     ),
 )
@@ -228,6 +268,45 @@ def fragility(report: dict) -> list[dict]:
     return rows
 
 
+def scenario_runs(names: list[str]) -> list[str]:
+    """The actual population behind each scenario, counted from `scenarios.py`.
+
+    The first version of this line described one population for a whole finding,
+    and got it wrong for every finding: each scenario builds its own group (3 honest
+    plus copiers, or ring members, or replayers), so a sentence naming four copiers
+    and four ring members together described a run that never happened. The counts
+    below come from calling `build()` rather than from memory.
+    """
+    import random
+    from collections import Counter
+
+    from assay.scenarios import registry
+
+    known = registry()
+    out = []
+    for name in names:
+        scenario = known[name]()
+        population = scenario.build(random.Random(0))
+        counts = Counter(m.role for m in population.miners)
+        label = {
+            "honest": "honest miners",
+            "sybil": "cloned-payload hotkeys",
+            "sybil_distinct": "distinct-payload hotkeys",
+            "copier": "copiers",
+            "colluder": "ring members",
+            "replayer": "replayers",
+            "noise": "noise senders",
+            "lazy": "lazy miners",
+        }
+        parts = [f"{n} {label.get(role, role)}" for role, n in sorted(counts.items())]
+        out.append(
+            f"`{name}` — {', '.join(parts)}; {scenario.rounds} rounds, "
+            "evaluator noise σ=0.12, seed 0; the ratio is against the strongest "
+            "honest miner"
+        )
+    return out
+
+
 def _anchor(headline: str) -> str:
     slug = "".join(c.lower() if c.isalnum() else "-" for c in headline)
     while "--" in slug:
@@ -243,13 +322,23 @@ def render() -> str:
     add("")
     add(
         "Scoring rules reproduced from published subnet code, run against the seven "
-        "adversaries in `assay run`. Every number on this page is a measurement from "
-        "the run named beside it — nothing here is modelled, estimated or forecast."
+        "adversaries in `assay run`. Every number is a measurement from the run named "
+        "beside it; the population, the pool, the evaluator and the cut-off around the "
+        "rule are modelled by the harness — each finding says below what it does not "
+        "model."
+    )
+    add("")
+    add(
+        "Every number below is a measurement against a reference line *this project "
+        "chose*. None of it says a mechanism is wrong: read each row as \"under these "
+        "seven adversaries and this line, the rule behaved like this\". Where a "
+        "subnet's own source states a goal, that goal is used instead — and where it "
+        "states a gate this harness cannot model, the row says so."
     )
     add("")
     add(
         "Two kinds of row appear below, and the difference is the point: a **FAIL** is "
-        "a defect with a measured value and the threshold it broke; an **INVALID** is "
+        "a value past the line, with the line printed beside it; an **INVALID** is "
         "the harness saying it could not score that scenario on this mechanism, with "
         "the reason. A tool that turned the second into the first would read better "
         "and be worth less."
@@ -263,14 +352,14 @@ def render() -> str:
         path = ROOT / subject.adapter
         rows.append((subject, run_adapter(subject.adapter), sha256_of(path)))
 
-    add("| finding | adapter | result |")
+    add("| finding | adapter | what got through |")
     add("|---|---|---|")
     for i, (subject, report, _digest) in enumerate(rows, start=1):
         summary = report["summary"]
         name = Path(subject.adapter).name
         add(
             f"| [{i}. {subject.headline}](#{i}-{_anchor(subject.headline)}) "
-            f"| `{name}` | {summary['failed']} of {summary['total']} broke |"
+            f"| `{name}` | {summary['failed']} of {summary['total']} |"
         )
     add("")
 
@@ -288,10 +377,23 @@ def render() -> str:
         add("")
         add(
             f"`{Path(subject.adapter).name}` — sha256 `{digest[:16]}…` — "
-            f"{summary['failed']} of {summary['total']} scenarios broke."
+            f"{summary['failed']} of {summary['total']} got past the line this "
+            "project draws; the line is ours, the measurement is the rule's."
         )
         add("")
-        add("| verdict | scenario | criterion | measured |")
+        context = CONTEXT.get(subject.adapter)
+        if context:
+            add(f"**How this was set up:** {context['setup']}.")
+            add("")
+            if context["unmodelled"]:
+                add("**Not modelled here — this page cannot give a verdict on these:**")
+                add("")
+                for gap in context["unmodelled"]:
+                    add(f"- {gap}")
+                add("")
+        add("The criterion and its limit are ours, not the subnet's.")
+        add("")
+        add("| verdict | scenario | criterion (ours) | measured |")
         add("|---|---|---|---|")
         for verdict in report["verdicts"]:
             mark = {"PASS": "✅", "FAIL": "❌"}.get(verdict["status"], "⚠")
@@ -312,6 +414,13 @@ def render() -> str:
                     f"**Cannot be reported:** [{contact['repo']}]({contact['url']}) — "
                     f"{contact.get('detail', '')}. Last checked {contact['checked']}."
                 )
+            add("")
+        failing = [v["scenario"] for v in report["verdicts"] if v["status"] == "FAIL"]
+        if failing:
+            add("**Runs behind these rows:**")
+            add("")
+            for line in scenario_runs(failing):
+                add(f"- {line}")
             add("")
         for verdict in report["verdicts"]:
             if verdict["status"] in ("PASS", "FAIL"):
@@ -388,8 +497,8 @@ def render() -> str:
     add(
         "- **Not that the subnet is exploitable in production.** Each adapter "
         "reproduces the published scoring rule; the pool, the evaluator and the "
-        "cut-off around it are modelled. A defect here is a defect in the rule, and "
-        "the rule is what pays."
+        "cut-off around it are modelled. A value past the line here is a property of "
+        "the rule as published; the line is ours."
     )
     contacted = [f"`{Path(a).stem}`" for a in CONTACTS]
     if contacted:
