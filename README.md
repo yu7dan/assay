@@ -7,7 +7,7 @@
   <a href="https://pypi.org/project/assay-bittensor/"><img src="https://img.shields.io/pypi/dm/assay-bittensor?color=e44a0a&style=flat" alt="Downloads" /></a>
   <img src="https://img.shields.io/badge/license-MIT-e44a0a?style=flat" alt="MIT licence" />
   <a href="https://github.com/yu7dan/assay/actions/workflows/assay.yml"><img src="https://github.com/yu7dan/assay/actions/workflows/assay.yml/badge.svg" alt="CI" /></a>
-  <!-- gen:python-badge --><img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-e44a0a?style=flat" alt="Python 3.10 to 3.13" /><!-- /gen:python-badge -->
+  <img src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-e44a0a?style=flat" alt="Python 3.10 to 3.13" />
   <a href="https://assay-bittensor.vercel.app"><img src="https://img.shields.io/badge/reports-live-e44a0a?style=flat" alt="Live reports" /></a>
 </p>
 
@@ -88,7 +88,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->743<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
+| **Tests** | <!-- gen:tests -->741<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -241,7 +241,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->assay 0.9.51 · 743 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.51 · 741 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The audit is the product**: a written review
@@ -263,7 +263,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->743<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->741<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

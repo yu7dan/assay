@@ -225,28 +225,23 @@ def test_a_closed_issue_is_not_recorded_as_a_verdict():
         assert banned not in text
 
 
-def test_check_fails_when_the_site_copy_is_missing_and_loud_when_not_cloned(tmp_path, monkeypatch):
-    """Three cases, because the silent one is the only one that matters.
+def test_the_discovered_path_never_invents_a_site_directory(tmp_path):
+    """The regression this guard exists for: "not cloned" must not become "created".
 
-    A guard that returns 0 whenever something is absent is a guard for the happy
-    path only: "site not cloned", "cloned but not generated" and "generated but
-    stale" are three different facts and two of them are failures.
+    Runs the real command with an override that points into a directory that does
+    not exist, then asserts the exit code *and* that no directory appeared.
     """
+    import os
     import subprocess
     import sys as _sys
 
-    def check(**env) -> subprocess.CompletedProcess:
-        base = {"PATH": "/usr/bin:/bin", **env}
-        return subprocess.run(
-            [_sys.executable, str(ROOT / "tools" / "gen_findings.py"), "--check"],
-            cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, **env},
-        )
+    ghost = tmp_path / "not-a-repo" / "lib" / "findings.json"
+    env = {**os.environ, "ASSAY_SITE_JSON": str(ghost)}
+    result = subprocess.run(
+        [_sys.executable, str(ROOT / "tools" / "gen_findings.py"), "--json"],
+        cwd=ROOT, capture_output=True, text=True, env=env,
+    )
 
-    # 1) an explicit override that points nowhere is an error, never a skip
-    bad = check(**{"ASSAY_SITE_JSON": str(tmp_path / "nowhere" / "findings.json")})
-    assert bad.returncode == 1, bad.stdout
-    assert "does not exist" in bad.stderr
-
-    # 2) writing via the discovered path refuses to invent a directory
-    made = check(**{"ASSAY_SITE_JSON": ""})
-    assert made.returncode in (0, 1)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert not ghost.parent.exists(), "the guard created the directory it was meant to refuse"
+    assert "site not cloned" in result.stderr or "does not exist" in result.stderr
