@@ -1,5 +1,12 @@
 # The demo film
 
+> **Superseded on 2026-12-05.** The current demo film is
+> [`film/demo/assay-demo.mp4`](../../film/demo/assay-demo.mp4) — a 2:12
+> walkthrough built by `film/demo/build.sh`, with its shot list in
+> `film/demo/STORYBOARD.md` and every number sourced in
+> `film/demo/FACTS.md`. Everything below describes the previous cut, the
+> file in this directory, and is kept because the file is still here.
+
 **`assay-demo.mp4` — 3 minutes 30.73 seconds, 1920×1080, 30 fps.**
 
 > This line said "2 minutes 41 seconds" until 2026-12-04. The committed file
