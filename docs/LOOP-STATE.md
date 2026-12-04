@@ -57,6 +57,24 @@ with the `assay fidelity` card opened and read: both themes print
 `301ce18` and pushed, and the deployed page was read back — it serves
 `9,648,460` and `0.9.50`.
 
+**HackQuest: the milestone was drafted, not published.** The session on this
+machine is logged in, but no surface that adds a milestone was reachable this
+round: `/zh-cn/projects/assay-oyU3RK`'s 阶段成果 tab renders the project's
+description and offers no control, `编辑项目` → `/zh-cn/projects/setup/<uuid>` has
+no milestone field, `编辑提交` → `/zh-cn/hackathon/<id>/<id>/submit` is the
+hackathon submission form, and the hackathon page itself has none. So the text is
+recorded here for the owner to publish, rather than left in a round report:
+
+  - **type / date** — `DEVELOPMENT · 2026-12-04`
+  - **title** — "Evidence reads now name their block" (35 / 50)
+  - **description** — "The committed SN64 weight snapshot now records block
+    9,648,460, so the fidelity panel cites a state of the chain instead of a
+    date. The read was retaken at 0.9.50." (163 / 200)
+  - **link** — `https://github.com/yu7dan/assay/releases/tag/v0.9.50`
+
+Both strings are true on `main` at `7d9cd1c`, and the deployed page serves the
+block number they describe.
+
 Known, not fixed:
 
 - `assay health --netuid 82 -f markdown` is still transcribed by hand from
