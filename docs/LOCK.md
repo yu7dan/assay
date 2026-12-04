@@ -25,7 +25,7 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 08:05
+SINCE:  2026-12-04 08:45
 SCOPE:  — (released: the studio's sandbox is drawn from the runs.
         `site/components/audit-studio.tsx` lost its hand-typed measurement
         columns, its fabricated patch panes, its "Apply Hardened Fix" toggle and

@@ -54,6 +54,15 @@ Known, not fixed, and each wants a round of its own:
   > copiers). Ranked harmonic reads 0.837, not 0.750. Everything else on
   > [the findings page](https://assay-bittensor.vercel.app/docs/evidence/findings)
   > is unchanged.
+
+  Ready for the 进展 entry this round, same page, limits as above (title 48,
+  description 168 characters): **title** — "Audit Studio: every number is now a
+  recorded run" · **description** — "The sandbox's hand-typed columns and patch
+  toggle are deleted. Bars, limits and suggested edits now come from
+  findings.json; SN44's replay reads 6.040, as the run does." Both are true on
+  `main` (`ff60503` in `site`, live at /tools/check) and cite no number that is
+  not in `site/lib/findings.json`. Everything a milestone needs is written down
+  here so the owner does not have to reconstruct it from a diff.
 - The CLI playground's chain transcripts are still typed into the component,
   though each one is an exact transcription of a dated artifact: `health` and
   `scan` of the 2026-12-02 files, `fidelity` of the 2026-11-28 run recorded in
