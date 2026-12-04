@@ -1,4 +1,4 @@
-.PHONY: status status-check findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -78,8 +78,15 @@ video-captures:
 status:
 	. .venv/bin/activate && python tools/gen_status.py
 
+# The site's home-page numbers, written from the newest health + scan snapshot.
+# Refuses to publish a snapshot older than three days: a stale front page is worse
+# than a failed deploy.
+site-facts:
+	. .venv/bin/activate && python tools/gen_site_facts.py
+
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
+	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
 	. .venv/bin/activate && python tools/gen_studio_samples.py --check
 
