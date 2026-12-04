@@ -88,7 +88,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->729<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->733<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -154,6 +154,12 @@ Exit codes say **how much was measured**, not only whether something failed:
 | `4` | found, the seven could not run, but the empty-submission probe answered |
 
 `0` for a one-scenario answer would be a lie: it is the code a CI job treats as *verified*.
+
+**These meanings belong to `assay run`.** The other commands reuse the same digits
+with their own meanings — `scan` exits `2` when the chain extra is missing, `check`
+exits `3` when there is no repository to check — so a CI job that switches commands
+should read the sentence each one prints, not the number alone. Every command that
+cannot run says what it could not do and how to fix it.
 
 ### In CI
 
@@ -235,7 +241,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->assay 0.9.51 · 729 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.51 · 733 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The audit is the product**: a written review
@@ -257,7 +263,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->729<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->733<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```
