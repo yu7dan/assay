@@ -5,113 +5,112 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 21:45. **The command this project built to answer "did
-the edit work" was the one command the studio could not show: `assay run --diff`
-takes a saved run, and no saved run was committed. It has two now, and the panel
-is the command's own bytes.**
+Last updated: 2026-12-04 23:58. **0.9.51 was released at 22:26 and then
+stopped: the release was real, its sync was not. This round finished the sync,
+and fixed the misread the new panel exposed — at 390 a table row wrapped, and
+`0.9900` and `66` sat under another subnet's name.**
 
-That gap was the whole of Track B2's follow-through. `--diff` computes what
-moved and refuses a baseline measured at another seed, sigma or population — and
-nothing in the repository could exercise it, so the CLI playground listed nine
-commands and the tenth, the one a subnet owner reaches for *after* applying the
-edit `--suggest` printed, was absent. Evidence that cannot be cited is a
-capability nobody can see.
+The 22:05 round claimed the lock, committed `41e0b57` (`assay health` names the
+two reads it joins, `-f json` divides by the whole board, `--snapshot` renders a
+saved export, the studio's last hand-typed panel became generated), pushed the
+tag, and went no further. `LOCK.md` still said `HOLDER: loop`, `LOOP-STATE.md`
+still carried the 21:47 header, and the site's half of the round — `facts.json`,
+`findings.json`, `studio-samples.json`, the health card — sat on disk in no
+commit, unbuilt and unpublished. The lock was 46 minutes stale when this round
+read it, so it was taken per `LOCK.md`.
 
-`docs/evidence/run-single-sample.json` and `run-per-coldkey.json` are `assay run
--f json` reports of `examples/single_sample.py` and `examples/per_coldkey.py`.
-`tools/gen_studio_samples.py` writes them **through the CLI** (`-o`, not a
-re-serialisation here), and `make status-check` re-runs both adapters and fails
-when the committed bytes stop being what a run produces today — so the pair
-cannot drift into being a story about a run nobody can reproduce. Both record
-the default seed and sigma, which is what lets `--diff` compare them instead of
-refusing two populations.
+**0.9.51 is released, not merely bumped.** `v0.9.51` is pushed and
+`pypi.org/pypi/assay-bittensor/json` reports 0.9.51 (read this round). 716 tests,
+`make status-check` clean. No bump now: nothing in `src/` moved, and the wheel the
+site prints is 0.9.51.
 
-The panel is the tail of that comparison, `| tail -15`: the line naming the
-baseline, the repair table, the summary and the command's own caveat. The
-`--suggest` card above it already shows the run table, so it is not repeated.
-The caveat is kept whole on purpose — `single_sample.py` and `per_coldkey.py`
-are two mechanisms side by side, not one mechanism repaired, and the tool says
-so rather than a caption claiming a repair.
+**The first defect was already on `main`.** Two docs pages merged while the loop
+was mid-release (`docs/TEAM_BIO.md`, `docs/PROJECT_PAGE_FIELDS.md`), taking the
+generated docs count from 13 to 15 — so the committed `docs/STATUS.md` failed
+`make status-check` on main. Regenerated from the tree, which is what `make
+status` is for.
 
-On the site the CLI playground lists ten commands and the tab's own count reads
-from it. The page description said "Nine assay commands", typed by hand, so the
-sentence lost the number instead of gaining a new one; a count that has to be
-maintained in two places is the drift this project keeps paying for.
+**The site's health panel is the command's bytes.** `assay health -f json` writes
+`docs/evidence/health-board.json` (sha256 `d01d367a…`, the 2026-12-04 scan joined
+to the 2026-12-02 registry pass), `tools/gen_studio_samples.py` re-runs it and
+`make status-check` fails when `site/lib/studio-samples.json` stops matching. The
+card argues what the caption says: `1 of 130 subnets read · payout through
+2026-12-04 · capacity 2026-12-02`, and `2 refused` for both `--snapshot`
+refusals. Committed `3ed0fa6` and pushed to `assay-site`.
 
-Three tests read the pair as reports rather than as text: the two files share
-conditions (else the command refuses), the panel's summary line is the pair's own
-count, and every table row's before/after status is the file's. `--check` was
-verified against a hand-edited baseline and went red as it should.
+**The panel exposed a defect at 390.** The transcript box is 316px, and
+`| SN82 Noah | nearly full | 1 | 78 | 4% |` wrapped after `4%`, so the row's
+`0.9900` and `66` — that subnet's burn and age — landed on the next line under
+`| SN82 Noah |`. `lib/transcript.ts` now decides per block whether the bytes are
+a table of figures (three or more cells, a bare number among them, no cell longer
+than a line at 390) or prose: prose wraps, a table stays in `pre` and scrolls in
+its own box. Measured after the change: `assay health` 484px and `assay run
+--diff` 845px in a 316px box, both with a fade and a caret that vanish at the end
+of the swipe and return on the way back. `conformance`, `list` and `report` still
+wrap, deliberately: their cells are sentences, and a number under the wrong
+heading is what a column protects.
 
-Verified this round: 706 tests pass, `make status-check` clean (STATUS, README,
-`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`, and the pair), lint 0
-errors, `npm run build`, `check-mobile.mjs` at 390 on `/`, `/tools/cli`,
-`/tools/check` and `/tools/ci` (no overflow), and dark/light at 1440 with the
-`--diff` card open: the table, `1 fixed · 0 broken · 4 still short · 2 held` and
-the caveat are all readable, the foot says `3 baseline refused` and
-`assay-bittensor v0.9.50`. The site is `e25c5f6`, pushed; the deployed page was
-read back through a browser and serves 10 commands, the baseline path, the
-summary and the caveat.
+**Two hand-typed counts went.** The footer's `CLI Playground (13)` and the tab's
+`CMDS.length` (`10 cmds`) contradicted each other on one screen; the footer lost
+its number and the tab derives `9 of 13 cmds`, the CLI commands the cards
+demonstrate. The subnet detail's date fallback printed the literal `2026-12-02`
+over a row that recorded no sample; it says `date not recorded`. And the
+Makefile's `studio-samples` comment still described five samples; there are six.
 
-**No version bump this round, and that is deliberate.** Nothing in `src/` moved —
-the wheel PyPI serves is byte-identical to 0.9.50, so tagging 0.9.51 would
-announce a release whose only content is a test tool and a page. The site's foot
-still pins v0.9.50 because that is the version whose output it prints.
+Verified: 716 tests (2:31), `make status-check` clean, site lint 0 errors (9
+pre-existing warnings), `npm run build`, `check-mobile.mjs` at 390 on `/`,
+`/tools/cli`, `/tools/check` and `/tools/ci` (no page overflow), all ten panels
+cycled at 390 with no console error, the caret's scroll behaviour read back, dark
+and light at 1440 — and the deployed page read through a real browser: `9 of 13
+cmds`, the health caption above, `0 ok · 2 refused`, `v0.9.51`.
 
-**HackQuest: re-checked, still no surface.** The visible change is a tenth card
-in a CLI playground, which is below the milestone threshold this page uses, so
-the drafted milestone from the previous round is what the owner should publish,
-not a new one. Opened `/zh-cn/projects/assay-oyU3RK` logged in this round and
-clicked 阶段成果: it renders the project's description under 本次黑客松进展 and
-offers no control that adds a milestone; 编辑项目 and 编辑部署详情 open the
-project and deployment forms, neither with a milestone field. The text, unchanged
-and true on `main`:
+**Vercel's CLI deploy is behind a security checkpoint this round** —
+`deploy_failed`, "This request requires a challenge to be completed", and the
+plain URL answers headless Chrome with `Vercel Security Checkpoint`. The push to
+`assay-site` deployed through the Git integration; the live read above is that
+deployment, so nothing was skipped.
 
-  - **type / date** — `DEVELOPMENT · 2026-12-04`
-  - **title** — "Evidence reads now name their block" (35 / 50)
-  - **description** — "The committed SN64 weight snapshot now records block
-    9,648,460, so the fidelity panel cites a state of the chain instead of a
-    date. The read was retaken at 0.9.50." (163 / 200)
-  - **link** — `https://github.com/yu7dan/assay/releases/tag/v0.9.50`
+HackQuest: re-checked, still no milestone surface — 阶段成果 renders the
+description under 本次黑客松进展, and neither 编辑项目 nor 编辑部署详情 has a
+milestone field. The long description is now current: `132 of 132` on Dec 4, `68
+with a usable sample`, `96 of 129` on Dec 1 — the "130 / 67 against 65" recorded
+at 21:45 is gone, so there is nothing to draft and nothing to correct.
 
 Known, not fixed:
 
-- `assay health --netuid 82 -f markdown` is still transcribed by hand from
-  `site/lib/data/health-2026-12-02.json`; the command has no `--snapshot` input,
-  so it cannot join the generator until it can read a saved payload. This is now
-  the only typed transcript left in the studio.
-- At 390 the studio's space-aligned tables wrap mid-row and a row's numbers land
-  under a different column (`scenario before / after change` on one line, the
-  values on the next). Every table panel does this — `fidelity`, `conformance`,
-  `list`, `report` and now `diff` — and it is a pre-existing property of printing
-  a terminal table with `white-space: pre-wrap`. The fix is a column renderer
-  (the `.term-row` machinery in `globals.css` already does it for the run card),
-  not a narrower cut; the page does not scroll sideways, so `check-mobile`
-  passes, and this is recorded rather than done in a round whose subject was a
-  different file.
-- The box-drawing rule lines in those transcripts overflow the card by 221–343px
-  and are clipped: U+2500 falls back to a glyph 12.2px wide where the mono
-  digits are 7.68px, so a 68-character rule is 830px in a 631px card. Measured
-  char by char — data rows fit, only the rules do not. The body has
-  `overflow-x: auto`, so nothing readable is unreachable.
-- The fidelity panel's command line wraps inside the card at 1440 (the path is
-  58 characters and `| head -11` falls to a second line), and so does the
-  `--diff` command. Both transcripts are the commands' own bytes, so shortening
-  them would be the dishonest fix; the width is a rendering question.
-- The HackQuest project description still stops at 2026-12-03 and still
-  contradicts itself ("of the 130, 67 have a usable sample" against "65"
-  elsewhere); the milestones are current, the long text is not. Also the 12-02
-  and 12-03 structure pages still scroll at 390 by design — they are dated
-  artifacts and re-rendering one now would put today's window under another
-  day's name.
+- At 390 a table of figures is still swiped rather than laid out. The caret and
+  the fade make that legible, and the numbers stay under their headings, but the
+  recorded fix is the column renderer: the diff's six cells and a PASS row's four
+  into the `.term-row` grid (`app/globals.css`), so no table needs a swipe.
+  `VALUE = 40` and the bare-number test in `lib/transcript.ts` are what decide
+  today; both are rendering thresholds, not thresholds of any subnet.
+- `assay report`'s markdown rows still wrap at 390: its criterion cell is a
+  sentence (~50 characters), so the block is prose by design. Keeping that table
+  in columns needs a pipe-table renderer with a header, not a wider `VALUE`.
+- The box-drawing rule lines stay wider than the card (U+2500 falls back to
+  12.2px where the digits are 7.7px), so a rule inside a table scrolls with it and
+  a standalone rule has its own scroll box. Nothing readable is unreachable; the
+  tail of a rule is decoration.
+- The 12-02 and 12-03 structure pages still scroll at 390 by design — they are
+  dated artifacts, and re-rendering one now would put today's window under
+  another day's name.
 - `fetch_weights` returns a cache entry written before 0.9.50 with no block for
-  up to three hours after an upgrade. Self-healing, and the renderer says
-  `not recorded` rather than guessing, so it is recorded rather than guarded.
+  up to three hours after an upgrade. Self-healing, and the renderer says `not
+  recorded` rather than guessing, so it is recorded rather than guarded.
 
-Next round, in this order: `assay health --snapshot` so the last hand-typed
-panel is generated from a committed payload, then the HackQuest project
-description (the long text is where the contradiction lives), then the studio's
-table renderer at 390.
+Next round, in this order: the studio's column renderer so a table of figures
+needs no swipe, then the GitHub Action Marketplace listing and its quickstart
+page (Track C's last item, and it needs the owner to create the listing), then a
+fresh read of the HackQuest surfaces.
+
+Previous header (2026-12-04 21:45 — `run --diff` gets a committed pair to
+compare. `docs/evidence/run-single-sample.json` and `run-per-coldkey.json` are
+the two adapters' `-f json` bytes, written by `tools/gen_studio_samples.py`
+through the CLI and re-run by `make status-check`; the studio gained a tenth panel
+that is the comparison's own tail, and three tests read the pair as reports. The
+site's CLI page lost a hand-typed "Nine". 706 tests, no version bump because
+`src/` did not move. Its own next step was `assay health --snapshot`, which the
+round after it committed.)
 
 Previous header (2026-12-04 20:20 — the one committed chain read names its
 block. `WeightSnapshot.block` travels through `fetch_weights`,

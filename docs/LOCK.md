@@ -24,13 +24,24 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-04 22:05
+HOLDER: none
+SINCE:  2026-12-04 23:58
 ```
 
-Scope: `assay health` — the two reads it joins named on every surface, the
-filtered-total bug in `-f json`, `--snapshot` for a saved payload, and the
-studio's last hand-typed panel generated from a committed one.
+Scope: released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
+        The 22:05 claim went stale with its work committed (`41e0b57`) and its
+        sync unfinished: the site's health panel, `facts.json`, `findings.json`
+        and `studio-samples.json` were on disk and in no commit. They are
+        `site` `3ed0fa6` now, deployed, and read back off the live page;
+        `docs/STATUS.md` was regenerated after two docs pages merged (13 → 15);
+        and the panel's 390 misread is fixed by `site/lib/transcript.ts`, where
+        prose wraps and a table of figures keeps its columns. No version bump:
+        nothing in `src/`.
+
+Previous scope, released 2026-12-04 22:26: `assay health` — the two reads it
+        joins named on every surface, the filtered-total bug in `-f json`,
+        `--snapshot` for a saved payload, and the studio's last hand-typed panel
+        generated from a committed one. Released as 0.9.51.
 
 Previous scope, released 2026-12-04 21:47: Track B2's follow-through — the
         `--diff` pair. `docs/evidence/run-single-sample.json` and
