@@ -82,6 +82,17 @@ When an earlier read's direction was overturned, it says that too. That is what 
 
 ---
 
+## What it does not test
+
+Two sentences, both checkable against `docs/STATUS.md`:
+
+- **It does not test whether your quality model is good.** The harness substitutes a
+  noisy scalar for the evaluation; what it measures is what your *rule* pays when that
+  scalar is honest, lazy, copying, colluding, sybil, stale or noisy.
+- **It does not rate, rank or judge a subnet.** Every verdict on these pages is a
+  measurement against a line this project chose, and each one prints the line, the
+  setup it ran under, and what it did not model.
+
 ## Evidence, not claims
 
 Every number below is produced by a test or a recorded observation. `make status-check` fails the build if any of them drift from what the code does.
@@ -174,6 +185,14 @@ Composite action, uv-cached, writes a markdown report into the job summary. Both
 
 ---
 
+## The mechanism-behaviour table
+
+Four scoring rules reproduced from published subnet code, each run against the seven
+adversaries. Every row carries the setup it ran under, the line this project drew, and
+what the run did not model. This table is **not** a time series: it is re-run when an
+adapter changes or the published rule changes, and the date of the last run is printed
+with it. Nothing here is recomputed daily, and saying otherwise would be a fiction.
+
 ## The repair loop, in four commands
 
 A verdict that says *"this broke"* is half an answer. The other half is the edit,
@@ -237,6 +256,42 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 **The bar is measured, not chosen.** A harness that substitutes its own constants manufactures defects — this nearly produced a false vulnerability report on SN22, where `MIN_SAMPLES` is 10 and the first run passed 3. Every threshold in a subnet adapter comes from the subnet's own source.
 
 ---
+
+## The record
+
+The real output of this project is a record of measurements that can be checked, not a
+score. Two things are sold from it; both are the same data, at two depths.
+
+| | **Rule behaviour report** (one subnet, once) | **Network mechanism history** (all subnets, ongoing) |
+|---|---|---|
+| what it is | your scoring rule reproduced as one adapter, run against the seven adversaries, plus one validator-side round | the 12-hourly structural reads of every subnet the chain lists, with the mechanism-behaviour table beside them |
+| delivered as | a written report: measured values, the line we drew, the distance to that line, what was not modelled | dated CSV + JSONL + the page that cites them, each with a SHA256 and the command that regenerated it |
+| cadence | once per rule revision | every 12 hours; a missed read is marked as missed and never interpolated |
+| **not included** | anything about price, yield, or whether the subnet will do well | same; plus, there is no backfill before 2026-11-28 and there never will be |
+
+**What we do not sell:** price predictions, yield or emission forecasts, recommendations
+to buy or stake, a token, or a number that does not appear in a file we ship. There is no
+SLA on top of the published cadence. This project will never produce a price forecast —
+that sentence is a rule, not a disclaimer.
+
+The first owner to commission a report gets it free or near-free, on one condition: the
+result is published, including the case where the rule fails.
+
+### What a reader can check, and what the record cannot say yet
+
+- **Schema.** Every read carries a `schema_version` (`structure/1`). When the shape or
+  the meaning of a column changes, `docs/SCHEMA.md` records what changed, why, the date
+  it took effect, and whether old rows were recomputed.
+- **Revision policy.** A wrong read is never deleted. It is marked `revised`, with the
+  reason, and both versions stay in the file.
+- **Last successful read** is printed on the report page and on the site. A run that
+  covered 131 of 132 subnets says 131 — the unread subnet is named, not filled in.
+- **How to check a row:** take its `block`, re-read that block from a node, recompute
+  the column, compare the SHA256 of the export.
+- **How long the history is:** the series starts 2026-11-28. A direction needs three
+  observations spaced across days; how many subnets meet that today is printed at the
+  top of `docs/STATUS.md`, and it is not the same number as the read count. Do not read
+  766 reads as 766 samples.
 
 ## Status
 
