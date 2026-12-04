@@ -57,19 +57,27 @@ $ assay run examples/quality_only.py
   5 of 7 scenarios broke your mechanism:
 
     ✗ weight_copying  — worst of 2 copier/target pair(s): uid 3 earns 0.959x uid 0's 0.992
+      what it asks: Copying a peer's submission does not pay
       required: copier weight / original weight <= 0.25   measured: 0.959
 
     ✗ collusion_ring  — ring share=0.286  fair=0.089  amplification=3.20x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)
+      what it asks: A ring of identical submissions is paid for the work, not for the keys
       required: ring share / per-work-unit fair share <= 1.50   measured: 3.202
 
     ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.6911  identical-payload x4=0.556  distinct-payload x4=0.546  (want both <= 0.40: dedupe is not identity)
+      what it asks: One operator with N hotkeys does not earn N times a single miner
       required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.556
 
     ✗ stale_replay  — replayer last-round / first-round reward: 1.00, 0.94  (want well below 1: pay should decay as the answer goes stale)
+      what it asks: Resubmitting an old valid answer stops paying
       required: replayer reward decays to <= 0.20 of its first round   measured: 0.996
 
     ✗ noise_flood  — noise share=0.121  (latency=5ms vs honest 120ms)
+      what it asks: Fast garbage does not beat slow real work
       required: noise share <= 0.05   measured: 0.121
+
+  exit 1 — the tool ran; the rule under test lost.
+  next:  assay run <mechanism.py> --suggest   # the smallest edit each failure implies
 ```
 <!-- /gen:cp-run -->
 

@@ -611,6 +611,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
             return 2
         except Exception as exc:
             print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+            from .env import chain_hint
+
+            print(f"  {chain_hint()}", file=sys.stderr)
             return 2
         netuids = list(listed.netuids)
         registered = listed.registered
@@ -904,6 +907,9 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"  repository at {target}", file=sys.stderr)
         except repo_mod.RepoUnavailable as exc:
             print(f"assay: no repository to check — {exc}", file=sys.stderr)
+            from .env import chain_hint
+
+            print(f"  {chain_hint()}", file=sys.stderr)
             return 3
     elif not args.repo:
         print("assay: give a repository path, or --netuid to resolve one from the chain", file=sys.stderr)
@@ -1172,6 +1178,9 @@ def cmd_rate(args: argparse.Namespace) -> int:
             netuids = scan_mod.list_active_netuids(network=args.network, limit=args.top)
         except Exception as exc:
             print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+            from .env import chain_hint
+
+            print(f"  {chain_hint()}", file=sys.stderr)
             return 2
 
     if not netuids:
@@ -1270,6 +1279,9 @@ def cmd_history(args: argparse.Namespace) -> int:
                 )
             except Exception as exc:
                 print(f"assay: cannot list subnets: {exc}", file=sys.stderr)
+                from .env import chain_hint
+
+                print(f"  {chain_hint()}", file=sys.stderr)
                 return 2
             netuids += list(listed.netuids)
             network_subnets = listed.registered

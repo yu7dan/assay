@@ -891,7 +891,7 @@ this file opens with.
 | | |
 |---|---|
 | Version | v0.9.51 |
-| Tests | 727 passing |
+| Tests | 731 passing |
 | Commands | 13 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-04.csv` — 766 chain reads, 132 subnets |

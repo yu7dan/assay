@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "assay-bittensor"
 version = "0.9.51"
-description = "Assay your subnet's incentive mechanism — find the gaming vectors before the judges do."
+description = "Test a Bittensor subnet's scoring rule with seven scripted adversaries — before the miners do."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

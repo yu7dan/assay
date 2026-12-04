@@ -156,9 +156,17 @@ def render_table(report: Report, *, color: bool = True) -> str:
     if fails:
         lines.append("")
         lines.append(p.paint(f"  {len(fails)} of {len(report.verdicts)} scenarios broke your mechanism:", RED))
+        from .scenarios import titles as _titles
+
+        plain = _titles()
         for v in fails:
             lines.append("")
             lines.append(f"    {p.paint('✗', RED)} {v.scenario}  {p.paint('— ' + v.detail, DIM)}")
+            # The sentence `assay list` prints, repeated here: a FAIL row that
+            # shows only a criterion leaves a first-time reader to guess what the
+            # scenario was testing.
+            if v.scenario in plain:
+                lines.append(f"      {p.paint('what it asks:', DIM)} {plain[v.scenario]}")
             lines.append(f"      required: {v.criterion}   measured: {v.value:.3f}")
             if v.suggestion:
                 # Only present when the report was asked for suggestions. The
@@ -185,6 +193,21 @@ def render_table(report: Report, *, color: bool = True) -> str:
     else:
         lines.append("")
         lines.append(p.paint("  all scenarios held.", GREEN))
+
+    # A non-zero exit with no explanation reads as "the install is broken" in a
+    # terminal and as "red build" in CI. Both readings are wrong, and the fix is
+    # one sentence plus the command that comes next.
+    code = report.exit_code()
+    lines.append("")
+    if code == 0:
+        lines.append(p.paint("  exit 0 — the tool ran; all seven adversaries held.", GREEN))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --diff before.json   # prove it stayed that way", DIM))
+    elif code == 1:
+        lines.append(p.paint("  exit 1 — the tool ran; the rule under test lost.", AMBER))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --suggest   # the smallest edit each failure implies", DIM))
+    else:
+        lines.append(p.paint(f"  exit {code} — nothing was measured; this is the probe's limit, not a verdict.", AMBER))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --help   # what the exit codes mean", DIM))
     lines.append("")
     return "\n".join(lines)
 
