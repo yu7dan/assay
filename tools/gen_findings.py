@@ -163,8 +163,8 @@ SUBJECTS = (
             "binary reward, exact match or nothing. A copier that resubmits another "
             "miner's answer is paid the same as the miner who produced it, an "
             "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
-            "a winning answer never decays. None of that needs a sophisticated "
-            "each of these is reachable with the seven scripted adversaries; none required a custom attack."
+            "a winning answer never decays. Each of these is reachable with the seven "
+            "scripted adversaries; none required a custom attack."
         ),
     ),
     Subject(
@@ -205,8 +205,7 @@ SUBJECTS = (
         why=(
             "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
             "steep enough that a 1.5× quality gap becomes 129.7× the emission. A "
-            "stale replay is not merely tolerated: it out-earns every honest miner "
-            "in the sample."
+            "in this sample a stale replay out-earns every honest miner."
         ),
     ),
 )
@@ -464,8 +463,8 @@ def render() -> str:
     add(
         "- **Not that the subnet is exploitable in production.** Each adapter "
         "reproduces the published scoring rule; the pool, the evaluator and the "
-        "cut-off around it are modelled. A defect here is a defect in the rule, and "
-        "the rule is what pays."
+        "cut-off around it are modelled. A value past the line here is a property of "
+        "the rule as published; the line is ours."
     )
     contacted = [f"`{Path(a).stem}`" for a in CONTACTS]
     if contacted:

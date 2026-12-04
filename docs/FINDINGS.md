@@ -19,7 +19,7 @@ Two kinds of row appear below, and the difference is the point: a **FAIL** is a 
 
 *Source rule:* `RaoFoundation/bittensor-subnet-template`
 
-The repository was archived upstream on 2026-07-10, so no owner response is possible. Whether the Bittensor docs still point new owners at it was not checked here. Its rule is binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. None of that needs a sophisticated each of these is reachable with the seven scripted adversaries; none required a custom attack.
+The repository was archived upstream on 2026-07-10, so no owner response is possible. Whether the Bittensor docs still point new owners at it was not checked here. Its rule is binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. Each of these is reachable with the seven scripted adversaries; none required a custom attack.
 
 ```
 assay run examples/real/subnet_template.py
@@ -126,7 +126,7 @@ The criterion and its limit are ours, not the subnet's.
 
 *Source rule:* `Score-technologies/score-vision (SN44)`
 
-final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. A stale replay is not merely tolerated: it out-earns every honest miner in the sample.
+final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. A in this sample a stale replay out-earns every honest miner.
 
 ```
 assay run examples/real/sn44_score_vision.py
@@ -184,7 +184,7 @@ The SN34 figure is the one most likely to be quoted as *"this subnet is broken"*
 
 ## What these findings do not prove
 
-- **Not that the subnet is exploitable in production.** Each adapter reproduces the published scoring rule; the pool, the evaluator and the cut-off around it are modelled. A defect here is a defect in the rule, and the rule is what pays.
+- **Not that the subnet is exploitable in production.** Each adapter reproduces the published scoring rule; the pool, the evaluator and the cut-off around it are modelled. A value past the line here is a property of the rule as published; the line is ours.
 - **Not that a subnet owner agrees.** Each finding above carries its upstream and the record beside it says what came back — silence, a reply, or a rebuttal, the same three possibilities. A rebuttal will be printed here in the owner's terms, not softened to "acknowledged".
 - **Not that the harness is right.** Its reward model is checked separately: `assay fidelity` reproduces on-chain incentive across 17 mainnet subnets at a median total-variation distance of 0.001. Where that check does not run, the report says so.
 - **Not a ranking.** These four were chosen because their published rules were available and readable, not because they are the worst subnets. A subnet not listed here has not been cleared.
