@@ -1,0 +1,14 @@
+{
+  "home-hero": {
+    "width": 3840,
+    "height": 2600,
+    "cssY": 0.0,
+    "cssHeight": 1300.0
+  },
+  "findings-card": {
+    "width": 3840,
+    "height": 2400,
+    "cssY": 550.0,
+    "cssHeight": 1200.0
+  }
+}
