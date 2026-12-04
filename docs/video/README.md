@@ -68,6 +68,22 @@ make video-captures
 Those five files are the film's only source of terminal text. If a number in the
 film and a number in `README.md` disagree, one of them did not come from here.
 
+## Words that stay out of the frame
+
+Terminal output is quoted verbatim, but the *body copy* — the lines drawn beside it
+— is written by whoever renders the film, and it drifts into jargon the film never
+defines. Found in the committed cut at ~1:20: **"It is the reciprocal of the
+Herfindahl index over the paid set…"**. A judge who does not know the index learns
+nothing from the sentence, and the scene it sits in is the one scheduled for
+deletion anyway.
+
+The list, for any re-cut: `Herfindahl`, `TVD`, `gini*`, `btauth`, `conformance`,
+`epoch` (say "payout round"), `PR` (say "every change to the scoring rule"),
+`extrinsic` (say "a signed call"). If one of them has to appear, the same frame
+carries a plain-language clause; otherwise it is cut. The banned list lives here,
+next to the caption rule, because both are layout rules and both were broken by a
+render nobody re-checked.
+
 ## Known defect in the committed cut
 
 In the `honest_baseline` scene the caption strip sits on top of the body text.
