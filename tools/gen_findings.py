@@ -626,10 +626,17 @@ def main(argv: list[str]) -> int:
         # No argument means "the path this process discovered": a hard-coded
         # sibling is what this PR exists to remove, and `make findings` used to
         # pass one, which re-created the wrong directory on the other machine.
-        if index + 1 < len(argv) and not argv[index + 1].startswith("--"):
-            target = Path(argv[index + 1])
-        else:
-            target = SITE_JSON
+        explicit = index + 1 < len(argv) and not argv[index + 1].startswith("--")
+        target = Path(argv[index + 1]) if explicit else SITE_JSON
+        if not explicit and not target.parent.is_dir():
+            # "site not cloned" must not become "created a fake site directory" —
+            # that is the same silent wrong-write this flag was added to stop.
+            print(
+                f"site not cloned at {target.parent} — clone assay-site or set "
+                "ASSAY_SITE_JSON, or pass an explicit path to --json",
+                file=sys.stderr,
+            )
+            return 1
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(payload(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {target}")

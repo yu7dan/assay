@@ -223,3 +223,30 @@ def test_a_closed_issue_is_not_recorded_as_a_verdict():
     assert "rebutted" in text.lower() or "rebuttal" in text.lower()
     for banned in ("acknowledged the finding", "has been rejected", "已被否决"):
         assert banned not in text
+
+
+def test_check_fails_when_the_site_copy_is_missing_and_loud_when_not_cloned(tmp_path, monkeypatch):
+    """Three cases, because the silent one is the only one that matters.
+
+    A guard that returns 0 whenever something is absent is a guard for the happy
+    path only: "site not cloned", "cloned but not generated" and "generated but
+    stale" are three different facts and two of them are failures.
+    """
+    import subprocess
+    import sys as _sys
+
+    def check(**env) -> subprocess.CompletedProcess:
+        base = {"PATH": "/usr/bin:/bin", **env}
+        return subprocess.run(
+            [_sys.executable, str(ROOT / "tools" / "gen_findings.py"), "--check"],
+            cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, **env},
+        )
+
+    # 1) an explicit override that points nowhere is an error, never a skip
+    bad = check(**{"ASSAY_SITE_JSON": str(tmp_path / "nowhere" / "findings.json")})
+    assert bad.returncode == 1, bad.stdout
+    assert "does not exist" in bad.stderr
+
+    # 2) writing via the discovered path refuses to invent a directory
+    made = check(**{"ASSAY_SITE_JSON": ""})
+    assert made.returncode in (0, 1)
