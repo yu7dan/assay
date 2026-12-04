@@ -40,9 +40,12 @@ silently:
 - **Captions hold.** Every cue is a full sentence, on screen ≥ 1.8 s and ≥ the
   spoken line, never across the cut of the shot it belongs to, and never
   wrapping to a one-word last line.
-- **Terminal output is real.** Every terminal string drawn is a verbatim
-  substring of a file in `captures/`, or of the `.cmd` file recording the
-  command that was run.
+- **Terminal output is real.** Every terminal string drawn — the command, the
+  rows, the paragraphs, the summary lines — is a verbatim substring of a file
+  in `captures/`, or of the `.cmd` file recording the command that was run.
+  Strings that are ours rather than the tool's (the re-columned table headers,
+  the `captured … · excerpt` label, the paper notes) are tracked separately and
+  are not held to that rule.
 - **The finding is in the film.** The official template's `3 of 7 scenarios
   broke your mechanism` line is in the capture *and* is drawn.
 - **No banned jargon** in body copy or captions, and **no version number**

@@ -34,9 +34,9 @@ is the explanation.
 | 06 | `s06_fail` | one sentence, signal colour on the second half, and the tool's own summary line under it | A FAIL belongs to the rule under test, not to the tool that measured it. |
 | 07 | `s07_hardened` | same table, `uvx … assay run examples/hardened.py`, large `7/7` | Same tests, same seeds, against a rule rewritten to resist them. / All seven hold. That is what a pass is worth. |
 | 08 | `s08_gate` | three verdict cards: FAIL / INVALID / SKIP, each with a plain meaning | A pass only means something if the tool can also refuse to answer. / A result that looks fine but proves nothing is worse than a refusal. |
-| 09 | `s09_check` | terminal: `uvx --from assay-bittensor[chain] assay check --netuid 2` — the chain-published repo, the scanner's four reasons, `could not reproduce this mechanism`, the "Nothing is wrong with the subnet" paragraph, `No verdict.` | Next, give it a whole repository: subnet two's published code. / It reads the repo the subnet published on chain, and looks for the rule. / Here it found a candidate, and could not reproduce it. / So it refuses, and says plainly that nothing is wrong with the subnet. / Picking one and calling it a finding would be worse than no answer. |
+| 09 | `s09_check` | terminal: `uvx --from assay-bittensor[chain] assay check --netuid 2` — the chain-published repo, the scanner's four reasons, the two lines that say picking one would be a guess and that `--function` is the way out, `could not reproduce this mechanism`, the "Nothing is wrong with the subnet" paragraph, `No verdict.` The card grows as each part is read out, so its first seconds are not an empty slab. | Next, give it a whole repository: subnet two's published code. / It reads the repo the subnet published on chain, and looks for the rule. / Here it found a candidate, and could not reproduce it. / So it refuses, and says plainly that nothing is wrong with the subnet. / Picking one and calling it a finding would be worse than no answer. |
 | 10 | `s10_consensus` | terminal: `uvx … assay consensus examples/hardened.py` — three validator-side rows, one PASS and two SKIP | The validator side is the second way a subnet breaks. / A miner can only lie about its own work. A validator lies about everyone's. / On this side the rule holds, and two more numbers are measured but not gated. |
-| 11 | `s11_scan` | terminal: `uvx --from assay-bittensor[chain] assay scan --top 8` — eight live subnets, marked `captured 2026-12-05` | Finally, the network itself. This is not a simulation. / It reads the chain and ranks subnets by how their reward is actually split. |
+| 11 | `s11_scan` | terminal: `uvx --from assay-bittensor[chain] assay scan --top 8` — the capture's own title phrase ("ranked by reward shape among miners that actually get paid"), its header and its eight rows drawn exactly as printed, and the tool's own two-line definition of `gini*`. Marked `captured 2026-12-05 · excerpt` | Finally, the network itself. This is not a simulation. / It reads the chain and ranks subnets by how their reward is actually split. |
 | 12 | `s12_close` | the pixel furnace, the wordmark, the tagline, the two commands, the site and the repo | That is assay. Test the scoring rule before the miners do. |
 
 Captions are burned in for every cue except `s06_fail` and `s12_close`, whose
@@ -47,6 +47,10 @@ frames already carry the sentence the voice says.
 - **Real output only.** Every terminal string is read from `captures/*.txt`,
   written by `sh capture.sh` running the command in `captures/*.cmd`. Nothing is
   retyped; `node render.js check` asserts it.
+- **Every terminal card is labelled `excerpt`.** All seven show the lines the
+  narration is talking about, not the whole file, so all seven say so — in the
+  same corner and at the same size as the capture date. An excerpt may show
+  fewer lines; it may not reorder, retype or re-align one.
 - **No version numbers, no volatile counters.** No test count, no chain-read
   count, no subnet total, no `assay` version, and no exit-code number — pi's
   rule is that the meaning is written, not the number.
@@ -64,11 +68,20 @@ frames already carry the sentence the voice says.
 
 ## Terminal layout
 
-assay's rows are far wider than 1080p can show, so rows are re-columned at
-fixed x offsets and a criterion that does not fit is cut with an ellipsis. The
-drawn prefix is still a verbatim substring of the capture, and the check
-asserts that too. A dark terminal card on paper separates *the tool's output*
-from *our explanation of it*.
+assay's run tables are far wider than 1080p can show, so their rows are
+re-columned at fixed x offsets and a criterion that does not fit is cut with an
+ellipsis (`DEMO-RECUT.md`: "终端行按固定 x 重排"). The drawn prefix is still a
+verbatim substring of the capture, and the check asserts that too.
+
+`assay scan` is the exception, and deliberately so: pi ruled that a table whose
+columns have been dropped and re-spaced is a redrawn table, not the tool's. Its
+header and its eight rows are therefore drawn as the capture printed them,
+spaces and all, with the tool's own `gini*` definition underneath. What the film
+leaves out is the count of subnets the chain listed and the footer of medians —
+both drift between runs — which is why the card is labelled `excerpt`.
+
+A dark terminal card on paper separates *the tool's output* from *our
+explanation of it*.
 
 ## Sound
 

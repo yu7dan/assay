@@ -237,20 +237,24 @@ function parseList(name) {
   return rows;
 }
 
-// One row of the `assay scan` table. The two gini columns are parsed and then
-// dropped: the film never explains them, so they never appear.
-function parseScan(name) {
-  const rows = [];
-  for (const ln of cap(name).lines) {
-    const m = ln
-      .trim()
-      .match(/^(\d+)\s+(\S+)\s+(\d+)\s+([\d.]+%)\s+([\d.]+%)\s+(\S+)\s+(\S+)\s+(.+)$/);
-    if (m) {
-      rows.push({ netuid: m[1], subnet: m[2], paid: m[3], paidpct: m[4], top1: m[5], reading: m[8].trim() });
-    }
+// The `assay scan` table, read as the capture's own lines. pi's rule is that a
+// table may show fewer lines than the capture but may not be redrawn: the
+// columns keep the spacing the tool printed, so nothing is re-aligned here.
+// What the film leaves out is the line that counts the subnets the chain
+// listed and the footer of medians — both drift between runs — and the two
+// glosses it does not need. The `gini*` gloss is kept, because the film shows
+// that column and a term that appears unexplained is noise to a judge.
+const SCAN_LINES = (() => {
+  const L = cap('scan').lines;
+  const header = L.find((l) => /^netuid\s+subnet\s+paid\s+paid%/.test(l.trim()));
+  const rows = L.filter((l) => /^\s*\d+\s+\S+\s+\d+\s+[\d.]+%\s+[\d.]+%/.test(l));
+  const gloss = L.filter((l) => /^\s*gini\*\s+concentration/.test(l) || /^\s*set splits reward/.test(l));
+  const ranked = 'ranked by reward shape among miners that actually get paid';
+  if (!header || rows.length !== 8 || gloss.length !== 2 || !L.some((l) => l.includes(ranked))) {
+    throw new Error('the scan capture is not the shape this film was cut for');
   }
-  return rows;
-}
+  return { header, rows, gloss, ranked };
+})();
 
 // The line in a capture that says how the run went.
 function summaryLine(name) {
@@ -275,7 +279,6 @@ const LIST = parseList('list');
 const TPL = parseTable('template');
 const HARD = parseTable('hardened');
 const CONS = parseTable('consensus');
-const SCAN = parseScan('scan');
 
 // The date the captures were taken. It is on the two screens whose numbers
 // come from the live chain, so the film reads as a snapshot and not a claim.
@@ -314,6 +317,7 @@ function termCard(ctx, y0, y1, p) {
 function termCmd(ctx, y, name, p, px = 26) {
   if (p <= 0) return;
   const c = cap(name);
+  const prev = MODE;
   ctx.save();
   ctx.globalAlpha = clamp(p * 1.4);
   MODE = 'chrome';
@@ -326,7 +330,9 @@ function termCmd(ctx, y, name, p, px = 26) {
   ctx.fillStyle = TERM_FG;
   ctx.fillText(fit(ctx, c.cmd, TX1 - TX0 - w, px), TX0 + w, y);
   ctx.restore();
-  MODE = 'body';
+  // The shot stays in whatever mode it was in: the rows under the command are
+  // terminal text too, and the verbatim rule has to reach them.
+  MODE = prev;
   track(y, px);
 }
 
@@ -349,6 +355,27 @@ function termRow(ctx, y, cells, p, px = 24) {
   track(y, px);
 }
 
+// Every terminal card in this film is an excerpt of a real capture: the film
+// shows the lines it is talking about, not the whole file. The card says so, in
+// the same corner and at the same size as the capture date, so a judge never
+// has to guess which screens are complete. Chrome, not terminal text: the word
+// is ours, not the tool's.
+function excerptTag(ctx, y, p, withDate = false, color = TERM_DIM) {
+  if (p <= 0) return;
+  const prev = MODE;
+  MODE = 'chrome';
+  ctx.save();
+  ctx.globalAlpha = clamp(p);
+  ctx.font = font(500, 18, MONO);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'right';
+  ctx.fillText(withDate ? `captured ${CAPTURED} · excerpt` : 'excerpt', TX1, y);
+  ctx.textAlign = 'left';
+  ctx.restore();
+  track(y, 18);
+  MODE = prev;
+}
+
 // The verdict colour: one signal colour, for the thing that broke.
 const vColor = (v) => (v === 'FAIL' ? SIGNAL : v === 'PASS' ? TERM_FG : TERM_DIM);
 
@@ -362,6 +389,12 @@ function runTable(ctx, name, rows, y0, p, opts = {}) {
   const xC = TX0 + 150 + 300;
   const xVal = TX1;
   const hp = clamp(p * 3);
+  // The four column headers are ours: the capture's own table is wider than
+  // the frame, so its rows are re-columned at fixed x and the header has to
+  // move with them. Body copy, not terminal text — but every value under them
+  // is read from the capture and is checked as such.
+  const prev = MODE;
+  MODE = 'body';
   ctx.save();
   ctx.globalAlpha = hp;
   ctx.font = font(500, 20, MONO);
@@ -373,6 +406,7 @@ function runTable(ctx, name, rows, y0, p, opts = {}) {
   ctx.fillText('value', xVal, y0);
   ctx.textAlign = 'left';
   ctx.restore();
+  MODE = prev;
   track(y0, 20);
   ctx.fillStyle = TERM_RULE;
   ctx.fillRect(TX0, y0 + 14, (TX1 - TX0) * clamp(p * 2), 1);
@@ -562,6 +596,7 @@ function s03_list(ctx, t, s) {
     ctx.restore();
     track(y, 26);
   });
+  excerptTag(ctx, y0 + 52, snap(lt, 1.2, 0.5));
   MODE = 'body';
 }
 
@@ -582,6 +617,7 @@ function s04_template(ctx, t, s) {
   if (sp > 0) {
     termRow(ctx, yEnd + 40, [{ text: summaryLine('template'), x: TX0, color: SIGNAL, weight: 700 }], sp, 24);
   }
+  excerptTag(ctx, y0 + 50, snap(lt, 1.2, 0.5));
   MODE = 'body';
   // the numeral, in the columns the table leaves free
   const np = snap(t, cueTime('s04_template', 1), 0.45);
@@ -625,39 +661,33 @@ function s05_who(ctx, t, s) {
     const p = snap(t, at, 0.4);
     if (p <= 0) return;
     const y0 = 300 + i * 180;
-    // the ✗ line, wrapped to two rows at a space so no word is cut
+    // the ✗ line, on one row. A row that does not fit is cut with an ellipsis
+    // at a space — the rule every other terminal row uses — rather than
+    // wrapped, which used to break this line in the middle of a token.
     const full = raw.find((l) => l.includes(w.frag)).trim();
     const head = full.slice(0, w.frag.length);
     const tail = full.slice(w.frag.length).trim();
-    // split the tail at the last space that still fits the row's width
     ctx.font = font(700, 22, MONO);
     const headW = ctx.measureText(head + ' ').width;
     ctx.font = font(500, 22, MONO);
     const room = W - 2 * M - headW;
-    let cut = tail.length;
-    if (ctx.measureText(tail).width > room) {
-      cut = tail.lastIndexOf(' ', Math.floor((room / ctx.measureText('x').width) * 1.02));
-      while (cut > 10 && ctx.measureText(tail.slice(0, cut)).width > room) {
-        cut = tail.lastIndexOf(' ', cut - 1);
-      }
+    let shown = fit(ctx, tail, room, 22, 500);
+    if (shown !== tail) {
+      const cut = shown.replace(/…$/, '').lastIndexOf(' ');
+      if (cut > 10) shown = tail.slice(0, cut) + '…';
     }
-    const tail1 = tail.slice(0, cut).trim();
-    const tail2 = tail.slice(cut).trim();
-    const gy = y0 + (tail2 ? 92 : 62);
+    const gy = y0 + 62;
     MODE = 'term';
     ctx.save();
     ctx.globalAlpha = clamp(p * 1.4);
     ctx.font = font(700, 22, MONO);
     ctx.fillStyle = SIGNAL;
     ctx.fillText(head, M, y0);
-    const hw = ctx.measureText(head + ' ').width;
     ctx.font = font(500, 22, MONO);
     ctx.fillStyle = TERM_DIM;
-    ctx.fillText(tail1, M + hw, y0);
-    if (tail2) ctx.fillText(tail2, M, y0 + 30);
+    ctx.fillText(shown, M + headW, y0);
     ctx.restore();
     track(y0, 22);
-    if (tail2) track(y0 + 30, 22);
     MODE = 'body';
     revealText(ctx, M, gy, w.gloss, 700, 42, p);
     // the number, right-aligned on the gloss line
@@ -674,6 +704,7 @@ function s05_who(ctx, t, s) {
     MODE = 'body';
     ruleLine(ctx, M, gy + 30, W - M, line(t, at + 0.1, 0.4), 1, RULE);
   });
+  excerptTag(ctx, 118, snap(lt, 1.2, 0.5), false, GREY);
 }
 
 // 06 — how to read a FAIL.
@@ -723,6 +754,7 @@ function s07_hardened(ctx, t, s) {
   if (sp > 0) {
     termRow(ctx, yEnd + 40, [{ text: summaryLine('hardened'), x: TX0, color: TERM_FG, weight: 700 }], sp, 24);
   }
+  excerptTag(ctx, y0 + 50, snap(lt, 1.2, 0.5));
   MODE = 'body';
   const np = snap(t, cueTime('s07_hardened', 1), 0.45);
   if (np > 0) {
@@ -779,87 +811,110 @@ function s08_gate(ctx, t, s) {
 }
 
 // 09 — step 4: point it at a repository. It refuses rather than guesses.
-const CHECK_QUOTE = [
-  'Nothing is wrong with the subnet. The scanner wrapped the function it',
-  'found (src/danilabs_validator/weights.py:26 generate_weight_hash()) but could not supply the arguments that function',
-  'expects, so any verdict from here would describe the wrapper rather',
-  'than the mechanism.',
-];
-const CHECK_VERDICT = [
-  'No verdict. The probe could not build an argument or a rule could not',
-  'be called; that is a limit of the probe, not of the subnet.',
-];
-// The scanner's own reasons for the candidate it ranked first. The candidate
-// scores are deliberately not drawn: they are a property of this machine, not
-// of the subnet, and the film must not present them as a finding.
+// Every line below is read out of captures/check.txt by a fragment, so the
+// check can assert it is verbatim. Lines are taken whole and in capture order:
+// an excerpt may show fewer lines, never a reordered or a retyped one.
 const CHECK_REASONS = [
-  '· name names the payout (generate_weight_hash)',
+  '· name names the payout',
   '· takes a response or uid argument',
   '· lives in weights.py',
   '· returns a computed number',
-];
+].map((f) => findLine('check', f));
+// The refusal's own way out. These two capture lines carry the whole sentence
+// "picking one would be a guess dressed as a finding. Name the function
+// explicitly with --function if you know which one is the rule." The line above
+// them carries the two candidate scores, which are a property of this machine
+// and not of the subnet, so it stays out — and the card says it is an excerpt.
+const CHECK_AMBIGUOUS = ['picking one would be a guess', 'explicitly with --function'].map((f) =>
+  findLine('check', f)
+);
+const CHECK_QUOTE = [
+  'Nothing is wrong with the subnet.',
+  'found (src/danilabs_validator',
+  'expects, so any verdict',
+  'than the mechanism.',
+].map((f) => findLine('check', f));
+const CHECK_VERDICT = ['No verdict. The probe', 'be called; that is a limit'].map((f) =>
+  findLine('check', f)
+);
 function s09_check(ctx, t, s) {
   const lt = t - s.t0;
   note(ctx, M, 118, 'step 4 — point it at a repository', snap(lt, 0.15, 0.35));
   revealText(ctx, M, 196, 'Subnet two’s published code.', 700, 58, snap(lt, 0.3, 0.5));
-  const y0 = 290;
-  const y1 = 846;
-  termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));
+  const y0 = 272;
+  // The card grows as the refusal is read out, so its first seconds are not an
+  // empty black slab waiting for text.
+  const lands = [
+    null,
+    cueTime('s09_check', 1),
+    cueTime('s09_check', 2),
+    cueTime('s09_check', 3),
+    cueTime('s09_check', 4),
+  ];
+  const bottoms = [388, 512, 620, 760, 820];
+  let bottom = y0 + (bottoms[0] - y0) * seg(lt, 0.2, 0.7);
+  for (let i = 1; i < bottoms.length; i++) {
+    const p = snap(t, lands[i] - 0.1, 0.3);
+    if (p > 0) bottom = bottoms[i - 1] + (bottoms[i] - bottoms[i - 1]) * p;
+  }
+  termCard(ctx, y0, bottom, 1);
+  const hair = (y, p) => {
+    if (p <= 0) return;
+    ctx.fillStyle = TERM_RULE;
+    ctx.fillRect(TX0, y, (TX1 - TX0) * clamp(p), 1);
+  };
   MODE = 'term';
-  termCmd(ctx, y0 + 50, 'check', snap(lt, 0.5, 0.3), 24);
-  const p1 = snap(lt, 0.9, 0.35);
+  termCmd(ctx, 316, 'check', snap(lt, 0.5, 0.3), 24);
   termRow(
     ctx,
-    y0 + 94,
-    [{ text: fit(ctx, findLine('check', 'publishes'), TX1 - TX0, 21), x: TX0, color: TERM_DIM, px: 21 }],
-    p1,
-    21
+    350,
+    [{ text: findLine('check', 'publishes'), x: TX0, color: TERM_DIM, px: 20 }],
+    snap(lt, 0.9, 0.35),
+    20
   );
-  ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, y0 + 112, (TX1 - TX0) * clamp(seg(lt, 0.9, 1.3)), 1);
-  // the scanner's reasons, arriving with "and looks for the rule"
-  const pr = snap(t, cueTime('s09_check', 1), 0.4);
+  hair(364, seg(lt, 0.9, 1.3));
+  // "and looks for the rule" — the scanner's own reasons for the candidate it
+  // ranked first
+  const pr = snap(t, lands[1], 0.3);
   CHECK_REASONS.forEach((ln, i) => {
-    termRow(ctx, 434 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(pr * 2 - i * 0.4), 20);
+    termRow(ctx, 390 + i * 28, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(pr * 2 - i * 0.4), 20);
   });
-  ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, 548, (TX1 - TX0) * clamp(seg(lt, 3.0, 3.4)), 1);
-  const p2 = snap(t, cueTime('s09_check', 2), 0.4);
+  hair(488, clamp(pr * 2));
+  // "Here it found a candidate, and could not reproduce it" — the ambiguity and
+  // the way out of it, then the tool's own one-line verdict on the candidate
+  const p2 = snap(t, lands[2], 0.3);
+  CHECK_AMBIGUOUS.forEach((ln, i) => {
+    termRow(ctx, 514 + i * 28, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p2 * 2 - i * 0.4), 20);
+  });
   termRow(
     ctx,
-    586,
+    584,
     [{ text: findLine('check', 'could not reproduce this mechanism'), x: TX0, color: SIGNAL, weight: 700 }],
-    p2,
-    24
+    clamp(p2 * 2 - 0.6),
+    23
   );
-  const p3 = snap(t, cueTime('s09_check', 3), 0.4);
+  hair(600, clamp(p2 * 2 - 0.6));
+  // "So it refuses, and says plainly that nothing is wrong with the subnet"
+  const p3 = snap(t, lands[3], 0.3);
   CHECK_QUOTE.forEach((ln, i) => {
-    termRow(ctx, 624 + i * 32, [{ text: ln, x: TX0, color: TERM_FG, px: 20 }], clamp(p3 * 2 - i * 0.4), 20);
+    termRow(ctx, 630 + i * 30, [{ text: ln, x: TX0, color: TERM_FG, px: 20 }], clamp(p3 * 2 - i * 0.4), 20);
   });
-  ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, 738, (TX1 - TX0) * clamp(seg(lt, 4.4, 4.8)), 1);
+  hair(736, clamp(p3 * 2 - 0.6));
+  // "Picking one and calling it a finding would be worse than no answer"
+  const p4 = snap(t, lands[4], 0.3);
   CHECK_VERDICT.forEach((ln, i) => {
-    termRow(ctx, 772 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p3 * 2 - 0.6 - i * 0.4), 20);
+    termRow(ctx, 764 + i * 30, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p4 * 2 - i * 0.4), 20);
   });
-  MODE = 'chrome';
-  ctx.save();
-  ctx.globalAlpha = clamp(snap(lt, 1.2, 0.5));
-  ctx.font = font(500, 18, MONO);
-  ctx.fillStyle = TERM_DIM;
-  ctx.textAlign = 'right';
-  ctx.fillText('captured ' + CAPTURED, TX1, y0 + 50);
-  ctx.textAlign = 'left';
-  ctx.restore();
-  track(y0 + 50, 18);
+  excerptTag(ctx, 316, snap(lt, 1.2, 0.5), true);
   MODE = 'body';
   // pi's ruling: the refusal path depends on the machine, so the screen says it
   // is a record of one refusal and not a reproducible demo.
   note(
     ctx,
     M,
-    880,
+    876,
     'one refusal, recorded on this machine — the path depends on what is installed',
-    snap(lt, 2.2, 0.5),
+    snap(t, lands[3], 0.5),
     GREY,
     24
   );
@@ -887,6 +942,8 @@ function s10_consensus(ctx, t, s) {
   const xS = TX0 + 130;
   const xC = TX0 + 460;
   const xVal = TX1;
+  const prev = MODE;
+  MODE = 'body';
   ctx.save();
   ctx.globalAlpha = clamp(seg(lt, 1.0, 1.4));
   ctx.font = font(500, 20, MONO);
@@ -898,6 +955,7 @@ function s10_consensus(ctx, t, s) {
   ctx.fillText('value', xVal, y0 + 166);
   ctx.textAlign = 'left';
   ctx.restore();
+  MODE = prev;
   track(y0 + 166, 20);
   CONS.forEach((r, i) => {
     const rp = clamp(seg(lt, 1.2, 2.4) * (CONS.length + 1) - i);
@@ -936,6 +994,7 @@ function s10_consensus(ctx, t, s) {
     sp,
     21
   );
+  excerptTag(ctx, y0 + 50, snap(lt, 1.2, 0.5));
   MODE = 'body';
 }
 
@@ -945,55 +1004,64 @@ function s11_scan(ctx, t, s) {
   note(ctx, M, 118, 'step 6 — the network itself', snap(lt, 0.15, 0.35));
   revealText(ctx, M, 196, 'Where the reward actually goes.', 700, 58, snap(lt, 0.3, 0.5));
   const y0 = 300;
-  const y1 = 880;
+  const y1 = 836;
   termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));
+  const hair = (y, p) => {
+    if (p <= 0) return;
+    ctx.fillStyle = TERM_RULE;
+    ctx.fillRect(TX0, y, (TX1 - TX0) * clamp(p), 1);
+  };
   MODE = 'term';
-  termCmd(ctx, y0 + 50, 'scan', snap(lt, 0.5, 0.3), 24);
-  const X = { netuid: TX0, subnet: TX0 + 120, paid: TX0 + 400, paidpct: TX0 + 520, top1: TX0 + 660, reading: TX0 + 820 };
+  termCmd(ctx, y0 + 48, 'scan', snap(lt, 0.5, 0.3), 24);
+  // What the ranking means, in the capture's own words — without the count of
+  // subnets the chain listed, which is a different number every day. Without
+  // this half-line the table reads as "the eight weakest subnets", which is
+  // not what the tool said.
+  termRow(
+    ctx,
+    y0 + 84,
+    [{ text: SCAN_LINES.ranked, x: TX0, color: TERM_FG, px: 20 }],
+    snap(lt, 0.7, 0.35),
+    20
+  );
+  hair(y0 + 100, seg(lt, 0.9, 1.3));
+  const px = 20;
   ctx.save();
   ctx.globalAlpha = clamp(seg(lt, 0.9, 1.3));
-  ctx.font = font(500, 20, MONO);
+  ctx.font = font(500, px, MONO);
   ctx.fillStyle = TERM_DIM;
-  ctx.fillText('netuid', X.netuid, y0 + 100);
-  ctx.fillText('subnet', X.subnet, y0 + 100);
-  ctx.fillText('paid', X.paid, y0 + 100);
-  ctx.fillText('paid%', X.paidpct, y0 + 100);
-  ctx.fillText('top1', X.top1, y0 + 100);
-  ctx.fillText('reading', X.reading, y0 + 100);
+  ctx.fillText(SCAN_LINES.header, TX0, y0 + 134);
   ctx.restore();
-  track(y0 + 100, 20);
-  ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, y0 + 122, (TX1 - TX0) * clamp(seg(lt, 0.9, 1.3)), 1);
-  SCAN.forEach((r, i) => {
-    const rp = clamp(seg(lt, 1.1, 2.8) * (SCAN.length + 1) - i);
+  track(y0 + 134, px);
+  hair(y0 + 150, seg(lt, 0.9, 1.3));
+  // The rows are drawn as the tool printed them, spaces and all: the columns
+  // keep the capture's own alignment, so no value is re-aligned by us.
+  SCAN_LINES.rows.forEach((ln, i) => {
+    const rp = clamp(seg(lt, 1.1, 2.8) * (SCAN_LINES.rows.length + 1) - i);
     if (rp <= 0) return;
-    const y = y0 + 168 + i * 46;
-    const thin = /thin supply|single supplier/.test(r.reading);
-    termRow(
-      ctx,
-      y,
-      [
-        { text: r.netuid, x: X.netuid, color: TERM_DIM },
-        { text: r.subnet, x: X.subnet, color: TERM_FG },
-        { text: r.paid, x: X.paid, color: TERM_FG },
-        { text: r.paidpct, x: X.paidpct, color: TERM_FG },
-        { text: r.top1, x: X.top1, color: TERM_FG },
-        { text: r.reading, x: X.reading, color: thin ? SIGNAL : TERM_DIM },
-      ],
-      rp,
-      24
-    );
+    const y = y0 + 184 + i * 34;
+    const m = ln.match(/^(\s*\d+\s+\S+\s+\d+\s+[\d.]+%\s+[\d.]+%\s+\S+\s+\S+\s+)(.+)$/);
+    const head = m[1];
+    const reading = m[2];
+    const thin = /thin supply|single supplier/.test(reading);
+    ctx.save();
+    ctx.globalAlpha = clamp(rp * 1.4);
+    ctx.font = font(500, px, MONO);
+    ctx.fillStyle = TERM_FG;
+    ctx.fillText(head, TX0, y);
+    ctx.fillStyle = thin ? SIGNAL : TERM_DIM;
+    ctx.fillText(reading, TX0 + ctx.measureText(head).width, y);
+    ctx.restore();
+    track(y, px);
   });
-  MODE = 'chrome';
-  ctx.save();
-  ctx.globalAlpha = clamp(snap(lt, 1.2, 0.5));
-  ctx.font = font(500, 18, MONO);
-  ctx.fillStyle = TERM_DIM;
-  ctx.textAlign = 'right';
-  ctx.fillText('captured ' + CAPTURED, TX1, y1 - 26);
-  ctx.textAlign = 'left';
-  ctx.restore();
-  track(y1 - 26, 18);
+  hair(y0 + 442, clamp(seg(lt, 2.6, 3.0)));
+  // The tool's own definition of the one column whose name is not plain
+  // English. A term that appears unexplained is noise to a judge.
+  const gp = snap(lt, 3.2, 0.4);
+  SCAN_LINES.gloss.forEach((ln, i) => {
+    termRow(ctx, y0 + 476 + i * 30, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(gp * 2 - i * 0.4), 20);
+  });
+  excerptTag(ctx, y0 + 48, snap(lt, 1.2, 0.5), true);
   MODE = 'body';
 }
 

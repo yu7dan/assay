@@ -12,7 +12,7 @@ against pi's rulings on the three open questions.
 | the three limits | 0.25 / 0.40 / 0.20 | the `criterion` column of the same capture |
 | hardened control | 7 of 7 | `captures/hardened.txt` — `all scenarios held.`, exit 0 |
 | validator side | 0.178 PASS, 0.167 SKIP, 0.600 SKIP | `captures/consensus.txt` |
-| live subnets | the eight `assay scan` rows | `captures/scan.txt`, marked `captured 2026-12-05` on screen |
+| live subnets | the eight `assay scan` rows, every column the tool printed | `captures/scan.txt`, marked `captured 2026-12-05 · excerpt` on screen |
 
 **No other quantity appears.** The six numerals on the title card are list
 ordinals for the six steps, not measurements. No version number, no test count,
@@ -25,11 +25,22 @@ ones above.
 - **The candidate scores in `assay check` (14 / 12 / 9) and the "within 2
   points" clause.** pi ruled that the refusal path depends on the machine, so
   those numbers are a property of this run and not of the subnet. The film
-  shows the scanner's *reasons*, which carry no score, and the refusal.
+  shows the scanner's *reasons*, which carry no score, and the two lines below
+  that one — the whole sentence "picking one would be a guess dressed as a
+  finding. Name the function explicitly with --function if you know which one
+  is the rule." The card is labelled `excerpt` because the line that carries
+  the scores is not on screen.
 - **The `assay scan` header ("8 of 133 subnets the chain listed") and its
-  footer (medians, coverage).** They drift between runs.
-- **The two `gini` columns of `assay scan`.** The film never explains them, so
-  they never appear.
+  footer (medians, coverage).** They drift between runs. The half of that
+  header which is not a number — "ranked by reward shape among miners that
+  actually get paid" — *is* on screen: without it the table reads as "the eight
+  weakest subnets", which is not what the tool said.
+- **The rest of `assay scan`'s commentary** — the `gini_all` definition, the
+  `~` note and the closing paragraphs. The two `gini` columns themselves are on
+  screen, exactly as printed, with the tool's own two-line definition of
+  `gini*` underneath them: pi's rule is that a term may appear once it is
+  explained, and a table whose columns were dropped and re-spaced would be a
+  redrawn table rather than the tool's output.
 - **Exit codes.** pi's rule is that a caption carries the meaning of an exit
   code, not the number. The film therefore says "3 of 7 scenarios broke your
   mechanism", "all scenarios held" and "No verdict" — the tool's own words —
@@ -47,8 +58,8 @@ Every terminal string on screen is a verbatim substring of a file in
 | `template.txt` | the `$ …` line, the seven verdict / scenario / criterion / value rows, the three `✗` lines, the summary line |
 | `hardened.txt` | the same, for the control |
 | `consensus.txt` | the `$ …` line, the validator-side header, the three rows, `2 informational (measured, not gated):`, `all scenarios held.`, and the phrase `Those numbers measure stake concentration, not your code.` |
-| `check.txt` | the `$ …` line, the chain-published repository line, the four scanner reasons, `could not reproduce this mechanism`, the four-line "Nothing is wrong with the subnet" paragraph, and the two-line "No verdict" paragraph |
-| `scan.txt` | the `$ …` line, the eight rows (netuid, subnet, paid, paid%, top1, reading) |
+| `check.txt` | the `$ …` line, the chain-published repository line, the four scanner reasons, the two lines carrying "picking one would be a guess dressed as a finding. Name the function explicitly with --function if you know which one is the rule.", `could not reproduce this mechanism`, the four-line "Nothing is wrong with the subnet" paragraph, and the two-line "No verdict" paragraph |
+| `scan.txt` | the `$ …` line, the phrase "ranked by reward shape among miners that actually get paid", the column header, the eight rows exactly as printed, and the tool's own two-line `gini*` definition |
 
 `captures/*.cmd` records the exact command line that was run, and the film draws
 that string rather than a retyped one. `captures/SHA256SUMS` holds the hashes of
@@ -72,7 +83,9 @@ ranked first. pi's own run on the same day reached exit 3 by a different route
 
 - the tool refused instead of guessing;
 - the tool itself says `Nothing is wrong with the subnet.`;
-- the tool itself says `that is a limit of the probe, not of the subnet.`
+- the tool itself says `that is a limit of the probe, not of the subnet.`;
+- the tool itself says what to do next: "Name the function explicitly with
+  --function if you know which one is the rule."
 
 The narration says "Here it found a candidate, and could not reproduce it" and
 "So it refuses, and says plainly that nothing is wrong with the subnet". It
@@ -121,6 +134,7 @@ something the film already shows.
 | "a refusal is a result, not a failure" | `docs/FINDINGS.md` — "A refusal is a result." |
 | "that sentence is about the rule, not about the tool" | the summary line under the FAIL sentence |
 | "captured 2026-12-05" | the date the two live-chain captures were taken |
+| "excerpt" | every terminal card shows the lines the narration is about, not the whole capture file |
 | "one refusal, recorded on this machine — the path depends on what is installed" | pi's ruling: the `assay check` refusal path depends on the machine, so the screen is a record of one refusal and not a reproducible demo |
 
 ## Pronunciation and speech-to-text allowances

@@ -107,5 +107,5 @@ Finally, the network itself. This is not a simulation.
 It reads the chain and ranks subnets by how their reward is actually split.
 
 28
-00:02:04,350 --> 00:02:08,622
+00:02:06,350 --> 00:02:10,622
 That is assay. Test the scoring rule before the miners do.
