@@ -1,14 +1,14 @@
 {
-  "home-hero": {
+  "tools-check": {
     "width": 3840,
-    "height": 2600,
+    "height": 3574,
     "cssY": 0.0,
-    "cssHeight": 1300.0
+    "cssHeight": 1787.0
   },
-  "findings-card": {
+  "full-findings": {
     "width": 3840,
-    "height": 2400,
-    "cssY": 550.0,
-    "cssHeight": 1200.0
+    "height": 11858,
+    "cssY": 0.0,
+    "cssHeight": 5929.0
   }
 }

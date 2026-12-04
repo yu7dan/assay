@@ -1,7 +1,7 @@
 import { filmPlugin } from "./film/plugin.js";
 
 export const ACTIVE_COMPOSITION = Object.freeze({
-  id: "AssayBrandSample",
+  id: "AssayBrandFilm",
   fps: 30,
   plugin: filmPlugin,
 });

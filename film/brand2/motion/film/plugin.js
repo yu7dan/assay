@@ -1,17 +1,14 @@
 import { DURATION_FRAMES, FILM } from "./config.js";
 import { FilmScene } from "./Scene.jsx";
 
-const resolveVariant = (params) => (params?.variant === "full" ? "full" : "sample");
-
 export const filmPlugin = Object.freeze({
   id: "assay-brand-film",
-  defaultProps: { variant: "sample" },
+  defaultProps: {},
   SceneComponent: FilmScene,
-  resolveSceneContext: (pluginParams) => ({
-    variant: resolveVariant(pluginParams),
+  resolveSceneContext: () => ({
     layout: { videoWidth: FILM.width, videoHeight: FILM.height },
   }),
-  getDurationInFrames: ({ fps, sceneContext }) =>
+  getDurationInFrames: ({ fps }) =>
     Math.max(1, Math.round((DURATION_FRAMES / FILM.fps) * (fps ?? FILM.fps))),
   buildSceneProps: ({ frame, fps, sceneContext }) => ({
     ...sceneContext,

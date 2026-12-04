@@ -60,3 +60,18 @@ export const bezier = (x1, y1, x2, y2) => {
 
 export const swift = bezier(0.22, 1, 0.36, 1); // fast commit, long brake
 export const whip = bezier(0.7, 0, 0.16, 1); // anticipation then snap
+
+/** Blend two #rrggbb colours. Pure, so any frame can be rendered alone. */
+export const mixHex = (from, to, t) => {
+  const parse = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const a = parse(from);
+  const b = parse(to);
+  const k = clamp01(t);
+  return `#${a
+    .map((channel, i) =>
+      Math.round(lerp(channel, b[i], k))
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+};

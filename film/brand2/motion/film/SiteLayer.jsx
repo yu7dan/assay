@@ -17,10 +17,12 @@ export const SiteLayer = ({
   offsetY = 0,
   blur = 0,
   opacity = 1,
+  originX = 960,
+  originY = 540,
 }) => {
   const scale = zoom / 2;
-  const left = 960 - cx * zoom;
-  const top = 540 - (cy - crop.cssY) * zoom + offsetY;
+  const left = originX - cx * zoom;
+  const top = originY - (cy - crop.cssY) * zoom + offsetY;
 
   return (
     <div

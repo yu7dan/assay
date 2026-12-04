@@ -1,203 +1,139 @@
 import React, { useEffect } from "react";
-import { AbsoluteFill } from "remotion";
-import crops from "../../src/site-crops.json";
-import { CAMERA, COLOR, COPY, FONT, SHOT } from "./config.js";
-import { clamp01, easeOutBack, easeOutCubic, lerp, span, swift, whip } from "./ease.js";
-import { FurnaceMark } from "./FurnaceMark.jsx";
-import { SiteLayer } from "./SiteLayer.jsx";
+import { AbsoluteFill, Audio, staticFile } from "remotion";
+import { Atmosphere, Lens } from "./Atmosphere.jsx";
+import { cameraAt, key } from "./camera.js";
+import { CaptionBand, Supers } from "./Caption.jsx";
+import { Beam, CellRow, Floor } from "./Cells.jsx";
+import {
+  CELL,
+  CELL_X,
+  COLOR,
+  DURATION_FRAMES,
+  FURNACE,
+  LOCKUP_FROM,
+  SHOT,
+} from "./config.js";
+import {
+  clamp01,
+  easeInCubic,
+  easeInOutCubic,
+  easeOutBack,
+  easeOutCubic,
+  easeOutQuint,
+  lerp,
+  span,
+} from "./ease.js";
+import { FurnaceBack, FurnaceFront } from "./Furnace.jsx";
+import { Lockup } from "./Lockup.jsx";
+import { ProofCards } from "./ProofCards.jsx";
 
-const cameraAt = (from, to, t) => ({
-  cx: lerp(from.cx, to.cx, t),
-  cy: lerp(from.cy, to.cy, t),
-  zoom: lerp(from.zoom, to.zoom, t),
-});
+// ---------------------------------------------------------------------------
+// The camera. Set A is the room with the row and the furnace; set B is the same
+// room after the flare, with the row back on the floor and the beam crossing it.
+// ---------------------------------------------------------------------------
 
-/** Shot 1 — the live home page, pulling back from its own headline. */
-const HeroShot = ({ frame, blur = 0 }) => {
-  const pull = swift(span(frame, 4, 52));
-  const camera = cameraAt(CAMERA.hero.start, CAMERA.hero.end, pull);
-  const drift = Math.max(0, frame - 56) * 0.22;
-  return (
-    <SiteLayer
-      src="site/home-hero.jpg"
-      crop={crops["home-hero"]}
-      cx={camera.cx}
-      cy={camera.cy + drift}
-      zoom={camera.zoom}
-      blur={blur}
-    />
-  );
+const CAMERA_A = [
+  key(0, 0, 1.0, "hold"),
+  key(118, 0, 1.05, "linear"),
+  key(196, 190, 1.0, "inOut"),
+  // the hold on the equal bars is a slow creep in, never a still frame
+  key(296, 190, 1.05, "linear"),
+  key(342, -220, 1.0, "inOut"),
+  key(436, -220, 1.0, "linear"),
+  key(480, -600, 1.45, "inOut"),
+];
+
+const CAMERA_B = [
+  key(480, 0, 1.12, "hold"),
+  key(540, 0, 1.0, "outCubic"),
+  key(652, 0, 1.06, "linear"),
+  key(716, -444, 0.42, "inOut"),
+  key(840, -444, 0.42, "linear"),
+];
+
+// When each cell drops in, grows its bar, and is fed to the furnace.
+const DROP_IN = 14;
+const DROP_STAGGER = 9;
+const BAR_FROM = 128;
+const BAR_STAGGER = 6;
+const FEED_FROM = 330;
+const FEED_STAGGER = 15;
+const FEED_FALL = 14;
+const BEAM_FROM = 484;
+const BEAM_TO = 536;
+
+const isBroken = (index) => CELL.broken.includes(index);
+
+/** A pulse that fires at `at` and dies away: the fire answering a cell. */
+const pulse = (frame, at, decay = 9) =>
+  frame < at ? 0 : Math.exp(-(frame - at) / decay);
+
+/** Set A: the cells drop in, grow equal bars, then are fed to the furnace. */
+const cellStateA = (frame) => (index) => {
+  const start = DROP_IN + index * DROP_STAGGER;
+  if (frame < start) return null;
+
+  // the drop: fall, land, squash, settle
+  const fall = easeInCubic(span(frame, start, 12));
+  const settle = easeOutBack(span(frame, start + 12, 13), 2.2);
+  const landed = frame >= start + 12;
+  const scaleY = landed ? lerp(0.7, 1, settle) : 1 + 0.22 * fall;
+  const scaleX = 1 / Math.sqrt(scaleY);
+
+  // the bar: every bar reaches the same height
+  const barIn = easeOutBack(span(frame, BAR_FROM + index * BAR_STAGGER, 18), 1.4);
+  const barOut = easeInOutCubic(span(frame, 292, 22));
+
+  // the feed: the cell falls into the mouth and is gone
+  const feedAt = FEED_FROM + index * FEED_STAGGER;
+  const feed = easeInCubic(span(frame, feedAt, FEED_FALL));
+  const eaten = span(frame, feedAt + FEED_FALL - 4, 6);
+
+  return {
+    offsetY: -720 * (1 - fall) + feed * (FURNACE.cy - CELL.rowY),
+    scaleX,
+    scaleY: scaleY * (1 + 0.3 * feed),
+    opacity: 1 - eaten,
+    bar: barIn * (1 - barOut),
+    barHeight: 420,
+    glow: pulse(frame, start + 12, 10) * 0.9,
+  };
 };
 
-/** Shot 2 — the live findings page, pushing in on the one number. */
-const FindingsShot = ({ frame, blur = 0 }) => {
-  const push = swift(span(frame, 92, 36));
-  const camera = cameraAt(CAMERA.findings.start, CAMERA.findings.end, push);
-  return (
-    <SiteLayer
-      src="site/findings-card.jpg"
-      crop={crops["findings-card"]}
-      cx={camera.cx}
-      cy={camera.cy}
-      zoom={camera.zoom}
-      blur={blur}
-    />
-  );
+/** Set B: the row is back on the floor and the beam is crossing it. */
+const cellStateB = (frame, beamX) => (index) => {
+  const cx = CELL_X[index];
+  const scan = clamp01((beamX - (cx - CELL.size / 2)) / CELL.size);
+  const broken = isBroken(index);
+  // after the hit, the three that broke keep a slow heartbeat
+  const beat =
+    frame < SHOT.result.from + 60
+      ? 0
+      : 0.5 + 0.5 * Math.sin((frame - SHOT.result.from - 60) * 0.105 + index);
+  return {
+    scaleX: 1,
+    scaleY: 1,
+    opacity: 1,
+    broken,
+    scan,
+    glow: broken ? beat * 0.75 : 0,
+    dim: 0,
+  };
 };
 
-/**
- * The lower third carries the only number the film states, and then grows into
- * the night the logo is built on. One element, two jobs: the transition is the
- * caption.
- */
-const CaptionBand = ({ frame }) => {
-  const rise = easeOutCubic(span(frame, 104, 12));
-  const grow = swift(span(frame, SHOT.lockup.from, 12));
-  const height = lerp(132, 1080, grow);
-  const contentOpacity = clamp01(span(frame, 108, 8)) * (1 - span(frame, SHOT.lockup.from, 8));
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        left: 0,
-        right: 0,
-        bottom: 0,
-        height,
-        transform: `translateY(${(1 - rise) * 160}px)`,
-        opacity: frame >= 104 ? 1 : 0,
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: "100%",
-          height: 120,
-          background: `linear-gradient(to top, ${COLOR.ivory}, rgba(250, 248, 244, 0))`,
-          opacity: 1 - grow,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundColor: COLOR.night,
-          borderTop: `1px solid ${COLOR.hairline}`,
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 96,
-          right: 96,
-          top: 26,
-          display: "flex",
-          alignItems: "baseline",
-          gap: 32,
-          opacity: contentOpacity,
-        }}
-      >
-        <span
-          style={{
-            fontFamily: FONT.sans,
-            fontWeight: 700,
-            fontSize: 64,
-            lineHeight: 1,
-            letterSpacing: "-0.02em",
-            color: COLOR.accentHot,
-          }}
-        >
-          {COPY.number}
-        </span>
-        <span
-          style={{
-            fontFamily: FONT.mono,
-            fontSize: 24,
-            lineHeight: 1,
-            letterSpacing: "0.02em",
-            color: "rgba(250, 248, 244, 0.78)",
-          }}
-        >
-          {COPY.attribution}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/** Shot 3 — the mark assembles out of its own pixels, then the wordmark. */
-const Lockup = ({ local }) => {
-  const tile = easeOutBack(span(local, 6, 14), 1.3);
-  const tileOpacity = clamp01(span(local, 6, 5));
-  const letters = COPY.wordmark.split("");
-  const tagline = easeOutCubic(span(local, 50, 16));
-
+/** The flare that carries the cut from the furnace to the result. */
+const Flare = ({ frame }) => {
+  const up = easeInCubic(span(frame, 458, 22));
+  const down = easeOutCubic(span(frame, 480, 26));
+  const value = frame < 480 ? up * 0.94 : 0.94 * (1 - down);
+  if (value <= 0.002) return null;
   return (
     <AbsoluteFill
       style={{
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "column",
-        gap: 64,
+        background: `radial-gradient(circle at 50% 62%, ${COLOR.whiteHot} 0%, ${COLOR.gold} 20%, ${COLOR.accentHot} 46%, ${COLOR.accent} 74%, rgba(228, 74, 10, 0.6) 100%)`,
+        opacity: value,
       }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 56 }}>
-        <div
-          style={{
-            width: 300,
-            height: 300,
-            borderRadius: 68,
-            background: `linear-gradient(140deg, ${COLOR.tileFrom}, ${COLOR.tileTo})`,
-            border: `2px solid ${COLOR.tileEdge}`,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: tileOpacity,
-            transform: `scale(${0.72 + 0.28 * tile})`,
-            boxShadow: "0 30px 80px rgba(0, 0, 0, 0.55)",
-          }}
-        >
-          <FurnaceMark local={local} size={236} officialOpacity={span(local, 64, 10)} />
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline" }}>
-          {letters.map((letter, index) => {
-            const t = span(local, 34 + index * 4, 12);
-            const settle = easeOutBack(t, 1.5);
-            return (
-              <span
-                key={`${letter}-${index}`}
-                style={{
-                  fontFamily: FONT.wordmark,
-                  fontSize: 186,
-                  lineHeight: 1,
-                  color: COLOR.ivory,
-                  opacity: clamp01(t * 2.2),
-                  transform: `translateY(${(1 - settle) * 46}px)`,
-                  display: "inline-block",
-                }}
-              >
-                {letter}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-      <div
-        style={{
-          fontFamily: FONT.sans,
-          fontWeight: 500,
-          fontSize: 36,
-          letterSpacing: "-0.01em",
-          color: "rgba(250, 248, 244, 0.82)",
-          opacity: tagline,
-          transform: `translateY(${(1 - tagline) * 18}px)`,
-        }}
-      >
-        {COPY.tagline}
-      </div>
-    </AbsoluteFill>
+    />
   );
 };
 
@@ -206,30 +142,90 @@ export const FilmScene = ({ frame, onAutoLayoutReady }) => {
     onAutoLayoutReady?.();
   }, [onAutoLayoutReady]);
 
-  // One scroll carries the home page out and the findings page in.
-  const scrollT = span(frame, SHOT.findings.from, 12);
-  const scroll = whip(scrollT);
-  const scrollBlur = Math.sin(Math.PI * scrollT) * 9;
-  const lockupLocal = frame - SHOT.lockup.from;
-  const covered = lockupLocal >= 12;
+  const inA = frame < SHOT.result.from;
+  const camera = cameraAt(inA ? CAMERA_A : CAMERA_B, frame);
+
+  // the beam crosses the row, then parks and fades
+  const beamT = easeInOutCubic(span(frame, BEAM_FROM, BEAM_TO - BEAM_FROM));
+  const beamX = lerp(210, 1710, beamT);
+  const beamOpacity =
+    clamp01(span(frame, BEAM_FROM, 6)) * (1 - span(frame, BEAM_TO + 4, 14));
+
+  // the fire: it answers every cell that lands in it, then roars into the cut
+  const feedFlare = CELL_X.reduce(
+    (most, _, index) =>
+      Math.max(most, pulse(frame, FEED_FROM + index * FEED_STAGGER + FEED_FALL - 2, 11)),
+    0
+  );
+  const roar = easeInCubic(span(frame, 436, 40));
+  const flare = Math.max(feedFlare, roar);
+
+  const furnaceOn = frame >= 288 && frame < SHOT.result.from;
+  const heat = easeOutCubic(span(frame, 288, 30));
+
+  // the room's light follows the action
+  const glowY = inA ? lerp(52, 78, easeInOutCubic(span(frame, 296, 46))) : lerp(78, 50, easeOutCubic(span(frame, 480, 40)));
+  const glow = inA
+    ? 0.75 + 0.35 * flare
+    : 0.85 + 0.2 * Math.sin((frame - 480) * 0.05);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: COLOR.ivory, overflow: "hidden" }}>
-      {!covered && frame < SHOT.findings.to ? (
-        <div style={{ position: "absolute", inset: 0, transform: `translateY(${-1300 * scroll}px)` }}>
-          <HeroShot frame={frame} blur={scrollBlur} />
-        </div>
+    <AbsoluteFill style={{ backgroundColor: COLOR.night, overflow: "hidden" }}>
+      <Audio src={staticFile("audio/score.wav")} />
+
+      <Atmosphere
+        frame={frame}
+        glow={glow}
+        glowY={glowY}
+        embers={frame >= LOCKUP_FROM ? 0.55 : 1}
+        lattice={frame >= LOCKUP_FROM ? 0.35 : 1}
+        drift={camera.ty}
+      />
+
+      {/* the stage: everything the camera looks at */}
+      {frame < SHOT.proof.to ? (
+        <AbsoluteFill
+          style={{
+            transform: `translateY(${camera.ty}px) scale(${camera.scale})`,
+            transformOrigin: "50% 50%",
+            opacity: 1 - span(frame, SHOT.proof.to - 16, 14),
+          }}
+        >
+          <Floor
+            draw={inA ? easeOutCubic(span(frame, 20, 40)) : 1}
+            opacity={
+              inA
+                ? 1 - span(frame, 420, 40)
+                : 1 - span(frame, 700, 30)
+            }
+          />
+          {furnaceOn ? <FurnaceBack frame={frame} heat={heat} flare={flare} /> : null}
+          <CellRow
+            stateAt={inA ? cellStateA(frame) : cellStateB(frame, beamX)}
+          />
+          {furnaceOn ? <FurnaceFront frame={frame} heat={heat} flare={flare} /> : null}
+          {!inA && beamOpacity > 0.001 ? (
+            <Beam x={beamX} opacity={beamOpacity} />
+          ) : null}
+        </AbsoluteFill>
       ) : null}
 
-      {!covered && frame >= SHOT.findings.from ? (
-        <div style={{ position: "absolute", inset: 0, transform: `translateY(${1300 * (1 - scroll)}px)` }}>
-          <FindingsShot frame={frame} blur={scrollBlur} />
-        </div>
+      <Flare frame={frame} />
+
+      {frame >= SHOT.proof.from - 2 && frame < SHOT.proof.to + 2 ? (
+        <ProofCards frame={frame} />
       ) : null}
 
-      {frame >= 104 ? <CaptionBand frame={frame} /> : null}
+      <Supers frame={frame} />
+      <CaptionBand frame={frame} />
 
-      {frame >= SHOT.lockup.from + 6 ? <Lockup local={lockupLocal} /> : null}
+      {frame >= LOCKUP_FROM ? (
+        <Lockup local={frame - LOCKUP_FROM} length={DURATION_FRAMES - LOCKUP_FROM} />
+      ) : null}
+
+      <Lens strength={frame >= LOCKUP_FROM ? 0.7 : 1} />
     </AbsoluteFill>
   );
 };
+
+export { easeOutQuint };
