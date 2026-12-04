@@ -26,7 +26,7 @@ others) instead of living in an email.
 > tool's first useful outputs were about other people's code, not my own.
 >
 > I work alone on it. `assay` is the tool, on PyPI as `assay-bittensor`; as2ay is
-> the reading side — the markets terminal and the dated reports.
+> the reading side.
 
 ## What the owner still has to decide
 

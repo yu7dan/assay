@@ -13,8 +13,15 @@ The original decision made `as2ay` the visual mark and `assay` the technical
 identifier. It was recorded before anything was published, and the surfaces a judge
 actually meets are the ones that decide: the HackQuest project is called `assay`,
 the PyPI distribution is `assay-bittensor`, both films are titled `assay`, and the
-repository is `assay`. One surface — the site's wordmark — said `as2ay`. Three to
-one, and the one was the surface a judge sees *after* deciding to look.
+repository and the command are `assay`. Two surfaces said `as2ay`: the README's
+H1 and the site's wordmark. So it is two against two by count — and the count is not
+what decides it.
+
+What decides it is the order a judge meets the surfaces: the submission page and
+the two film titles both say `assay`, and they come first. Making `as2ay` the
+wordmark would mean re-rendering both films to match, and then the inconsistency
+just moves to the submission page — unless the project name changes too, which is a
+field on the owner's account and not worth it.
 
 So: **`assay` everywhere a person reads.** `as2ay` survives as the name of the
 reading-side product (the markets terminal and the dated reports) and as a
