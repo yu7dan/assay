@@ -165,6 +165,16 @@ def check_sr25519_roundtrip() -> Check:
     except Exception as exc:  # pragma: no cover
         return Check("sr25519 roundtrip", "FAIL", str(exc))
 
+    # Same rule as the ed25519 check above: a stubbed backend cannot sign or
+    # verify, and an environment that cannot verify is a SKIP, not a failure.
+    if not isinstance(kp.ss58_address, str) or kp.ss58_address.startswith("<stub "):
+        return Check(
+            "sr25519 roundtrip",
+            "SKIP",
+            "bittensor is stubbed in this environment — install the chain extra "
+            "(`pip install assay-bittensor[chain]`) to sign and verify",
+        )
+
     if kp.ss58_address != ALICE_SR:
         return Check("sr25519 address derivation", "FAIL", f"got {kp.ss58_address}")
     if ok:
