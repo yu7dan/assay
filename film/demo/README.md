@@ -46,6 +46,20 @@ silently:
   Strings that are ours rather than the tool's (the re-columned table headers,
   the `captured … · excerpt` label, the paper notes) are tracked separately and
   are not held to that rule.
+- **A re-colummed table may move a value, never reorder one.** On every frame
+  the tokens drawn as terminal text must appear in the same order as in the
+  capture they came from, so a re-columned table cannot drift out of the tool's
+  order.
+- **A terminal card carries only that shot's capture.** Every string drawn
+  inside a card must be a substring of the capture that shot was cut from (or
+  of its `.cmd`), or be in the `OURS` list in `render.js` — the shell prompt,
+  the three re-columned column names, the `captured … · excerpt` label — or be a
+  caption. Checking against the shot's own capture is the point: `verdict` is a
+  word in `check.txt`, and it must not pass as a column name in a table cut
+  from `template.txt`, which never prints it.
+- **Terminal text stays inside its card.** The shots that quote a capture on
+  paper (`s05`, `s06`, the two commands on the close) are the only exceptions.
+  This catches a card drawn shorter than the rows it holds.
 - **The finding is in the film.** The official template's `3 of 7 scenarios
   broke your mechanism` line is in the capture *and* is drawn.
 - **No banned jargon** in body copy or captions, and **no version number**

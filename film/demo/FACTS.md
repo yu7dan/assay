@@ -25,22 +25,22 @@ ones above.
 - **The candidate scores in `assay check` (14 / 12 / 9) and the "within 2
   points" clause.** pi ruled that the refusal path depends on the machine, so
   those numbers are a property of this run and not of the subnet. The film
-  shows the scanner's *reasons*, which carry no score, and the two lines below
-  that one — the whole sentence "picking one would be a guess dressed as a
-  finding. Name the function explicitly with --function if you know which one
-  is the rule." The card is labelled `excerpt` because the line that carries
-  the scores is not on screen.
+  shows the scanner's *reasons*, which carry no score, and one complete
+  sentence from the paragraph below — "Name the function explicitly with
+  --function if you know which one is the rule." — re-flowed onto a single row
+  from the two capture lines it straddles. The card is labelled `excerpt`
+  because the rest of that paragraph is not on screen.
 - **The `assay scan` header ("8 of 133 subnets the chain listed") and its
   footer (medians, coverage).** They drift between runs. The half of that
   header which is not a number — "ranked by reward shape among miners that
   actually get paid" — *is* on screen: without it the table reads as "the eight
   weakest subnets", which is not what the tool said.
-- **The rest of `assay scan`'s commentary** — the `gini_all` definition, the
-  `~` note and the closing paragraphs. The two `gini` columns themselves are on
-  screen, exactly as printed, with the tool's own two-line definition of
-  `gini*` underneath them: pi's rule is that a term may appear once it is
-  explained, and a table whose columns were dropped and re-spaced would be a
-  redrawn table rather than the tool's output.
+- **The rest of `assay scan`'s commentary** — the closing paragraphs. The two
+  `gini` columns and the `~` marker are on screen, exactly as printed, and so
+  are the tool's own five "how to read this" lines that define `gini*`,
+  `gini_all` and `~`: pi's rule is that a term may appear once it is explained,
+  and a table whose columns were dropped and re-spaced would be a redrawn table
+  rather than the tool's output.
 - **Exit codes.** pi's rule is that a caption carries the meaning of an exit
   code, not the number. The film therefore says "3 of 7 scenarios broke your
   mechanism", "all scenarios held" and "No verdict" — the tool's own words —
@@ -58,8 +58,8 @@ Every terminal string on screen is a verbatim substring of a file in
 | `template.txt` | the `$ …` line, the seven verdict / scenario / criterion / value rows, the three `✗` lines, the summary line |
 | `hardened.txt` | the same, for the control |
 | `consensus.txt` | the `$ …` line, the validator-side header, the three rows, `2 informational (measured, not gated):`, `all scenarios held.`, and the phrase `Those numbers measure stake concentration, not your code.` |
-| `check.txt` | the `$ …` line, the chain-published repository line, the four scanner reasons, the two lines carrying "picking one would be a guess dressed as a finding. Name the function explicitly with --function if you know which one is the rule.", `could not reproduce this mechanism`, the four-line "Nothing is wrong with the subnet" paragraph, and the two-line "No verdict" paragraph |
-| `scan.txt` | the `$ …` line, the phrase "ranked by reward shape among miners that actually get paid", the column header, the eight rows exactly as printed, and the tool's own two-line `gini*` definition |
+| `check.txt` | the `$ …` line, the chain-published repository line, the four scanner reasons, the sentence "Name the function explicitly with --function if you know which one is the rule." (drawn as the two verbatim pieces it is made of, on one row), `could not reproduce this mechanism`, the four-line "Nothing is wrong with the subnet" paragraph, and the two-line "No verdict" paragraph |
+| `scan.txt` | the `$ …` line, the phrase "ranked by reward shape among miners that actually get paid", the column header, the eight rows exactly as printed, and the tool's own five "how to read this" lines defining `gini*`, `gini_all` and `~` |
 
 `captures/*.cmd` records the exact command line that was run, and the film draws
 that string rather than a retyped one. `captures/SHA256SUMS` holds the hashes of

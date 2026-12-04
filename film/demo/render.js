@@ -58,10 +58,11 @@ const trackEdge = (y) => {
 // 'chrome'— the shell prompt and the capture-date label; neither of the above
 let MODE = 'body';
 let TEXT = [];
+let SHOT_ID = '';
 function instrument(ctx) {
   const orig = ctx.fillText.bind(ctx);
   ctx.fillText = (str, x, y, ...rest) => {
-    TEXT.push({ s: String(str), term: MODE === 'term' });
+    TEXT.push({ s: String(str), term: MODE === 'term', card: inCard(x, y), sid: SHOT_ID });
     return orig(str, x, y, ...rest);
   };
 }
@@ -241,16 +242,23 @@ function parseList(name) {
 // table may show fewer lines than the capture but may not be redrawn: the
 // columns keep the spacing the tool printed, so nothing is re-aligned here.
 // What the film leaves out is the line that counts the subnets the chain
-// listed and the footer of medians — both drift between runs — and the two
-// glosses it does not need. The `gini*` gloss is kept, because the film shows
-// that column and a term that appears unexplained is noise to a judge.
+// listed and the footer of medians — both drift between runs — and the closing
+// paragraphs. The tool's own "how to read this" lines for `gini*`, `gini_all`
+// and `~` are kept: every term that appears on the card is defined on the card.
 const SCAN_LINES = (() => {
   const L = cap('scan').lines;
   const header = L.find((l) => /^netuid\s+subnet\s+paid\s+paid%/.test(l.trim()));
   const rows = L.filter((l) => /^\s*\d+\s+\S+\s+\d+\s+[\d.]+%\s+[\d.]+%/.test(l));
-  const gloss = L.filter((l) => /^\s*gini\*\s+concentration/.test(l) || /^\s*set splits reward/.test(l));
+  const gloss = L.filter(
+    (l) =>
+      /^\s*gini\*\s+concentration/.test(l) ||
+      /^\s*set splits reward/.test(l) ||
+      /^\s*gini_all\s+concentration/.test(l) ||
+      /^\s*subnets have hundreds of slots/.test(l) ||
+      /^\s*~\s+fewer than 3 paid miners/.test(l)
+  );
   const ranked = 'ranked by reward shape among miners that actually get paid';
-  if (!header || rows.length !== 8 || gloss.length !== 2 || !L.some((l) => l.includes(ranked))) {
+  if (!header || rows.length !== 8 || gloss.length !== 5 || !L.some((l) => l.includes(ranked))) {
     throw new Error('the scan capture is not the shape this film was cut for');
   }
   return { header, rows, gloss, ranked };
@@ -289,6 +297,20 @@ const CAPTURED = (() => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 })();
 
+// The only words of ours that may appear inside a terminal card: the column
+// names of a re-columned table — the tool prints the same three words, but at
+// its own x positions — and the capture-date / excerpt label. Everything else
+// inside a card has to be the tool's own text. This is the list that catches a
+// word the tool never printed, like a "verdict" column header.
+const OURS = new Set([
+  '$', // the shell prompt in front of the command
+  'scenario',
+  'criterion',
+  'value',
+  'excerpt',
+  `captured ${CAPTURED} · excerpt`,
+]);
+
 // --------------------------------------------------------------- terminal ----
 const TX0 = M + 40; // left edge of terminal text
 const TX1 = W - M - 40; // right edge of terminal text
@@ -303,7 +325,14 @@ function fit(ctx, str, maxW, px, weight = 500) {
   return s + '…';
 }
 
-function termCard(ctx, y0, y1, p) {
+// The card region, so the check can ask what was drawn inside a terminal card.
+// `extent` is how tall the card will get; a card that grows registers its full
+// height from the first frame.
+let CARDS = [];
+const inCard = (x, y) => CARDS.some((c) => x >= c.x0 - 4 && x <= c.x1 + 4 && y >= c.y0 - 4 && y <= c.y1 + 4);
+
+function termCard(ctx, y0, y1, p, extent = y1) {
+  CARDS.push({ x0: M, x1: W - M, y0, y1: extent });
   if (p <= 0) return;
   const h = (y1 - y0) * SNAP(p);
   ctx.save();
@@ -389,17 +418,16 @@ function runTable(ctx, name, rows, y0, p, opts = {}) {
   const xC = TX0 + 150 + 300;
   const xVal = TX1;
   const hp = clamp(p * 3);
-  // The four column headers are ours: the capture's own table is wider than
-  // the frame, so its rows are re-columned at fixed x and the header has to
-  // move with them. Body copy, not terminal text — but every value under them
-  // is read from the capture and is checked as such.
+  // The column names are ours to place: the capture's own table is wider than
+  // the frame, so its rows are re-columned at fixed x and the names have to
+  // move with them. They are the tool's own words, and they are in OURS. The
+  // first column has no name, because the tool prints none.
   const prev = MODE;
   MODE = 'body';
   ctx.save();
   ctx.globalAlpha = hp;
   ctx.font = font(500, 20, MONO);
   ctx.fillStyle = TERM_DIM;
-  ctx.fillText('verdict', xV, y0);
   ctx.fillText('scenario', xS, y0);
   ctx.fillText('criterion', xC, y0);
   ctx.textAlign = 'right';
@@ -820,14 +848,23 @@ const CHECK_REASONS = [
   '· lives in weights.py',
   '· returns a computed number',
 ].map((f) => findLine('check', f));
-// The refusal's own way out. These two capture lines carry the whole sentence
-// "picking one would be a guess dressed as a finding. Name the function
-// explicitly with --function if you know which one is the rule." The line above
-// them carries the two candidate scores, which are a property of this machine
-// and not of the subnet, so it stays out — and the card says it is an excerpt.
-const CHECK_AMBIGUOUS = ['picking one would be a guess', 'explicitly with --function'].map((f) =>
-  findLine('check', f)
-);
+// The refusal's own way out, as one complete sentence: "Name the function
+// explicitly with --function if you know which one is the rule." pi's ruling is
+// that the excerpt starts here rather than a line earlier, so the screen never
+// opens on a clause with no subject. The sentence straddles two capture lines,
+// so it is drawn as two verbatim pieces on one row — re-flowing a line is
+// allowed, retyping one is not. Nothing above it is shown: the line that
+// carries the two candidate scores is a property of this machine, not of the
+// subnet, and the card is labelled an excerpt for exactly that reason.
+const CHECK_WAY_OUT = (() => {
+  const a = findLine('check', 'picking one would be a guess');
+  const b = findLine('check', 'explicitly with --function');
+  const head = a.slice(a.indexOf('Name the function'));
+  if (!head || !b.startsWith('explicitly with --function')) {
+    throw new Error('the check capture no longer carries the --function sentence');
+  }
+  return [head, b];
+})();
 const CHECK_QUOTE = [
   'Nothing is wrong with the subnet.',
   'found (src/danilabs_validator',
@@ -851,13 +888,13 @@ function s09_check(ctx, t, s) {
     cueTime('s09_check', 3),
     cueTime('s09_check', 4),
   ];
-  const bottoms = [388, 512, 620, 760, 820];
+  const bottoms = [388, 512, 598, 760, 820];
   let bottom = y0 + (bottoms[0] - y0) * seg(lt, 0.2, 0.7);
   for (let i = 1; i < bottoms.length; i++) {
     const p = snap(t, lands[i] - 0.1, 0.3);
     if (p > 0) bottom = bottoms[i - 1] + (bottoms[i] - bottoms[i - 1]) * p;
   }
-  termCard(ctx, y0, bottom, 1);
+  termCard(ctx, y0, bottom, 1, bottoms[bottoms.length - 1]);
   const hair = (y, p) => {
     if (p <= 0) return;
     ctx.fillStyle = TERM_RULE;
@@ -880,20 +917,29 @@ function s09_check(ctx, t, s) {
     termRow(ctx, 390 + i * 28, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(pr * 2 - i * 0.4), 20);
   });
   hair(488, clamp(pr * 2));
-  // "Here it found a candidate, and could not reproduce it" — the ambiguity and
-  // the way out of it, then the tool's own one-line verdict on the candidate
+  // "Here it found a candidate, and could not reproduce it" — the way out of
+  // the ambiguity, then the tool's own one-line verdict on the candidate
   const p2 = snap(t, lands[2], 0.3);
-  CHECK_AMBIGUOUS.forEach((ln, i) => {
-    termRow(ctx, 514 + i * 28, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p2 * 2 - i * 0.4), 20);
-  });
+  ctx.font = font(500, 20, MONO);
+  const wayOutX = TX0 + ctx.measureText(CHECK_WAY_OUT[0] + ' ').width;
   termRow(
     ctx,
-    584,
+    514,
+    [
+      { text: CHECK_WAY_OUT[0], x: TX0, color: TERM_DIM, px: 20 },
+      { text: CHECK_WAY_OUT[1], x: wayOutX, color: TERM_DIM, px: 20 },
+    ],
+    clamp(p2 * 2),
+    20
+  );
+  termRow(
+    ctx,
+    558,
     [{ text: findLine('check', 'could not reproduce this mechanism'), x: TX0, color: SIGNAL, weight: 700 }],
     clamp(p2 * 2 - 0.6),
     23
   );
-  hair(600, clamp(p2 * 2 - 0.6));
+  hair(576, clamp(p2 * 2 - 0.6));
   // "So it refuses, and says plainly that nothing is wrong with the subnet"
   const p3 = snap(t, lands[3], 0.3);
   CHECK_QUOTE.forEach((ln, i) => {
@@ -927,7 +973,13 @@ function s10_consensus(ctx, t, s) {
   revealText(ctx, M, 196, 'The validator side.', 700, 58, snap(lt, 0.3, 0.5));
   const y0 = 300;
   const y1 = 880;
-  termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));
+  // The card grows when the last block arrives, so the middle of the shot is
+  // not a tall black slab with three rows at the top of it.
+  const land = cueTime('s10_consensus', 2);
+  let bottom = y0 + (680 - y0) * seg(lt, 0.2, 0.7);
+  const pg = snap(t, land - 0.1, 0.3);
+  if (pg > 0) bottom = 680 + (y1 - 680) * pg;
+  termCard(ctx, y0, bottom, 1, y1);
   MODE = 'term';
   termCmd(ctx, y0 + 50, 'consensus', snap(lt, 0.5, 0.3), 24);
   termRow(
@@ -948,7 +1000,6 @@ function s10_consensus(ctx, t, s) {
   ctx.globalAlpha = clamp(seg(lt, 1.0, 1.4));
   ctx.font = font(500, 20, MONO);
   ctx.fillStyle = TERM_DIM;
-  ctx.fillText('verdict', TX0, y0 + 166);
   ctx.fillText('scenario', xS, y0 + 166);
   ctx.fillText('criterion', xC, y0 + 166);
   ctx.textAlign = 'right';
@@ -1003,8 +1054,8 @@ function s11_scan(ctx, t, s) {
   const lt = t - s.t0;
   note(ctx, M, 118, 'step 6 — the network itself', snap(lt, 0.15, 0.35));
   revealText(ctx, M, 196, 'Where the reward actually goes.', 700, 58, snap(lt, 0.3, 0.5));
-  const y0 = 300;
-  const y1 = 836;
+  const y0 = 290;
+  const y1 = 868;
   termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));
   const hair = (y, p) => {
     if (p <= 0) return;
@@ -1012,34 +1063,34 @@ function s11_scan(ctx, t, s) {
     ctx.fillRect(TX0, y, (TX1 - TX0) * clamp(p), 1);
   };
   MODE = 'term';
-  termCmd(ctx, y0 + 48, 'scan', snap(lt, 0.5, 0.3), 24);
+  termCmd(ctx, y0 + 44, 'scan', snap(lt, 0.5, 0.3), 24);
   // What the ranking means, in the capture's own words — without the count of
   // subnets the chain listed, which is a different number every day. Without
   // this half-line the table reads as "the eight weakest subnets", which is
   // not what the tool said.
   termRow(
     ctx,
-    y0 + 84,
+    y0 + 78,
     [{ text: SCAN_LINES.ranked, x: TX0, color: TERM_FG, px: 20 }],
     snap(lt, 0.7, 0.35),
     20
   );
-  hair(y0 + 100, seg(lt, 0.9, 1.3));
+  hair(y0 + 92, seg(lt, 0.9, 1.3));
   const px = 20;
   ctx.save();
   ctx.globalAlpha = clamp(seg(lt, 0.9, 1.3));
   ctx.font = font(500, px, MONO);
   ctx.fillStyle = TERM_DIM;
-  ctx.fillText(SCAN_LINES.header, TX0, y0 + 134);
+  ctx.fillText(SCAN_LINES.header, TX0, y0 + 122);
   ctx.restore();
-  track(y0 + 134, px);
-  hair(y0 + 150, seg(lt, 0.9, 1.3));
+  track(y0 + 122, px);
+  hair(y0 + 136, seg(lt, 0.9, 1.3));
   // The rows are drawn as the tool printed them, spaces and all: the columns
   // keep the capture's own alignment, so no value is re-aligned by us.
   SCAN_LINES.rows.forEach((ln, i) => {
     const rp = clamp(seg(lt, 1.1, 2.8) * (SCAN_LINES.rows.length + 1) - i);
     if (rp <= 0) return;
-    const y = y0 + 184 + i * 34;
+    const y = y0 + 166 + i * 30;
     const m = ln.match(/^(\s*\d+\s+\S+\s+\d+\s+[\d.]+%\s+[\d.]+%\s+\S+\s+\S+\s+)(.+)$/);
     const head = m[1];
     const reading = m[2];
@@ -1054,14 +1105,15 @@ function s11_scan(ctx, t, s) {
     ctx.restore();
     track(y, px);
   });
-  hair(y0 + 442, clamp(seg(lt, 2.6, 3.0)));
-  // The tool's own definition of the one column whose name is not plain
-  // English. A term that appears unexplained is noise to a judge.
+  hair(y0 + 412, clamp(seg(lt, 2.6, 3.0)));
+  // The tool's own "how to read this" lines, for every term on the card whose
+  // name is not plain English: gini*, gini_all and the ~ marker. A term that
+  // appears unexplained is noise to a judge.
   const gp = snap(lt, 3.2, 0.4);
   SCAN_LINES.gloss.forEach((ln, i) => {
-    termRow(ctx, y0 + 476 + i * 30, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(gp * 2 - i * 0.4), 20);
+    termRow(ctx, y0 + 442 + i * 26, [{ text: ln, x: TX0, color: TERM_DIM, px: 19 }], clamp(gp * 2.4 - i * 0.4), 19);
   });
-  excerptTag(ctx, y0 + 48, snap(lt, 1.2, 0.5), true);
+  excerptTag(ctx, y0 + 44, snap(lt, 1.2, 0.5), true);
   MODE = 'body';
 }
 
@@ -1133,6 +1185,8 @@ function renderFrame(t) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
   instrument(ctx);
+  CARDS = [];
+  SHOT_ID = shotAt(t).id;
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
   const s = shotAt(t);
@@ -1149,7 +1203,9 @@ function renderFrame(t) {
 function probe(t) {
   LOW = 0;
   TEXT = [];
+  CARDS = [];
   const s = shotAt(t);
+  SHOT_ID = s.id;
   const fn = SHOTS[s.id];
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -1216,10 +1272,37 @@ if (require.main === module) {
     let worstT = 0;
     const offenders = [];
     const all = [];
+    // Which capture each terminal shot draws from. Used by the row-order rule
+    // below: re-columning a table may move a value, never reorder one.
+    const SHOT_CAPTURE = {
+      s03_list: 'list',
+      s04_template: 'template',
+      s05_who: 'template',
+      s06_fail: 'template',
+      s07_hardened: 'hardened',
+      s09_check: 'check',
+      s10_consensus: 'consensus',
+      s11_scan: 'scan',
+    };
+    const perShot = {};
+    const perShotCard = {};
     for (let i = 0; i < n; i++) {
       const t = i / fps;
       const { low, text } = probe(t);
       all.push(...text);
+      const sid = shotAt(t).id;
+      if (SHOT_CAPTURE[sid]) {
+        const drawn = text
+          .filter((e) => e.term)
+          .map((e) => e.s)
+          .join('\u0001');
+        (perShot[sid] = perShot[sid] || new Set()).add(drawn);
+        const inCardText = text
+          .filter((e) => e.card)
+          .map((e) => e.s)
+          .join('\u0001');
+        (perShotCard[sid] = perShotCard[sid] || new Set()).add(inCardText);
+      }
       if (low > worst) {
         worst = low;
         worstT = t;
@@ -1288,6 +1371,105 @@ if (require.main === module) {
       process.exit(1);
     }
     console.log(`OK: all ${terms.size} distinct terminal strings are verbatim from the capture files`);
+
+    // Rule: a terminal card may only carry the text of the capture that shot
+    // was cut from. Every string drawn inside a card has to be a substring of
+    // that capture or of its .cmd (a row cut with an ellipsis is a substring
+    // too), or be in OURS, or be a caption. Checking against the shot's own
+    // capture rather than against all of them is the point: "verdict" is a
+    // word in check.txt, and it must not pass as a column name in a table cut
+    // from template.txt, which never prints it.
+    const norm = (s) =>
+      s
+        .replace(/…$/, '')
+        .trim()
+        .replace(/\s+/g, ' ');
+    const captionTexts = new Set(CAPTIONS.map((c) => norm(c.text)));
+    const notFromTool = [];
+    let cardStrings = 0;
+    for (const [sid, name] of Object.entries(SHOT_CAPTURE)) {
+      const src = norm(cap(name).raw) + ' ' + norm(cap(name).cmd);
+      const seen = new Set();
+      for (const drawn of perShotCard[sid] || []) {
+        for (const s of drawn.split('\u0001')) {
+          if (seen.has(s)) continue;
+          seen.add(s);
+          cardStrings++;
+          const n = norm(s);
+          if (!n || OURS.has(n) || captionTexts.has(n)) continue;
+          if (!src.includes(n)) notFromTool.push(`${sid}: ${JSON.stringify(s)}`);
+        }
+      }
+    }
+    if (notFromTool.length) {
+      console.log('FAIL: text inside a terminal card that the tool did not print');
+      notFromTool.forEach((s) => console.log('  ' + s));
+      process.exit(1);
+    }
+    console.log(`OK: all ${cardStrings} strings inside a card come from that shot's capture, or are ours by list`);
+
+    // Rule: terminal text belongs inside its card. The shots that quote a
+    // capture on paper — s05's three rows, s06's summary line, the two commands
+    // on the close — are the only exceptions. This catches a card that is drawn
+    // shorter than the rows it holds.
+    const ON_PAPER = new Set(['s05_who', 's06_fail', 's12_close']);
+    const outside = [];
+    for (const e of all) {
+      if (!e.term || e.card) continue;
+      const sid = e.sid;
+      if (sid && !ON_PAPER.has(sid)) outside.push(`${sid}: ${JSON.stringify(e.s)}`);
+    }
+    if (outside.length) {
+      console.log('FAIL: terminal text drawn outside its card');
+      [...new Set(outside)].slice(0, 8).forEach((s) => console.log('  ' + s));
+      process.exit(1);
+    }
+    console.log('OK: no terminal text is drawn outside its card');
+
+    // Rule: a re-colummed table may move a value, never reorder one. On every
+    // frame, the tokens drawn as terminal text, in the order they are drawn,
+    // must appear in the same order in the capture they came from. This is what
+    // keeps a re-colummed table from quietly drifting out of the tool's order.
+    const toks = (s) =>
+      s
+        .replace(/…$/, '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    const cmdBlobs = fs
+      .readdirSync(dir)
+      .filter((f) => /\.cmd$/.test(f))
+      .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    const refCache = {};
+    const orderBad = [];
+    for (const [sid, name] of Object.entries(SHOT_CAPTURE)) {
+      const ref = refCache[name] || (refCache[name] = toks(cap(name).raw));
+      for (const drawn of perShot[sid] || []) {
+        const seq = [];
+        for (const s of drawn.split('\u0001')) {
+          const t = s.replace(/…$/, '').trim();
+          if (!t) continue;
+          // the command line is recorded in the .cmd file, not in the output
+          if (cmdBlobs.some((b) => b.includes(t))) continue;
+          seq.push(...toks(t));
+        }
+        let i = 0;
+        for (const tk of seq) {
+          while (i < ref.length && ref[i] !== tk) i++;
+          if (i >= ref.length) {
+            orderBad.push({ sid, tk, drawn });
+            break;
+          }
+          i++;
+        }
+      }
+    }
+    if (orderBad.length) {
+      console.log('FAIL: terminal text drawn out of the order the capture has it in');
+      orderBad.slice(0, 8).forEach((o) => console.log(`  ${o.sid}: ${JSON.stringify(o.tk)}`));
+      process.exit(1);
+    }
+    console.log('OK: every terminal token is drawn in the capture\'s own order');
 
     // Rule: the finding the film exists to show is in the film.
     const tplSummary = summaryLine('template');
