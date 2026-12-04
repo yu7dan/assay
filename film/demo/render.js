@@ -802,44 +802,44 @@ function s09_check(ctx, t, s) {
   const lt = t - s.t0;
   note(ctx, M, 118, 'step 4 — point it at a repository', snap(lt, 0.15, 0.35));
   revealText(ctx, M, 196, 'Subnet two’s published code.', 700, 58, snap(lt, 0.3, 0.5));
-  const y0 = 300;
-  const y1 = 880;
+  const y0 = 290;
+  const y1 = 846;
   termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));
   MODE = 'term';
   termCmd(ctx, y0 + 50, 'check', snap(lt, 0.5, 0.3), 24);
   const p1 = snap(lt, 0.9, 0.35);
   termRow(
     ctx,
-    y0 + 96,
+    y0 + 94,
     [{ text: fit(ctx, findLine('check', 'publishes'), TX1 - TX0, 21), x: TX0, color: TERM_DIM, px: 21 }],
     p1,
     21
   );
   ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, y0 + 116, (TX1 - TX0) * clamp(seg(lt, 0.9, 1.3)), 1);
+  ctx.fillRect(TX0, y0 + 112, (TX1 - TX0) * clamp(seg(lt, 0.9, 1.3)), 1);
   // the scanner's reasons, arriving with "and looks for the rule"
   const pr = snap(t, cueTime('s09_check', 1), 0.4);
   CHECK_REASONS.forEach((ln, i) => {
-    termRow(ctx, y0 + 150 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(pr * 2 - i * 0.4), 20);
+    termRow(ctx, 434 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(pr * 2 - i * 0.4), 20);
   });
   ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, 566, (TX1 - TX0) * clamp(seg(lt, 3.0, 3.4)), 1);
+  ctx.fillRect(TX0, 548, (TX1 - TX0) * clamp(seg(lt, 3.0, 3.4)), 1);
   const p2 = snap(t, cueTime('s09_check', 2), 0.4);
   termRow(
     ctx,
-    604,
+    586,
     [{ text: findLine('check', 'could not reproduce this mechanism'), x: TX0, color: SIGNAL, weight: 700 }],
     p2,
     24
   );
   const p3 = snap(t, cueTime('s09_check', 3), 0.4);
   CHECK_QUOTE.forEach((ln, i) => {
-    termRow(ctx, 646 + i * 32, [{ text: ln, x: TX0, color: TERM_FG, px: 20 }], clamp(p3 * 2 - i * 0.4), 20);
+    termRow(ctx, 624 + i * 32, [{ text: ln, x: TX0, color: TERM_FG, px: 20 }], clamp(p3 * 2 - i * 0.4), 20);
   });
   ctx.fillStyle = TERM_RULE;
-  ctx.fillRect(TX0, 762, (TX1 - TX0) * clamp(seg(lt, 4.4, 4.8)), 1);
+  ctx.fillRect(TX0, 738, (TX1 - TX0) * clamp(seg(lt, 4.4, 4.8)), 1);
   CHECK_VERDICT.forEach((ln, i) => {
-    termRow(ctx, 796 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p3 * 2 - 0.6 - i * 0.4), 20);
+    termRow(ctx, 772 + i * 32, [{ text: ln, x: TX0, color: TERM_DIM, px: 20 }], clamp(p3 * 2 - 0.6 - i * 0.4), 20);
   });
   MODE = 'chrome';
   ctx.save();
@@ -852,6 +852,17 @@ function s09_check(ctx, t, s) {
   ctx.restore();
   track(y0 + 50, 18);
   MODE = 'body';
+  // pi's ruling: the refusal path depends on the machine, so the screen says it
+  // is a record of one refusal and not a reproducible demo.
+  note(
+    ctx,
+    M,
+    880,
+    'one refusal, recorded on this machine — the path depends on what is installed',
+    snap(lt, 2.2, 0.5),
+    GREY,
+    24
+  );
 }
 
 // 10 — step 5: the validator side.

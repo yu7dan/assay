@@ -121,6 +121,7 @@ something the film already shows.
 | "a refusal is a result, not a failure" | `docs/FINDINGS.md` — "A refusal is a result." |
 | "that sentence is about the rule, not about the tool" | the summary line under the FAIL sentence |
 | "captured 2026-12-05" | the date the two live-chain captures were taken |
+| "one refusal, recorded on this machine — the path depends on what is installed" | pi's ruling: the `assay check` refusal path depends on the machine, so the screen is a record of one refusal and not a reproducible demo |
 
 ## Pronunciation and speech-to-text allowances
 
