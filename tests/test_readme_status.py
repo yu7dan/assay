@@ -20,6 +20,21 @@ README = ROOT / "README.md"
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_status  # noqa: E402  — the generator is a script, not a package
 
+#: The marker pairs a page wraps a measured value in, by name. Taken from the
+#: generator so a renamed marker breaks here rather than silently checking a
+#: string nobody writes (the names used to live twice, once here and once there).
+TESTS, MAKE_TESTS, COMMANDS, PIN = (
+    gen_status.typed_marker(name)[0] for name in ("tests", "make-tests", "commands", "pin")
+)
+
+
+def rendered(path: Path) -> str:
+    """The page as a reader sees it, one line at a time: marker scaffolding gone
+    and the line breaks a marker leaves behind collapsed, so a sentence may be
+    reflowed without failing a test that is about the sentence."""
+    text = re.sub(r"<!-- /?gen:[a-z-]+ -->", "", path.read_text())
+    return " ".join(text.split())
+
 
 def marker_value(open_marker: str) -> str | None:
     """What sits between a marker and its closing twin, or None if it is gone."""
@@ -39,15 +54,15 @@ def test_every_marker_it_ships_carries_the_measured_value():
     """Each inline scalar is checked against the tree, not against itself."""
     from assay import __version__
 
-    assert marker_value(gen_status.README_PIN_OPEN) == __version__
-    assert marker_value(gen_status.README_TESTS_OPEN) == str(gen_status.test_count())
-    assert marker_value(gen_status.README_COMMANDS_OPEN) == str(len(gen_status.commands()))
+    assert marker_value(PIN) == __version__
+    assert marker_value(TESTS) == str(gen_status.test_count())
+    assert marker_value(COMMANDS) == str(len(gen_status.commands()))
 
 
 def test_the_two_test_counts_are_one_number():
     """`make test` prints the suite size; the evidence table quotes it."""
-    tests = marker_value(gen_status.README_TESTS_OPEN)
-    make_tests = marker_value(gen_status.README_MAKE_TESTS_OPEN)
+    tests = marker_value(TESTS)
+    make_tests = marker_value(MAKE_TESTS)
     if make_tests is None:
         return
     assert tests == make_tests
@@ -58,7 +73,7 @@ def test_the_badge_matches_the_markers_when_it_is_present():
     badge = re.search(r"badge/tests-(\d+)%20passing", README.read_text())
     if not badge:
         return
-    assert int(badge.group(1)) == int(marker_value(gen_status.README_TESTS_OPEN))
+    assert int(badge.group(1)) == int(marker_value(TESTS))
 
 
 def test_the_status_table_matches_when_it_is_present():
@@ -124,3 +139,47 @@ def test_the_readme_does_not_point_at_a_screenshot():
         assert not img.endswith((".png", ".gif")), (
             f"{img} is a raster capture — regenerate it through `make assets`"
         )
+
+
+# --- the numbers outside the README -------------------------------------------
+#
+# The README had markers; the pages a reader reads *next* did not. On 2026-12-05
+# `docs/checkpoint-1.md` — the submission record, whose two evidence blocks were
+# already generated — printed `129 passing` in its Engineering-standard table
+# while pytest collected 731, and `docs/subnets.md` told a reader who skipped the
+# chain extra that "all 174 tests still pass". Both are sentences a reader
+# calibrates on, and both were stale in the same silent way. The marker is the
+# fix; these tests hold the sentence rather than the markup, so the prose stays
+# free to move.
+
+
+def test_the_submission_record_quotes_the_suite_it_ships():
+    assert f"| Tests | {gen_status.test_count()} passing |" in rendered(
+        ROOT / "docs" / "checkpoint-1.md"
+    )
+
+
+def test_the_chain_extras_promise_quotes_the_suite_it_ships():
+    assert f"all {gen_status.test_count()} tests still pass" in rendered(
+        ROOT / "docs" / "subnets.md"
+    )
+
+
+def test_the_publishing_guide_names_the_version_this_tree_ships():
+    from assay import __version__
+
+    text = rendered(ROOT / "docs" / "PUBLISHING.md")
+    assert f"assay-bittensor/ ({__version__}, trusted" in text
+
+
+def test_the_sweep_still_finds_the_pages_that_quote_a_number():
+    """A sweep that quietly matches nothing would report these pages clean."""
+    assert {"subnets.md", "PUBLISHING.md"} <= {
+        path.name for path in gen_status.marker_pages()
+    }
+
+
+def test_ci_runs_the_check_that_keeps_the_pages_current():
+    """`make status-check` was a habit a person had to remember. The publishing
+    guide says it runs in CI; this is the file that has to make that true."""
+    assert "gen_status.py --check" in gen_status.CI.read_text()

@@ -29,8 +29,9 @@ assay rate   --top 12                  # read twelve, score their supply shape
 assay history --record --full-network  # append today's observation
 ```
 
-Without the `chain` extra the package still installs and all 174 tests still
-pass — the four chain-dependent tests SKIP rather than fail, and
+Without the `chain` extra the package still installs and all
+<!-- gen:tests -->740<!-- /gen:tests --> tests still pass — the four chain-dependent
+tests SKIP rather than fail, and
 `assay conformance` reports `N passed, M skipped — NOT verified` instead of
 claiming a pass it did not earn.
 

@@ -1,6 +1,6 @@
 # Publishing to PyPI
 
-**Status: live at https://pypi.org/project/assay-bittensor/ (0.8.0, trusted
+**Status: live at https://pypi.org/project/assay-bittensor/ (<!-- gen:pin -->0.9.51<!-- /gen:pin -->, trusted
 publisher). Each release is re-installed from PyPI into a clean venv before it
 counts as shipped.**
 
@@ -13,8 +13,14 @@ token.
 
 `make status` rewrites `docs/STATUS.md` from the tree — version, test count,
 command list, and the three-tier table re-run from the reference mechanisms.
-`make status-check` exits non-zero if the page no longer matches, and is what
-catches a page claiming a version that shipped two releases ago.
+`make status-check` exits non-zero if any generated page no longer matches, and
+is what catches a page claiming a version that shipped two releases ago. It runs
+in CI, in the `verify` job, so a pull request that changes a countable thing
+without running `make status` is red before it merges rather than stale after.
+
+This page's own version line is one of those generated values; it said `0.8.0`
+while PyPI served `0.9.51`, which is what a typed number does when nothing
+re-reads it.
 
 ## Token hygiene after the first upload
 

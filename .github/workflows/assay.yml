@@ -43,6 +43,17 @@ jobs:
       - name: Unit tests
         run: uv run python -m pytest -q
 
+      # Every page that quotes a number is generated, and this is where that is
+      # enforced rather than remembered. Two docs pages merged on 2026-12-04 and
+      # `docs/STATUS.md` still said the tree had 16 of them, to nobody's notice:
+      # the check that catches it lived in a Makefile a person has to run. The
+      # site-coupled generators (`gen_site_facts`, `gen_findings`,
+      # `gen_studio_samples`) stay out — they read `../site`, which CI does not
+      # clone, and `make status-check` runs them where the two repos sit beside
+      # each other.
+      - name: Docs — generated pages match the tree
+        run: uv run python tools/gen_status.py --check
+
       - name: btauth/1 conformance
         run: uv run assay conformance
 

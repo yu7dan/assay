@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT.parent / "site"
 FACTS = SITE / "lib" / "site-facts.json"
 CROSS = SITE / "lib" / "data" / "health-current.json"
+PACKAGE = SITE / "lib" / "facts.json"
 
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_site_facts as G  # noqa: E402 — a script, imported for its merge
@@ -56,6 +57,20 @@ def test_the_committed_snapshot_is_the_merge_the_generator_writes():
     facts, cross = merged()
     assert FACTS.read_text(encoding="utf-8") == G.render(facts), "run `make site-facts`"
     assert CROSS.read_text(encoding="utf-8") == G.render(cross), "run `make site-facts`"
+
+
+def test_the_package_numbers_the_site_prints_are_the_trees():
+    """`site/lib/facts.json` — version, test count, command count — is written by
+    the generator now, not by a script a person ran.
+
+    It said 721 tests on 2026-12-05 while `docs/STATUS.md` said 736: the copy step
+    (`scripts/sync-facts.mjs`) had been skipped across a day of releases, and
+    nothing on either side could see it. The file also carries no `synced` date:
+    one that moves every midnight makes a check into a chore for saying nothing.
+    """
+    committed = json.loads(PACKAGE.read_text(encoding="utf-8"))
+    assert committed == G.package_facts(), "run `make site-facts`"
+    assert "synced" not in committed
 
 
 def test_the_pill_and_the_cross_section_name_one_read():

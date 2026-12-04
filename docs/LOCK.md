@@ -24,13 +24,26 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-05 02:12
+HOLDER: loop
+SINCE:  2026-12-05 03:20
 ```
 
-Scope: released 2026-12-05 02:12 — the site's cross-section is generated. Every
-        page reads `site/lib/data/health-current.json`, written by
-        `tools/gen_site_facts.py` from the newest health + same-day scan +
+Scope: the guard, not the habit. `make status-check` was never wired into CI, so
+        `docs/STATUS.md` said the tree had 16 docs pages after two merged beside
+        it, and the pages a reader calibrates on kept their own typed numbers —
+        `docs/checkpoint-1.md` (the submission record) `129 passing`,
+        `docs/subnets.md` `all 174 tests`, `docs/PUBLISHING.md` `0.8.0` while
+        PyPI served 0.9.51. Inline `<!-- gen:tests -->`/`gen:pin` markers now
+        work on any page under `docs/`, `tools/gen_status.py` renders one table
+        of pages for `--check` and for the write path, and the `verify` job runs
+        it. Same defect across the repo line: `site/lib/facts.json` said 721
+        tests because `site/scripts/sync-facts.mjs` was a step a person ran;
+        `tools/gen_site_facts.py` writes it now and the script is deleted.
+        No version bump: `src/` did not move.
+
+Previous scope, released 2026-12-05 02:12 — the site's cross-section is
+        generated. Every page reads `site/lib/data/health-current.json`, written
+        by `tools/gen_site_facts.py` from the newest health + same-day scan +
         registry passes; the dated imports, the supply page's 12-02 prose, the
         typed hero card, the home x-ray's typed list and the board's stale block
         went with it. `1c2acea`, site `98bbfba` + `8150bcd`. No version bump:

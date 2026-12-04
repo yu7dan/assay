@@ -78,10 +78,13 @@ video-captures:
 status:
 	. .venv/bin/activate && python tools/gen_status.py
 
-# The site's home-page numbers and the cross-section every page reads, written
-# from the newest health + scan + registry snapshots. Refuses to publish a
-# snapshot older than three days, or a cross-section that would put one day's
-# scan columns under another day's health rows.
+# The site's home-page numbers, the cross-section every page reads, and the three
+# package numbers the site quotes (version, tests, commands — it said 721 while
+# this tree said 736, because a script a person ran had stopped being run).
+# Written from the newest health + scan + registry snapshots and from the same
+# functions STATUS.md is rendered from. Refuses to publish a snapshot older than
+# three days, or a cross-section that would put one day's scan columns under
+# another day's health rows.
 site-facts:
 	. .venv/bin/activate && python tools/gen_site_facts.py
 

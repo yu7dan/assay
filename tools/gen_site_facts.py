@@ -20,7 +20,14 @@ So this writes two files the site reads instead of a dated JSON:
   names of the files they came from;
 * `<site>/lib/data/health-current.json` — the cross-section itself: the health
   rows, the same pass's scan columns, and the registry's identity column, merged
-  once here so no page has to pick a snapshot.
+  once here so no page has to pick a snapshot;
+* `<site>/lib/facts.json` — the package's own three numbers (version, test count,
+  command count). `site/scripts/sync-facts.mjs` used to copy them out of
+  `docs/STATUS.md` when a person remembered to run it; on 2026-12-05 the site
+  still said 721 tests while the package's own page said 736, because the step
+  had been skipped for a day of releases. A manual step in a pipeline is a step
+  that stops, so the numbers are written here, from the same functions the status
+  page is rendered from, and `--check` fails when the site's copy moves.
 
 It exits non-zero when the newest snapshot is older than `--max-age-days`
 (default 3). A stale number then breaks the build that would have published it,
@@ -43,6 +50,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_FACTS = ROOT.parent / "site" / "lib" / "site-facts.json"
 SITE_DATA = ROOT.parent / "site" / "lib" / "data"
 SITE_CROSS = SITE_DATA / "health-current.json"
+#: The three numbers the site states about the package. Unused by any page as a
+#: source line, so it names the generator rather than a date: a date here rewrites
+#: the file every midnight and turns a check into a chore.
+SITE_PACKAGE = ROOT.parent / "site" / "lib" / "facts.json"
+PACKAGE_SOURCE = "assay/tools/gen_status.py"
 
 #: The scan columns no health pass records. The site's subnet board orders by
 #: `thin_supply` then `earning_gini`, and the detail page prints the validator
@@ -195,6 +207,26 @@ def render(payload: dict) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
+def package_facts() -> dict:
+    """The site's copy of the numbers that describe the package itself.
+
+    They come from `gen_status`'s own functions — the ones `docs/STATUS.md` is
+    rendered from — so the site and the page a judge opens beside it cannot be
+    one release apart. `synced` is deliberately absent: the version is the date
+    that matters, and a stamp that moves every midnight would make this file
+    dirty once a day for saying nothing new.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_status  # the script beside this one, not a package
+
+    return {
+        "version": gen_status.package_version(),
+        "tests": gen_status.test_count(),
+        "commands": len(gen_status.commands()),
+        "source": PACKAGE_SOURCE,
+    }
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-age-days", type=int, default=3)
@@ -214,6 +246,7 @@ def main(argv: list[str]) -> int:
 
     facts_text = render(facts)
     cross_text = render(cross)
+    package_text = render(package_facts())
 
     if args.check:
         if not SITE_FACTS.is_file() or SITE_FACTS.read_text(encoding="utf-8") != facts_text:
@@ -222,19 +255,30 @@ def main(argv: list[str]) -> int:
         if not SITE_CROSS.is_file() or SITE_CROSS.read_text(encoding="utf-8") != cross_text:
             print(f"{SITE_CROSS} is stale — run `make site-facts`", file=sys.stderr)
             return 1
-        print("site facts and cross-section match the newest snapshot")
+        if not SITE_PACKAGE.is_file() or SITE_PACKAGE.read_text(encoding="utf-8") != package_text:
+            print(
+                f"{SITE_PACKAGE} is stale — the site is still quoting old package "
+                "numbers; run `make site-facts`",
+                file=sys.stderr,
+            )
+            return 1
+        print("site facts, cross-section and package numbers match the tree")
         return 0
 
     SITE_FACTS.parent.mkdir(parents=True, exist_ok=True)
     SITE_FACTS.write_text(facts_text, encoding="utf-8")
     SITE_DATA.mkdir(parents=True, exist_ok=True)
     SITE_CROSS.write_text(cross_text, encoding="utf-8")
+    SITE_PACKAGE.write_text(package_text, encoding="utf-8")
     age = (dt.date.today() - dt.date.fromisoformat(facts["as_of"])).days
     print(f"wrote {SITE_FACTS.relative_to(ROOT.parent)} — {facts['as_of']}, "
           f"{facts['subnets_read']} subnets read, {facts['tao_per_epoch']} τ/ep, {age}d old")
     print(f"wrote {SITE_CROSS.relative_to(ROOT.parent)} — {len(cross['subnets'])} rows "
           f"({facts['sources']['health']} + {facts['sources']['scan']} + "
           f"registry-{cross['as_of_registry']}.json)")
+    package = json.loads(package_text)
+    print(f"wrote {SITE_PACKAGE.relative_to(ROOT.parent)} — {package['version']}, "
+          f"{package['tests']} tests, {package['commands']} commands")
     return 0
 
 
