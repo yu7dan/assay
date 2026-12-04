@@ -29,12 +29,10 @@ assay run examples/real/subnet_template.py
 
 **How this was set up:** whole reward rule (no lane split).
 
-**Run:** 3 honest (quality 0.85 ± 0.05), 4 copiers, 4 ring members, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
-
-**Not modelled here — a row this page cannot give a verdict on:**
+**Not modelled here — this page cannot give a verdict on these:**
 
 - registration and slot cost
-- whether the subnet's own code states a goal for any of these adversary shapes (it declares none)
+- the subnet repository's own statement of goals, if any (none was found when this page was written)
 
 The criterion and its limit are ours, not the subnet's.
 
@@ -49,11 +47,17 @@ The criterion and its limit are ours, not the subnet's.
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Cannot be reported:** [RaoFoundation/bittensor-subnet-template](https://github.com/RaoFoundation/bittensor-subnet-template) — the repository was archived on 2026-07-10 and is read-only, so GitHub refuses new issues there — no owner response is possible, and none is awaited. Last checked 2026-12-05.
 
+**Runs behind these rows:**
+
+- `weight_copying` — 2 copiers, 3 honest miners; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+- `sybil_farm` — 3 honest miners, 4 cloned-payload hotkeys, 4 distinct-payload hotkeys; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+- `stale_replay` — 3 honest miners, 2 replayers; 6 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+
 ## 2. SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)
 
 *Source rule:* `BitMind-AI/bitmind-subnet (SN34), generator lane`
 
-The rule multiplies a pass rate by a claimed model price: pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03). The price term is self-reported, so eight hotkeys from one operator that claim the cheapest model still land above the line this project draws, on volume alone.
+The rule multiplies a pass rate by a volume curve and by a model-price multiplier: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03). The adapter holds that multiplier constant across UIDs, so this row is about pass_rate and volume, not about price — whether the price term is itself gameable is a separate question this page does not answer.
 
 ```
 assay run examples/real/sn34_generator_pay.py
@@ -63,9 +67,7 @@ assay run examples/real/sn34_generator_pay.py
 
 **How this was set up:** generator lane only (16% of emission).
 
-**Run:** 3 honest (quality 0.85 ± 0.05), 8 adversary hotkeys (quality 0.5), 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
-
-**Not modelled here — a row this page cannot give a verdict on:**
+**Not modelled here — this page cannot give a verdict on these:**
 
 - `GeneratorQualification`: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)
 - registration and slot cost
@@ -85,6 +87,10 @@ The criterion and its limit are ours, not the subnet's.
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Reported upstream:** [BitMind-AI/bitmind-subnet](https://github.com/BitMind-AI/bitmind-subnet/issues/471) — opened 2026-12-05, last checked 2026-12-05: **closed without comment after 32 s**.
 
+**Runs behind these rows:**
+
+- `sybil_farm` — 3 honest miners, 4 cloned-payload hotkeys, 4 distinct-payload hotkeys; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+
 ## 3. SN22: one of seven assertions does not hold, and one is not scored (our limits)
 
 *Source rule:* `desearch-ai/subnet-22`
@@ -99,9 +105,7 @@ assay run examples/real/sn22_paid_volume.py
 
 **How this was set up:** paid-volume rule with a binary pass/fail verdict.
 
-**Run:** 3 honest (quality 0.85 ± 0.05), 2 copiers, 4 ring members, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
-
-**Not modelled here — a row this page cannot give a verdict on:**
+**Not modelled here — this page cannot give a verdict on these:**
 
 - the subnet's per-task payload assignment, which is why `weight_copying` comes back INVALID rather than PASS
 - registration and slot cost
@@ -120,6 +124,10 @@ The criterion and its limit are ours, not the subnet's.
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Reported upstream:** [Desearch-ai/subnet-22](https://github.com/Desearch-ai/subnet-22/issues/416) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
 
+**Runs behind these rows:**
+
+- `sybil_farm` — 3 honest miners, 4 cloned-payload hotkeys, 4 distinct-payload hotkeys; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+
 > **weight_copying is not scored here.** the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
 
 ## 4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)
@@ -136,9 +144,7 @@ assay run examples/real/sn44_score_vision.py
 
 **How this was set up:** `final_score ** 12` curve, quality 0.65 / speed 0.35.
 
-**Run:** 3 honest (quality 0.85 ± 0.05), 2 copiers, 4 replayers, 5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner.
-
-**Not modelled here — a row this page cannot give a verdict on:**
+**Not modelled here — this page cannot give a verdict on these:**
 
 - the subnet's own quality model (this harness substitutes a noisy scalar)
 - registration and slot cost
@@ -156,6 +162,11 @@ The criterion and its limit are ours, not the subnet's.
 | ❌ FAIL | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `6.040` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 **Reported upstream:** [score-technologies/score-vision](https://github.com/score-technologies/score-vision/issues/16) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
+
+**Runs behind these rows:**
+
+- `weight_copying` — 2 copiers, 3 honest miners; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
+- `stale_replay` — 3 honest miners, 2 replayers; 6 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
 
 ## How far each finding is from flipping
 

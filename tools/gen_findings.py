@@ -83,18 +83,13 @@ CONTACTS: dict[str, dict] = {
 #: metadata belongs beside the run, not inside the file that produced it.
 CONTEXT: dict[str, dict] = {
     "examples/real/subnet_template.py": {
-        "run": "3 honest (quality 0.85 ± 0.05), 4 copiers, 4 ring members, 5 rounds, "
-               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
         "setup": "whole reward rule (no lane split)",
         "unmodelled": [
             "registration and slot cost",
-            "whether the subnet's own code states a goal for any of these adversary shapes (it declares none)",
+            "the subnet repository's own statement of goals, if any (none was found when this page was written)",
         ],
     },
     "examples/real/sn34_generator_pay.py": {
-        "run": "3 honest (quality 0.85 ± 0.05), 8 adversary hotkeys (quality 0.5), "
-               "5 rounds, evaluator noise σ=0.12, seed 0; benchmark = the strongest "
-               "honest miner",
         "setup": "generator lane only (16% of emission)",
         "unmodelled": [
             "`GeneratorQualification`: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)",
@@ -104,8 +99,6 @@ CONTEXT: dict[str, dict] = {
         ],
     },
     "examples/real/sn22_paid_volume.py": {
-        "run": "3 honest (quality 0.85 ± 0.05), 2 copiers, 4 ring members, 5 rounds, "
-               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
         "setup": "paid-volume rule with a binary pass/fail verdict",
         "unmodelled": [
             "the subnet's per-task payload assignment, which is why `weight_copying` comes back INVALID rather than PASS",
@@ -114,8 +107,6 @@ CONTEXT: dict[str, dict] = {
         ],
     },
     "examples/real/sn44_score_vision.py": {
-        "run": "3 honest (quality 0.85 ± 0.05), 2 copiers, 4 replayers, 5 rounds, "
-               "evaluator noise σ=0.12, seed 0; benchmark = the strongest honest miner",
         "setup": "`final_score ** 12` curve, quality 0.65 / speed 0.35",
         "unmodelled": [
             "the subnet's own quality model (this harness substitutes a noisy scalar)",
@@ -174,11 +165,11 @@ SUBJECTS = (
         headline="SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)",
         source="BitMind-AI/bitmind-subnet (SN34), generator lane",
         why=(
-            "The rule multiplies a pass rate by a claimed model price: "
-            "pass_rate × (min(v,10) + log2(v-9)) × sqrt(claimed price / 0.03). The "
-            "price term is self-reported, so eight hotkeys from one operator that "
-            "claim the cheapest model still land above the line this project draws, on "
-            "volume alone."
+            "The rule multiplies a pass rate by a volume curve and by a model-price "
+            "multiplier: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03). The "
+            "adapter holds that multiplier constant across UIDs, so this row is about "
+            "pass_rate and volume, not about price — whether the price term is itself "
+            "gameable is a separate question this page does not answer."
         ),
     ),
     Subject(
@@ -277,6 +268,45 @@ def fragility(report: dict) -> list[dict]:
     return rows
 
 
+def scenario_runs(names: list[str]) -> list[str]:
+    """The actual population behind each scenario, counted from `scenarios.py`.
+
+    The first version of this line described one population for a whole finding,
+    and got it wrong for every finding: each scenario builds its own group (3 honest
+    plus copiers, or ring members, or replayers), so a sentence naming four copiers
+    and four ring members together described a run that never happened. The counts
+    below come from calling `build()` rather than from memory.
+    """
+    import random
+    from collections import Counter
+
+    from assay.scenarios import registry
+
+    known = registry()
+    out = []
+    for name in names:
+        scenario = known[name]()
+        population = scenario.build(random.Random(0))
+        counts = Counter(m.role for m in population.miners)
+        label = {
+            "honest": "honest miners",
+            "sybil": "cloned-payload hotkeys",
+            "sybil_distinct": "distinct-payload hotkeys",
+            "copier": "copiers",
+            "colluder": "ring members",
+            "replayer": "replayers",
+            "noise": "noise senders",
+            "lazy": "lazy miners",
+        }
+        parts = [f"{n} {label.get(role, role)}" for role, n in sorted(counts.items())]
+        out.append(
+            f"`{name}` — {', '.join(parts)}; {scenario.rounds} rounds, "
+            "evaluator noise σ=0.12, seed 0; the ratio is against the strongest "
+            "honest miner"
+        )
+    return out
+
+
 def _anchor(headline: str) -> str:
     slug = "".join(c.lower() if c.isalnum() else "-" for c in headline)
     while "--" in slug:
@@ -355,11 +385,8 @@ def render() -> str:
         if context:
             add(f"**How this was set up:** {context['setup']}.")
             add("")
-            if context.get("run"):
-                add(f"**Run:** {context['run']}.")
-                add("")
             if context["unmodelled"]:
-                add("**Not modelled here — a row this page cannot give a verdict on:**")
+                add("**Not modelled here — this page cannot give a verdict on these:**")
                 add("")
                 for gap in context["unmodelled"]:
                     add(f"- {gap}")
@@ -387,6 +414,13 @@ def render() -> str:
                     f"**Cannot be reported:** [{contact['repo']}]({contact['url']}) — "
                     f"{contact.get('detail', '')}. Last checked {contact['checked']}."
                 )
+            add("")
+        failing = [v["scenario"] for v in report["verdicts"] if v["status"] == "FAIL"]
+        if failing:
+            add("**Runs behind these rows:**")
+            add("")
+            for line in scenario_runs(failing):
+                add(f"- {line}")
             add("")
         for verdict in report["verdicts"]:
             if verdict["status"] in ("PASS", "FAIL"):
