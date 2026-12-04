@@ -24,12 +24,19 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-04 21:09
-SCOPE:  Track B — the committed `--diff` pair (`single_sample.py` →
-        `per_coldkey.py`), the studio's `run --diff` panel generated from it,
-        and the guard that keeps the pair a fresh run's own bytes.
+HOLDER: none
+SINCE:  2026-12-04 21:47
 ```
+
+Previous scope, released 2026-12-04 21:47: Track B2's follow-through — the
+        `--diff` pair. `docs/evidence/run-single-sample.json` and
+        `run-per-coldkey.json` are `assay run -f json` bytes of the two
+        adapters, written by `tools/gen_studio_samples.py` through the CLI and
+        re-run by `make status-check`; the studio gained a tenth panel that is
+        the comparison's own tail, and three tests read the pair as reports
+        (shared conditions, the summary line, every row's two statuses). The
+        site's CLI page lost a hand-typed "Nine". No version bump: `src/` did
+        not move.
 
 Previous scope, released 2026-12-04 20:24: the weight snapshot names its block.
         `WeightSnapshot.block`, carried through `fetch_weights`,

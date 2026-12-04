@@ -5,65 +5,67 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 20:20. **The one chain read this project commits as
-evidence could say when it happened and not which state of the chain it
-described. It names the block now, and the read was retaken to earn the field.**
+Last updated: 2026-12-04 21:45. **The command this project built to answer "did
+the edit work" was the one command the studio could not show: `assay run --diff`
+takes a saved run, and no saved run was committed. It has two now, and the panel
+is the command's own bytes.**
 
-The fidelity studio panel is computed from
-`docs/evidence/weights-sn64-2026-12-04.json` — a SN64 weight snapshot a reader
-can download, hash and re-run with no chain access. It recorded `fetched_at` and
-not the block, while `scan` and `history` stamp a block on every read, so the
-file this project offers as proof of a chain read was the one file that could not
-be placed on the chain. A date is not a state: two reads an hour apart on
-2026-12-04 are two different states with the same date on them.
+That gap was the whole of Track B2's follow-through. `--diff` computes what
+moved and refuses a baseline measured at another seed, sigma or population — and
+nothing in the repository could exercise it, so the CLI playground listed nine
+commands and the tenth, the one a subnet owner reaches for *after* applying the
+edit `--suggest` printed, was absent. Evidence that cannot be cited is a
+capability nobody can see.
 
-`WeightSnapshot` carries `block`; `fetch_weights` fills it from the metagraph,
-`measure_fidelity` puts it on the result, and the fidelity header and its JSON
-print it. The committed read was retaken at block **9,648,460** (2026-12-04
-12:01Z, sha256 `d557593a…`) rather than back-filled, because a block nobody read
-at the time is an invented number. A snapshot written before this version has no
-block and says so — `not recorded in this snapshot` in the header, `null` in the
-JSON — because `0` is genesis and the two must not render alike.
-`tests/test_studio_samples.py` now fails when the committed read does not name a
-block, so the evidence cannot silently go back to being dateless.
+`docs/evidence/run-single-sample.json` and `run-per-coldkey.json` are `assay run
+-f json` reports of `examples/single_sample.py` and `examples/per_coldkey.py`.
+`tools/gen_studio_samples.py` writes them **through the CLI** (`-o`, not a
+re-serialisation here), and `make status-check` re-runs both adapters and fails
+when the committed bytes stop being what a run produces today — so the pair
+cannot drift into being a story about a run nobody can reproduce. Both record
+the default seed and sigma, which is what lets `--diff` compare them instead of
+refusing two populations.
 
-The defect the previous header recorded beside it is fixed in the same commit.
-The generator cleared `stubs.STUBBED` around one run, but a stubbed `bittensor`
-also sits in `sys.modules` and in the finder's roots; a leftover from an earlier
-test in the same process made `assay conformance` print SKIP rows in a panel that
-says it is a recorded run. It was reproducible in this round — install a stub,
-regenerate, watch `conformance` change shape. `stubs.fresh_import_state()`
-borrows the whole import state for the length of one capture (the list, the
-roots, the replaced modules) and puts it back; the generator's `_capture` is the
-one place that uses it, so all four panels are measured as a fresh process prints
-them, and a test installs a stub, regenerates, and requires unchanged bytes.
+The panel is the tail of that comparison, `| tail -15`: the line naming the
+baseline, the repair table, the summary and the command's own caveat. The
+`--suggest` card above it already shows the run table, so it is not repeated.
+The caveat is kept whole on purpose — `single_sample.py` and `per_coldkey.py`
+are two mechanisms side by side, not one mechanism repaired, and the tool says
+so rather than a caption claiming a repair.
 
-One defect found and fixed on the way: `docs/subnets.md` said
-`make fidelity     # the 17-subnet reward-model check`. That target runs
-`assay fidelity --netuid 64` — one subnet. The sentence is now what the command
-does.
+On the site the CLI playground lists ten commands and the tab's own count reads
+from it. The page description said "Nine assay commands", typed by hand, so the
+sentence lost the number instead of gaining a new one; a count that has to be
+maintained in two places is the drift this project keeps paying for.
 
-Verified this round: 703 tests pass, `make status-check` clean (STATUS, README,
-`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`), v0.9.50 tagged and
-pushed, the `publish` workflow green in 33s, and
-`https://pypi.org/pypi/assay-bittensor/json` reporting **0.9.50** — read off
-PyPI, not off the tag. The site: `npm run lint` 0 errors, `npm run build`,
-`check-mobile.mjs` at 390 on `/`, `/tools/cli`, `/tools/ci`, `/tools/check` and
-`/subnets/supply` (no overflow, no uncontained element), and dark/light at 1440
-with the `assay fidelity` card opened and read: both themes print
-`block 9,648,460`, the foot says `assay-bittensor v0.9.50`, the document stays
-1440 wide. `site/lib/studio-samples.json`, `site/lib/findings.json` and
-`site/lib/facts.json` moved with it (0.9.50 · 703 · 13); the site is committed as
-`301ce18` and pushed, and the deployed page was read back — it serves
-`9,648,460` and `0.9.50`.
+Three tests read the pair as reports rather than as text: the two files share
+conditions (else the command refuses), the panel's summary line is the pair's own
+count, and every table row's before/after status is the file's. `--check` was
+verified against a hand-edited baseline and went red as it should.
 
-**HackQuest: the milestone was drafted, not published.** The session on this
-machine is logged in, but no surface that adds a milestone was reachable this
-round: `/zh-cn/projects/assay-oyU3RK`'s 阶段成果 tab renders the project's
-description and offers no control, `编辑项目` → `/zh-cn/projects/setup/<uuid>` has
-no milestone field, `编辑提交` → `/zh-cn/hackathon/<id>/<id>/submit` is the
-hackathon submission form, and the hackathon page itself has none. So the text is
-recorded here for the owner to publish, rather than left in a round report:
+Verified this round: 706 tests pass, `make status-check` clean (STATUS, README,
+`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`, and the pair), lint 0
+errors, `npm run build`, `check-mobile.mjs` at 390 on `/`, `/tools/cli`,
+`/tools/check` and `/tools/ci` (no overflow), and dark/light at 1440 with the
+`--diff` card open: the table, `1 fixed · 0 broken · 4 still short · 2 held` and
+the caveat are all readable, the foot says `3 baseline refused` and
+`assay-bittensor v0.9.50`. The site is `e25c5f6`, pushed; the deployed page was
+read back through a browser and serves 10 commands, the baseline path, the
+summary and the caveat.
+
+**No version bump this round, and that is deliberate.** Nothing in `src/` moved —
+the wheel PyPI serves is byte-identical to 0.9.50, so tagging 0.9.51 would
+announce a release whose only content is a test tool and a page. The site's foot
+still pins v0.9.50 because that is the version whose output it prints.
+
+**HackQuest: re-checked, still no surface.** The visible change is a tenth card
+in a CLI playground, which is below the milestone threshold this page uses, so
+the drafted milestone from the previous round is what the owner should publish,
+not a new one. Opened `/zh-cn/projects/assay-oyU3RK` logged in this round and
+clicked 阶段成果: it renders the project's description under 本次黑客松进展 and
+offers no control that adds a milestone; 编辑项目 and 编辑部署详情 open the
+project and deployment forms, neither with a milestone field. The text, unchanged
+and true on `main`:
 
   - **type / date** — `DEVELOPMENT · 2026-12-04`
   - **title** — "Evidence reads now name their block" (35 / 50)
@@ -72,22 +74,30 @@ recorded here for the owner to publish, rather than left in a round report:
     date. The read was retaken at 0.9.50." (163 / 200)
   - **link** — `https://github.com/yu7dan/assay/releases/tag/v0.9.50`
 
-Both strings are true on `main` at `7d9cd1c`, and the deployed page serves the
-block number they describe.
-
 Known, not fixed:
 
 - `assay health --netuid 82 -f markdown` is still transcribed by hand from
   `site/lib/data/health-2026-12-02.json`; the command has no `--snapshot` input,
-  so it cannot join the generator until it can read a saved payload.
-- `--diff` still has no committed before/after pair, and `assay check` has no
-  recorded transcript anywhere. The pair is small — `single_sample.py` →
-  `per_coldkey.py` moves `sybil_farm` from 0.577 to 0.072 and holds the other six
-  — and it would give the studio's `run --diff` a file to draw from.
-- The fidelity panel's command line now wraps inside the card at 1440 (the path
-  is 58 characters and `| head -11` falls to a second line). The transcript is
-  the command's own bytes, so shortening it would be the dishonest fix; the
-  width is a rendering question and is left alone rather than typed around.
+  so it cannot join the generator until it can read a saved payload. This is now
+  the only typed transcript left in the studio.
+- At 390 the studio's space-aligned tables wrap mid-row and a row's numbers land
+  under a different column (`scenario before / after change` on one line, the
+  values on the next). Every table panel does this — `fidelity`, `conformance`,
+  `list`, `report` and now `diff` — and it is a pre-existing property of printing
+  a terminal table with `white-space: pre-wrap`. The fix is a column renderer
+  (the `.term-row` machinery in `globals.css` already does it for the run card),
+  not a narrower cut; the page does not scroll sideways, so `check-mobile`
+  passes, and this is recorded rather than done in a round whose subject was a
+  different file.
+- The box-drawing rule lines in those transcripts overflow the card by 221–343px
+  and are clipped: U+2500 falls back to a glyph 12.2px wide where the mono
+  digits are 7.68px, so a 68-character rule is 830px in a 631px card. Measured
+  char by char — data rows fit, only the rules do not. The body has
+  `overflow-x: auto`, so nothing readable is unreachable.
+- The fidelity panel's command line wraps inside the card at 1440 (the path is
+  58 characters and `| head -11` falls to a second line), and so does the
+  `--diff` command. Both transcripts are the commands' own bytes, so shortening
+  them would be the dishonest fix; the width is a rendering question.
 - The HackQuest project description still stops at 2026-12-03 and still
   contradicts itself ("of the 130, 67 have a usable sample" against "65"
   elsewhere); the milestones are current, the long text is not. Also the 12-02
@@ -98,10 +108,23 @@ Known, not fixed:
   up to three hours after an upgrade. Self-healing, and the renderer says
   `not recorded` rather than guessing, so it is recorded rather than guarded.
 
-Next round, in this order: the `--diff` pair (`single_sample.py` →
-`per_coldkey.py`) so the studio's diff panel has a committed file to draw from,
-then `assay health --snapshot` so the last hand-typed panel can be generated,
-then the HackQuest project description.
+Next round, in this order: `assay health --snapshot` so the last hand-typed
+panel is generated from a committed payload, then the HackQuest project
+description (the long text is where the contradiction lives), then the studio's
+table renderer at 390.
+
+Previous header (2026-12-04 20:20 — the one committed chain read names its
+block. `WeightSnapshot.block` travels through `fetch_weights`,
+`measure_fidelity`, the fidelity header and its JSON; the SN64 read was retaken
+at block 9,648,460 (sha256 `d557593a…`) rather than back-filled, because a block
+nobody read at the time is an invented number, and a snapshot without the field
+prints `not recorded in this snapshot` where a zero would print genesis. Same
+commit: `stubs.fresh_import_state()`, so every studio panel measures what a fresh
+process prints and a stubbed `bittensor` cannot put SKIP rows in a recorded one;
+and `docs/subnets.md`'s `make fidelity` line, which described a 17-subnet sweep
+the target does not run. 703 tests; v0.9.50 tagged, pushed, published and read
+back off PyPI. The HackQuest milestone was drafted, not published, and its text
+is preserved in `git log` — no surface reachable from this machine adds one.)
 
 Previous header (2026-12-04 19:12 — the studio's four typed transcripts became
 generated files. `fidelity`, `conformance`, `init` and `report` were typed into
