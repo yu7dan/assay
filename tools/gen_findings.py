@@ -86,7 +86,7 @@ CONTEXT: dict[str, dict] = {
         "setup": "whole reward rule (no lane split)",
         "unmodelled": [
             "registration and slot cost",
-            "the subnet repository's own statement of goals, if any (none was found when this page was written)",
+            "any goal the subnet's repository states for these adversary shapes — none was found when this page was written, and nothing in the harness reads one",
         ],
     },
     "examples/real/sn34_generator_pay.py": {
@@ -332,8 +332,9 @@ def render() -> str:
         "Every number below is a measurement against a reference line *this project "
         "chose*. None of it says a mechanism is wrong: read each row as \"under these "
         "seven adversaries and this line, the rule behaved like this\". Where a "
-        "subnet's own source states a goal, that goal is used instead — and where it "
-        "states a gate this harness cannot model, the row says so."
+        "subnet's own source states a constant the rule depends on, the adapter uses "
+        "that constant rather than a value we chose; where the source states a gate "
+        "this harness cannot model, the row says so."
     )
     add("")
     add(
