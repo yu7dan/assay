@@ -5,107 +5,60 @@ iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
-Last updated: 2026-12-04 19:12. **The Audit Studio's four typed transcripts
-are the commands' output now, and generating them found a wrong label and a wrong
-shape behind a page that had claimed "every number below is a recorded run".**
+Last updated: 2026-12-04 20:20. **The one chain read this project commits as
+evidence could say when it happened and not which state of the chain it
+described. It names the block now, and the read was retaken to earn the field.**
 
-`fidelity`, `conformance`, `init` and `report` were typed into
-`site/components/audit-studio.tsx`. Two had drifted: the `report` card drew four
-rows and a `…` where `assay report` prints seven verdicts, and the `fidelity` card
-drew a three-line summary (`17 mainnet subnets, 2026-11-28` / `16 within TVD <=
-0.05 · median TVD 0.001` / `PASS (exit 0)`) that the command has never printed in
-any version — it prints a header, an agreement line and a table of the worst
-miners. Neither number was invented; both were paraphrases of runs that exist in
-`docs/mechanism.md`. A paraphrase on a panel that says "recorded run" is the same
-defect as an invented figure, one step quieter.
+The fidelity studio panel is computed from
+`docs/evidence/weights-sn64-2026-12-04.json` — a SN64 weight snapshot a reader
+can download, hash and re-run with no chain access. It recorded `fetched_at` and
+not the block, while `scan` and `history` stamp a block on every read, so the
+file this project offers as proof of a chain read was the one file that could not
+be placed on the chain. A date is not a state: two reads an hour apart on
+2026-12-04 are two different states with the same date on them.
 
-`tools/gen_studio_samples.py` runs each command in process and writes its stdout,
-its exit code and the line it was cut at, to `docs/evidence/studio-samples.json`
-(the record this repository and CI can see) and to `site/lib/studio-samples.json`
-(what the three studio pages import). One function writes both, so they cannot
-disagree; `make status-check` fails when either goes stale, and
-`tests/test_studio_samples.py` holds the property from the other side — 7 tests,
-one of which checks that a `| head -N` on a panel is the number of lines beneath
-it, so a panel cannot promise a truncation it did not make.
+`WeightSnapshot` carries `block`; `fetch_weights` fills it from the metagraph,
+`measure_fidelity` puts it on the result, and the fidelity header and its JSON
+print it. The committed read was retaken at block **9,648,460** (2026-12-04
+12:01Z, sha256 `d557593a…`) rather than back-filled, because a block nobody read
+at the time is an invented number. A snapshot written before this version has no
+block and says so — `not recorded in this snapshot` in the header, `null` in the
+JSON — because `0` is genesis and the two must not render alike.
+`tests/test_studio_samples.py` now fails when the committed read does not name a
+block, so the evidence cannot silently go back to being dateless.
 
-`fidelity` needed an input, and the honest one is a recorded read:
-`docs/evidence/weights-sn64-2026-12-04.json`, a SN64 weight snapshot taken from
-finney at 10:33Z (sha256 `9983ab2a…`). The panel is now reproducible with no
-chain access at all — a smaller claim than the 17-subnet sweep it was
-paraphrasing, and a checkable one. `docs/evidence/README.md` states the rule for
-that directory: readings and recorded outputs, each with its generator, none of
-them edited by hand.
+The defect the previous header recorded beside it is fixed in the same commit.
+The generator cleared `stubs.STUBBED` around one run, but a stubbed `bittensor`
+also sits in `sys.modules` and in the finder's roots; a leftover from an earlier
+test in the same process made `assay conformance` print SKIP rows in a panel that
+says it is a recorded run. It was reproducible in this round — install a stub,
+regenerate, watch `conformance` change shape. `stubs.fresh_import_state()`
+borrows the whole import state for the length of one capture (the list, the
+roots, the replaced modules) and puts it back; the generator's `_capture` is the
+one place that uses it, so all four panels are measured as a fresh process prints
+them, and a test installs a stub, regenerates, and requires unchanged bytes.
 
-Three defects found on the way, two fixed here:
+One defect found and fixed on the way: `docs/subnets.md` said
+`make fidelity     # the 17-subnet reward-model check`. That target runs
+`assay fidelity --netuid 64` — one subnet. The sentence is now what the command
+does.
 
-- **A label, not a number.** `assay report` exits with the report's own exit
-  code, so the card showing three failures exits 1 — and it said `0 ok`. It says
-  `0 all held · 1 something broke`; `fidelity`'s `0 ok` became `0 model holds ·
-  1 diverged`.
-- **A comment with a moving number.** `site/lib/subnet-series.ts` explained the
-  read key with "474 reads here against the 634 rows `assay status` counts". The
-  13th pass moved that number, which is exactly the drift the comment described,
-  so the sentence no longer quotes a count.
-- **Not fixed — a snapshot without a block.** The weight snapshot records
-  `fetched_at` and not the block height, so the one chain read this project
-  commits as evidence cannot say which state it was taken at, while `scan` and
-  `history` stamp the block on every read. Adding it needs `WeightSnapshot`,
-  `measure_fidelity` and the fidelity header to carry it; that is a 0.9.50
-  change, not a trailing edit to a released tree.
-
-**A second writer committed to `main` while this round held the lock.** Between
-10:31Z and 11:02Z `main` gained `8fec025` (the findings generator calls the CLI
-in process), `6c1bcbc` (conformance SKIPs when `bittensor` is stubbed instead of
-failing) and `a35bb2f` (two tests that only hold where both repositories exist).
-They were in `HEAD` when this round committed, are untouched by it, and one of
-them matters here: a stubbed `bittensor` in `sys.modules` makes `conformance`
-print SKIP rows, which would change the generated transcript. `report` is
-protected — the generator clears `stubs.STUBBED` around its run and restores it —
-but `conformance` is not, and both CI jobs install `[chain,dev]` so it is stable
-there and here today. Recorded rather than fixed, because the fix belongs with
-the block field above.
-
-Verified this round: 700 tests pass, `make status-check` clean (STATUS, README,
-`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`), v0.9.49 tagged and
-pushed, the `publish` workflow green in 39s, and `https://pypi.org/pypi/
-assay-bittensor/json` reporting **0.9.49** — read off PyPI, not off the tag. The
-site: `npm run lint` 0 errors, `npm run build`, `check-mobile.mjs` at 390 on `/`,
-`/subnets/supply`, `/tools/check`, `/tools/cli`, `/tools/ci` and
-`/reports/structure-2026-12-04` (no page overflow, no uncontained element),
-dark/light at 1440 with the `report` and `fidelity` cards opened and measured.
-The recorder's 13th pass landed mid-round (634 reads in twelve passes → 766 in
-thirteen); `make daily` republished the pair at 0.9.49 (`sha256 fb76c7fe…`), and
-`docs/STATUS.md`, the README badge, `site/lib/facts.json` (0.9.49 · 700 · 13) and
-every site count follow from that CSV without an edit — the pipeline behaved
-exactly as 0.9.43 designed it.
-
-Sync state: `docs/STATUS.md` and the README via `make status`; `CHANGELOG.md`
-0.9.49; `site/reports/` via `make daily`; `site/lib/findings.json` via `make
-findings`; the site committed as `e22e642` and pushed, and the deployed page
-verified: `https://assay-bittensor.vercel.app/tools/cli` serves the generated
-`assay fidelity --snapshot docs/evidence/…` transcript and
-`/reports/structure-2026-12-04` cites `sha256 fb76c7fe…`, the pair the recorder
-published.
-
-**HackQuest was published, not drafted.** The session on this machine was logged
-in (earlier headers said there was none), so the round added one milestone rather
-than leaving text to paste — `DEVELOPMENT · 2026-12-04`:
-
-  - **title** — "Studio panels print the commands' real output" (45 / 50) ·
-    **description** — "The four typed panels on /tools/cli now render what assay
-    conformance, init, report and fidelity actually print, generated by the
-    package and gated by make status-check." (175 / 200) · link set to the
-    v0.9.49 release. Both strings are true on `main` at `0951772`; the page's
-    card renders title and description and does not display the link. The
-    project description underneath is still the stale one (it says "of the 130,
-    67 have a usable sample" and stops at 2026-12-03); that is a rich-text edit
-    in tiptap and was not attempted in this round.
+Verified this round: 703 tests pass, `make status-check` clean (STATUS, README,
+`docs/FINDINGS.md`, `docs/evidence/studio-samples.json`), v0.9.50 tagged and
+pushed, the `publish` workflow green in 33s, and
+`https://pypi.org/pypi/assay-bittensor/json` reporting **0.9.50** — read off
+PyPI, not off the tag. The site: `npm run lint` 0 errors, `npm run build`,
+`check-mobile.mjs` at 390 on `/`, `/tools/cli`, `/tools/ci`, `/tools/check` and
+`/subnets/supply` (no overflow, no uncontained element), and dark/light at 1440
+with the `assay fidelity` card opened and read: both themes print
+`block 9,648,460`, the foot says `assay-bittensor v0.9.50`, the document stays
+1440 wide. `site/lib/studio-samples.json`, `site/lib/findings.json` and
+`site/lib/facts.json` moved with it (0.9.50 · 703 · 13); the site is committed as
+`301ce18` and pushed, and the deployed page was read back — it serves
+`9,648,460` and `0.9.50`.
 
 Known, not fixed:
 
-- The weight snapshot has no block height (above), and `conformance`'s transcript
-  is not protected from a stubbed `bittensor` in the same process (above). Both
-  are one change each.
 - `assay health --netuid 82 -f markdown` is still transcribed by hand from
   `site/lib/data/health-2026-12-02.json`; the command has no `--snapshot` input,
   so it cannot join the generator until it can read a saved payload.
@@ -113,16 +66,40 @@ Known, not fixed:
   recorded transcript anywhere. The pair is small — `single_sample.py` →
   `per_coldkey.py` moves `sybil_farm` from 0.577 to 0.072 and holds the other six
   — and it would give the studio's `run --diff` a file to draw from.
+- The fidelity panel's command line now wraps inside the card at 1440 (the path
+  is 58 characters and `| head -11` falls to a second line). The transcript is
+  the command's own bytes, so shortening it would be the dishonest fix; the
+  width is a rendering question and is left alone rather than typed around.
 - The HackQuest project description still stops at 2026-12-03 and still
   contradicts itself ("of the 130, 67 have a usable sample" against "65"
-  elsewhere); the milestone above is current, the long text is not. Also the
-  12-02 and 12-03 structure pages still scroll at 390 by design — they are dated
+  elsewhere); the milestones are current, the long text is not. Also the 12-02
+  and 12-03 structure pages still scroll at 390 by design — they are dated
   artifacts and re-rendering one now would put today's window under another
   day's name.
+- `fetch_weights` returns a cache entry written before 0.9.50 with no block for
+  up to three hours after an upgrade. Self-healing, and the renderer says
+  `not recorded` rather than guessing, so it is recorded rather than guarded.
 
-Next round, in this order: the block on the weight snapshot, then the `--diff`
-pair (`single_sample.py` → `per_coldkey.py`), then the HackQuest description.
+Next round, in this order: the `--diff` pair (`single_sample.py` →
+`per_coldkey.py`) so the studio's diff panel has a committed file to draw from,
+then `assay health --snapshot` so the last hand-typed panel can be generated,
+then the HackQuest project description.
 
+Previous header (2026-12-04 19:12 — the studio's four typed transcripts became
+generated files. `fidelity`, `conformance`, `init` and `report` were typed into
+`site/components/audit-studio.tsx` and two had drifted: the `report` card drew
+four rows and a `…` where the command prints seven verdicts, and `fidelity` drew
+a three-line summary no version has ever printed. `tools/gen_studio_samples.py`
+now runs each command in process and writes the stdout, the exit code and the cut
+line to `docs/evidence/studio-samples.json` and to `site/lib/studio-samples.json`,
+one function writing both; `make status-check` fails when either goes stale.
+`fidelity` was given an input — the SN64 read above — so the panel is
+reproducible with no chain access, a smaller claim than the 17-subnet sweep it
+was paraphrasing and a checkable one. Found on the way: both cards mislabelled
+their exit code (`0 ok` where the command exits 1), and a comment in
+`site/lib/subnet-series.ts` quoted a read count that the next pass moved. Not
+fixed and carried into this round: the snapshot had no block, and `conformance`
+was vulnerable to a stubbed `bittensor` in the same process.)
 Previous header (2026-12-04 18:55 — **the header described work on disk and in
 no commit, and this round made that impossible to repeat for the site half:
 `site/` held thirty-four changed files at 10:31Z, from a round whose record said

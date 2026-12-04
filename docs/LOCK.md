@@ -24,17 +24,19 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-04 20:02
+HOLDER: none
+SINCE:  2026-12-04 20:24
 ```
 
-Current scope: the weight snapshot names its block. `WeightSnapshot.block`,
-        carried through `fetch_weights`, `measure_fidelity`, the fidelity header
-        and its JSON, so the one chain read this project commits as evidence can
-        say which state of the chain it was taken at; the committed SN64 read is
-        retaken with the field, and the studio's generator measures every
-        transcript as a fresh process (a stubbed `bittensor` no longer reaches
-        `conformance`).
+Previous scope, released 2026-12-04 20:24: the weight snapshot names its block.
+        `WeightSnapshot.block`, carried through `fetch_weights`,
+        `measure_fidelity`, the fidelity header and its JSON; the committed SN64
+        read retaken at block 9,648,460 (sha256 `d557593a…`); a snapshot written
+        before the field prints `not recorded in this snapshot` rather than 0,
+        and a test refuses a committed read that does not name a block. Same
+        commit: `stubs.fresh_import_state()`, so the studio's generator measures
+        every transcript as a fresh process prints it and a stubbed `bittensor`
+        cannot put SKIP rows in a recorded panel. Released as 0.9.50.
 
 Previous scope, released 2026-12-04 19:12: the Audit Studio's four typed
         transcripts became generated files (`tools/gen_studio_samples.py` →
