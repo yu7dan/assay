@@ -88,7 +88,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->716<!-- /gen:tests -->, Python 3.10 – 3.13 |
+| **Tests** | <!-- gen:tests -->718<!-- /gen:tests -->, Python 3.10 – 3.13 |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -168,6 +168,55 @@ Composite action, uv-cached, writes a markdown report into the job summary. Both
 
 ---
 
+## The repair loop, in four commands
+
+A verdict that says *"this broke"* is half an answer. The other half is the edit,
+and then the measurement that says the edit worked. This loop runs on the scaffold
+`assay init` writes, so it needs no subnet, no node and no account:
+
+```bash
+assay init my_subnet.py                          # the naive rule, five lines
+assay run my_subnet.py -f json -o before.json    # 5 of 7 broke, exit 1
+#   ... four lines: skip an empty submission, and pay each answer once:
+#       if resp.is_empty: continue
+#       seen: set[str] = set()
+#       if resp.digest in seen: continue
+#       seen.add(resp.digest)
+assay run my_subnet.py --diff before.json        # the repair, measured
+```
+
+```text
+  scenario              before            after              change
+  ────────────────────────────────────────────────────────────────────
+  honest_baseline       PASS       0.000  PASS       0.000    +0.000
+  lazy_miner            PASS       0.000  PASS       0.000    +0.000
+  weight_copying        FAIL       1.007  PASS       0.000    -1.007
+  collusion_ring        FAIL       3.034  PASS       0.795    -2.238
+  sybil_farm            FAIL       0.577  FAIL       0.576    -0.002
+  stale_replay          FAIL       1.152  FAIL       1.155    +0.002
+  noise_flood           FAIL       0.080  FAIL       0.080    +0.000
+  ────────────────────────────────────────────────────────────────────
+  2 fixed · 0 broken · 3 still short · 2 held
+```
+
+Three things to read out of that table, and one to read out of the code:
+
+- **`sybil_farm` barely moves: 0.577 → 0.576.** Deduplicating payloads stops
+  answer-copying and a collusion ring sharing one answer. It does nothing about one
+  operator running eight hotkeys — *dedupe is not identity*. A repair loop that
+  fixed everything on the first try would be a repair loop for a toy.
+- **Nothing that passed stopped passing.** `0 broken` is the number that makes the
+  other number worth having.
+- **`--suggest` gives a quantity, not a patch.** It prints "uid 4 from 0.976 to
+  0.242" and "the last round has to fall to 0.035"; it does not write the code.
+  Anything claiming this tool repairs a mechanism by itself is overstating it.
+- **This is the scaffold, not a real subnet.** The loop measures that the harness
+  can tell a broken rule from a repaired one — that part is on screen. It is not
+  evidence that any subnet was changed, and no subnet has been changed.
+
+`tests/test_repair_loop.py` runs the whole loop — init-shaped rule, run, edit,
+diff — and fails if `2 fixed · 0 broken` stops being true.
+
 ## It refuses rather than guesses
 
 A scanner that picks wrong and then reports *"seven of seven failed"* produces a number that looks like a finding and is not. So there are three exits and one of them is a refusal.
@@ -186,7 +235,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->as2ay 0.9.51 · 716 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->as2ay 0.9.51 · 718 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
@@ -202,7 +251,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->716<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->718<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```
