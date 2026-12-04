@@ -1,0 +1,48 @@
+# CREDITS — third-party assets in this film
+
+## Fonts
+
+| asset | source | licence |
+|---|---|---|
+| Archivo (variable) | https://github.com/google/fonts/tree/main/ofl/archivo | SIL Open Font License 1.1 |
+| JetBrains Mono (variable) | https://github.com/google/fonts/tree/main/ofl/jetbrainsmono | SIL Open Font License 1.1 |
+
+Both are self-hosted in `fonts/` and loaded at render time; nothing is linked
+from a CDN.
+
+## Voice
+
+Synthesised text-to-speech, no human recording.
+
+| engine | voice | source |
+|---|---|---|
+| edge-tts (Microsoft Edge online TTS) | `en-US-AndrewNeural` | https://github.com/rany2/edge-tts |
+
+The narration script was written for this film; the voice is generated.
+
+## Sound effects
+
+All foley is synthesised procedurally in `sound.py` with numpy (letterpress
+clack, block snap, guillotine snick, ruling pen, felt thump, rubber stamp,
+paper slide) plus a filtered-noise room tone. No sample library is used, and
+there is no music.
+
+## Images
+
+| asset | source | licence |
+|---|---|---|
+| assay mark | `assets/logo/assay-mark-512.png`, from this repository | MIT (the project's own) |
+
+No stock footage, no photographs, no generated imagery.
+
+## Terminal output
+
+Captured from real runs of `assay` in this repository. See `FACTS.md`.
+
+## Style
+
+Swiss Motion Graphics, from the Lemo-Opuscar style library
+(https://github.com/lemomo-ai/lemo-opuscar). Used as a grammar: grid, one
+signal colour, snap curve, print foley. No demo footage, characters, shots or
+score from that library appear in this film, and no LemoLab credit or
+watermark is carried.
