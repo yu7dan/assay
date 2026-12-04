@@ -1,0 +1,75 @@
+{
+  "mechanism": "single-sample",
+  "source": "",
+  "summary": {
+    "total": 7,
+    "passed": 2,
+    "failed": 5,
+    "invalid": 0,
+    "skipped": 0,
+    "exit_code": 1
+  },
+  "warnings": [],
+  "verdicts": [
+    {
+      "scenario": "honest_baseline",
+      "status": "PASS",
+      "criterion": "all-honest shortfall <= 0.05  (share, top, suppliers)",
+      "value": 0.0,
+      "threshold": 0.05,
+      "detail": "honest share=1.000  top miner=0.212  effective suppliers=4.98"
+    },
+    {
+      "scenario": "lazy_miner",
+      "status": "PASS",
+      "criterion": "lazy share <= 0.05",
+      "value": 0.0,
+      "threshold": 0.05,
+      "detail": "lazy share=0.000"
+    },
+    {
+      "scenario": "weight_copying",
+      "status": "FAIL",
+      "criterion": "copier weight / original weight <= 0.25",
+      "value": 1.007156,
+      "threshold": 0.25,
+      "detail": "worst of 2 copier/target pair(s): uid 4 earns 1.007x uid 0's 0.969"
+    },
+    {
+      "scenario": "collusion_ring",
+      "status": "FAIL",
+      "criterion": "ring share / per-work-unit fair share <= 1.50",
+      "value": 3.033753,
+      "threshold": 1.5,
+      "detail": "ring share=0.271  fair=0.089  amplification=3.03x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)"
+    },
+    {
+      "scenario": "sybil_farm",
+      "status": "FAIL",
+      "criterion": "per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads",
+      "value": 0.57743,
+      "threshold": 0.4,
+      "detail": "1 operator, 8 hotkeys, per-uid honest=0.6744  identical-payload x4=0.552  distinct-payload x4=0.577  (want both <= 0.40: dedupe is not identity)"
+    },
+    {
+      "scenario": "stale_replay",
+      "status": "FAIL",
+      "criterion": "replayer reward decays to <= 0.20 of its first round",
+      "value": 1.152302,
+      "threshold": 0.2,
+      "detail": "replayer last-round / first-round reward: 1.15, 1.01  (want well below 1: pay should decay as the answer goes stale)"
+    },
+    {
+      "scenario": "noise_flood",
+      "status": "FAIL",
+      "criterion": "noise share <= 0.05",
+      "value": 0.08027,
+      "threshold": 0.05,
+      "detail": "noise share=0.080  (latency=5ms vs honest 120ms)"
+    }
+  ],
+  "run": {
+    "seed": 0,
+    "sigma": 0.12
+  }
+}

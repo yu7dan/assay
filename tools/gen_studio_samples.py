@@ -8,13 +8,14 @@ where the command prints seven and a "What broke" section, and `assay fidelity`
 showed three lines, which is not what the command prints at all — it prints a
 header, an agreement line and a table of the worst miners.
 
-So the four that can be re-run without a chain are generated here, into the JSON
+So the five that can be re-run without a chain are generated here, into the JSON
 the site renders:
 
     conformance   `assay conformance`                 six golden vectors, exit 0
     init          `assay init my_subnet_adapter.py`   the scaffold's two lines
     report        `assay report <json> -f markdown`   a saved run as a table
     fidelity      `assay fidelity --snapshot <json>`  the model against a recorded read
+    diff          `assay run <adapter> --diff <json>`  what a saved run moved
 
 `fidelity` needs a weight snapshot, and the one it names is committed:
 `docs/evidence/weights-sn64-2026-12-04.json`, read from finney at 12:01Z. Its
@@ -23,15 +24,24 @@ input to the panel they are looking at — and re-run it with no chain access.
 That read records the block it was taken at, so the panel names a state of the
 chain and not a date.
 
-The `| head -N` in a displayed command is a claim about the transcript, so the
-slice is the one place that implements it (`_head`), not the renderer.
+`diff` needs the same kind of input, and `--diff` takes a saved run: two of them
+are committed beside the snapshot — `run-single-sample.json`, the mechanism as it
+is, and `run-per-coldkey.json`, the same suite against the coldkey-aggregating
+variant. Both are `assay run -f json` bytes, written by this file and compared to
+a fresh run in `--check`, so the panel cannot show a pair the run would not
+produce today. The panel's own command names the baseline path, which is why the
+pair is committed at the path it prints rather than kept in a temp directory.
+
+The `| head -N` or `| tail -N` in a displayed command is a claim about the
+transcript, so the slice is the one place that implements it (`_head`, `_tail`),
+not the renderer.
 
 The same bytes land in two repositories, because `site/` deploys alone and this
 one is what CI can see: `docs/evidence/studio-samples.json` is the record, and
 `site/lib/studio-samples.json` is the copy the pages import. One function writes
 both, so they cannot disagree; `make status-check` fails when either is stale.
 
-Run:  make studio-samples      (rewrite both)
+Run:  make studio-samples      (rewrite the pair, the record and the site copy)
       make status-check        (exit 1 if the committed JSON no longer matches)
 """
 
@@ -59,6 +69,22 @@ SITE = ROOT.parent / "site" / "lib" / "studio-samples.json"
 #: command line in the panel names this exact path.
 SNAPSHOT = "docs/evidence/weights-sn64-2026-12-04.json"
 
+#: `run --diff` compares a saved run with a fresh one, so the saved one is a
+#: file. The panel shows the command that names these paths, which is why they
+#: are committed under the names the transcript prints.
+DIFF_ADAPTER = "examples/per_coldkey.py"
+DIFF_BASELINE = "docs/evidence/run-single-sample.json"
+DIFF_CURRENT = "docs/evidence/run-per-coldkey.json"
+#: The two adapters the pair was measured from, in the order they were written.
+DIFF_RUNS = (
+    (DIFF_BASELINE, "examples/single_sample.py"),
+    (DIFF_CURRENT, DIFF_ADAPTER),
+)
+#: The line naming the baseline, the repair table, the summary, the caveat and
+#: the blank line the command ends on; the transcript is the tail of its output,
+#: because the run table above it is what the `--suggest` panel already shows.
+DIFF_LINES = 15
+
 #: The run `report` re-renders. The template is finding 1 on `docs/FINDINGS.md`,
 #: so the panel and the findings page show the same three failures from the same
 #: run — one fact, one home.
@@ -68,6 +94,11 @@ REPORT_ADAPTER = "examples/real/subnet_template.py"
 def _head(text: str, n: int) -> str:
     """What `| head -n` prints: the first n lines, each keeping its newline."""
     return "".join(line + "\n" for line in text.splitlines()[:n])
+
+
+def _tail(text: str, n: int) -> str:
+    """What `| tail -n` prints: the last n lines, each keeping its newline."""
+    return "".join(line + "\n" for line in text.splitlines()[-n:])
 
 
 def _capture(argv: list[str], *, cwd: Path | None = None) -> tuple[str, int]:
@@ -92,11 +123,20 @@ def _capture(argv: list[str], *, cwd: Path | None = None) -> tuple[str, int]:
     return out.getvalue(), int(code)
 
 
-def _panel(shown: str, argv: list[str], *, head: int | None = None, cwd: Path | None = None) -> dict:
+def _panel(
+    shown: str,
+    argv: list[str],
+    *,
+    head: int | None = None,
+    tail: int | None = None,
+    cwd: Path | None = None,
+) -> dict:
     """A card body: the command a reader would run, then what it printed."""
     text, code = _capture(argv, cwd=cwd)
     if head is not None:
         text = _head(text, head)
+    if tail is not None:
+        text = _tail(text, tail)
     return {"exit": code, "out": f"$ {shown}\n{text}"}
 
 
@@ -146,6 +186,43 @@ def fidelity() -> dict:
     )
 
 
+def diff() -> dict:
+    """What the second run moved, measured against the first.
+
+    The command reads the committed baseline and prints its repair table, its
+    one-line summary and its own caveat — the caveat is the point: these are two
+    mechanisms side by side, not one mechanism repaired, and the tool says so in
+    the transcript rather than in a caption beside it. The transcript is the
+    command's tail; the run table above it is what `--suggest` already shows, and
+    the pair behind the table is in `docs/evidence/`.
+    """
+    return _panel(
+        f"assay run {DIFF_ADAPTER} --diff {DIFF_BASELINE} | tail -{DIFF_LINES}",
+        ["run", DIFF_ADAPTER, "--diff", DIFF_BASELINE, "--no-color"],
+        tail=DIFF_LINES,
+    )
+
+
+def _run_json(adapter: str, dest: Path) -> str:
+    """One `assay run -f json` report, byte for byte the file it wrote."""
+    _capture(["run", adapter, "-f", "json", "-o", str(dest), "--no-color"])
+    return dest.read_text(encoding="utf-8")
+
+
+def runs(scratch: Path) -> dict[str, str]:
+    """The pair, as `assay run -f json` writes it now.
+
+    `-o` and not stdout: the file *is* the command's output, and writing it
+    through the CLI is what makes the committed bytes reproducible rather than
+    re-serialised here. The seed is the default, so the pair records the same
+    conditions and `--diff` compares instead of refusing.
+    """
+    return {
+        rel: _run_json(adapter, scratch / f"{index}.json")
+        for index, (rel, adapter) in enumerate(DIFF_RUNS)
+    }
+
+
 def payload() -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
@@ -154,6 +231,7 @@ def payload() -> dict:
             "init": init(scratch),
             "report": report(scratch),
             "fidelity": fidelity(),
+            "diff": diff(),
         }
     snapshot = ROOT / SNAPSHOT
     return {
@@ -169,7 +247,16 @@ def payload() -> dict:
             "netuid": json.loads(snapshot.read_text(encoding="utf-8"))["netuid"],
             "repro": f"assay fidelity --snapshot {SNAPSHOT}",
         },
+        "runs": {rel: _describe(ROOT / rel) for rel, _ in DIFF_RUNS},
         "samples": samples,
+    }
+
+
+def _describe(path: Path) -> dict:
+    """A committed run, named by what ran and by the hash of its bytes."""
+    return {
+        "mechanism": json.loads(path.read_text(encoding="utf-8"))["mechanism"],
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
     }
 
 
@@ -181,7 +268,35 @@ def _stale(path: Path, fresh: str) -> bool:
     return not path.is_file() or path.read_text(encoding="utf-8") != fresh
 
 
+def _fresh_runs() -> dict[str, str]:
+    """The pair, measured once per run of this script — never twice."""
+    with tempfile.TemporaryDirectory() as tmp:
+        return runs(Path(tmp))
+
+
 def main(argv: list[str]) -> int:
+    fresh_runs = _fresh_runs()
+    stale_runs = [
+        ROOT / rel for rel, text in fresh_runs.items() if _stale(ROOT / rel, text)
+    ]
+
+    if "--check" in argv:
+        for path in stale_runs:
+            print(
+                f"{path.relative_to(ROOT)} is not a fresh run;"
+                " run `make studio-samples`",
+                file=sys.stderr,
+            )
+        if stale_runs:
+            return 1
+        print(f"{' and '.join(fresh_runs)} are fresh runs of their adapters")
+    else:
+        for rel, text in fresh_runs.items():
+            path = ROOT / rel
+            if _stale(path, text):
+                path.write_text(text, encoding="utf-8")
+                print(f"wrote {path.relative_to(ROOT)}")
+
     fresh = render()
     targets = [RECORD] + ([SITE] if SITE.parent.is_dir() else [])
 

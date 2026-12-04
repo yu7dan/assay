@@ -24,8 +24,11 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-04 20:24
+HOLDER: loop
+SINCE:  2026-12-04 21:09
+SCOPE:  Track B — the committed `--diff` pair (`single_sample.py` →
+        `per_coldkey.py`), the studio's `run --diff` panel generated from it,
+        and the guard that keeps the pair a fresh run's own bytes.
 ```
 
 Previous scope, released 2026-12-04 20:24: the weight snapshot names its block.

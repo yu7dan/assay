@@ -9,7 +9,9 @@ what the generator produces now.
 | file | what it is | how it is made | what verifies it |
 |---|---|---|---|
 | `weights-sn64-2026-12-04.json` | one weight snapshot of SN64 on finney, read 2026-12-04 12:01Z at block 9,648,460: every validator's weight row, stake, incentive and permit set | `assay fidelity --netuid 64 --refresh --save docs/evidence/weights-sn64-2026-12-04.json` | `assay fidelity --snapshot <file>` recomputes the reward model from these bytes alone and prints the block they were read at, and its sha256 travels beside the transcript in `studio-samples.json` |
-| `studio-samples.json` | the four Audit Studio transcripts (`conformance`, `init`, `report`, `fidelity`), each with the command that printed it and its exit code | `make studio-samples` → `tools/gen_studio_samples.py` | `make status-check`, and `tests/test_studio_samples.py` |
+| `studio-samples.json` | the five Audit Studio transcripts (`conformance`, `init`, `report`, `fidelity`, `diff`), each with the command that printed it and its exit code | `make studio-samples` → `tools/gen_studio_samples.py` | `make status-check`, and `tests/test_studio_samples.py` |
+| `run-single-sample.json` | one `assay run -f json` of `examples/single_sample.py` — the mechanism as it is | `make studio-samples` → `tools/gen_studio_samples.py`, which runs the adapter and keeps the CLI's own bytes | `make status-check` re-runs the adapter and fails when these bytes stop being what it prints; `tests/test_studio_samples.py` reads it as the `--diff` baseline |
+| `run-per-coldkey.json` | one `assay run -f json` of `examples/per_coldkey.py` — the same suite against the coldkey-aggregating variant; the numbers are in the file, and the panel shows the command's own comparison of the two | same generator | same check; the two files record the same seed and sigma, which is what lets `--diff` compare them instead of refusing |
 
 Two rules hold for anything added here:
 

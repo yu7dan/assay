@@ -93,11 +93,12 @@ findings:
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check
 
-# The Audit Studio's four terminal samples (`conformance`, `init`, `report`,
-# `fidelity`) are the output of the commands themselves, written into the site's
-# `lib/studio-samples.json`. They were typed into the component and two of them
-# had drifted; `status-check` fails when the committed file stops matching a
-# fresh run, so a page that shows a command cannot show yesterday's answer.
+# The Audit Studio's five terminal samples (`conformance`, `init`, `report`,
+# `fidelity`, `diff`) are the output of the commands themselves, written into the
+# site's `lib/studio-samples.json`, plus the two runs `--diff` compares, written
+# to `docs/evidence/`. They were typed into the component and two of them had
+# drifted; `status-check` fails when the committed files stop matching a fresh
+# run, so a page that shows a command cannot show yesterday's answer.
 studio-samples:
 	. .venv/bin/activate && python tools/gen_studio_samples.py
 

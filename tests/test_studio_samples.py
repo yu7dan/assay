@@ -1,11 +1,11 @@
 """The Audit Studio's transcripts are command output, so they can be checked.
 
 Four panels on /tools/check, /tools/cli and /tools/ci used to be typed into the
-component. Two had drifted by the time anyone looked: `assay report` was drawn
-with four rows and a `…` where the command prints seven, and `assay fidelity`
-was drawn as a three-line summary the command has never printed. A typed
-transcript fails silently — the page keeps its shape while the numbers stop being
-the command's.
+component, and a fifth (`run --diff`) had no committed run to draw from. Two had
+drifted by the time anyone looked: `assay report` was drawn with four rows and a
+`…` where the command prints seven, and `assay fidelity` was drawn as a
+three-line summary the command has never printed. A typed transcript fails
+silently — the page keeps its shape while the numbers stop being the command's.
 
 `tools/gen_studio_samples.py` runs each command and stores its stdout, and
 `make status-check` regenerates to compare. These tests are the same property
@@ -31,8 +31,9 @@ import gen_studio_samples as G  # noqa: E402 — imported for render() and SNAPS
 
 #: What each command exits with on the run recorded here. These are the
 #: commands' own gates, not a choice: `assay report` exits with the report's own
-#: exit code, so a panel showing three ❌ rows must say 1.
-EXPECTED_EXIT = {"conformance": 0, "init": 0, "report": 1, "fidelity": 0}
+#: exit code, so a panel showing three ❌ rows must say 1, and `run --diff` exits
+#: with the run's, so four still-short scenarios are also 1.
+EXPECTED_EXIT = {"conformance": 0, "init": 0, "report": 1, "fidelity": 0, "diff": 1}
 
 
 def record() -> dict:
@@ -87,15 +88,15 @@ def test_a_stub_in_this_process_does_not_reach_the_transcript():
         stubs._FINDER.roots.discard("bittensor")
 
 
-def test_a_shown_head_is_the_number_of_lines_below_it():
-    """`| head -N` on the page is a claim about the transcript under it."""
+def test_a_shown_slice_is_the_number_of_lines_below_it():
+    """`| head -N` and `| tail -N` on the page are claims about the transcript."""
     for key, sample in record()["samples"].items():
         shown = sample["out"].splitlines()[0]
-        limit = re.search(r"\|\s*head\s+-(\d+)\s*$", shown)
+        limit = re.search(r"\|\s*(?:head|tail)\s+-([a-z]*)(\d+)\s*$", shown)
         if not limit:
             continue
         printed = len(sample["out"].splitlines()) - 1
-        assert printed == int(limit.group(1)), f"{key}: head -{limit.group(1)}, {printed} lines"
+        assert printed == int(limit.group(2)), f"{key}: {limit.group(0)}, {printed} lines"
 
 
 def test_the_report_panel_is_a_whole_table():
@@ -129,3 +130,50 @@ def test_the_snapshot_is_a_recorded_read_not_a_synthetic_one():
         "the committed read does not name its block — re-take it with `assay fidelity "
         "--netuid 64 --refresh --save " + G.SNAPSHOT + "`"
     )
+
+
+def pair() -> tuple:
+    """The two committed runs, read as the reports `--diff` reads them."""
+    from assay import diff as diff_mod
+
+    return tuple(diff_mod.load(ROOT / rel) for rel, _ in G.DIFF_RUNS)
+
+
+def test_the_diff_panel_compares_two_committed_runs():
+    """The input to the panel is a file, and the payload carries both hashes."""
+    runs = record()["runs"]
+    assert set(runs) == {G.DIFF_BASELINE, G.DIFF_CURRENT}
+    for rel, meta in runs.items():
+        path = ROOT / rel
+        assert path.is_file(), rel
+        assert meta["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+        assert meta["mechanism"] == json.loads(path.read_text(encoding="utf-8"))["mechanism"]
+    assert runs[G.DIFF_BASELINE]["mechanism"] != runs[G.DIFF_CURRENT]["mechanism"]
+    assert G.DIFF_BASELINE in record()["samples"]["diff"]["out"]
+
+
+def test_the_diff_pair_was_measured_under_one_set_of_conditions():
+    """Two seeds are two populations, and the command would refuse the comparison."""
+    before, after = pair()
+    assert (before.seed, before.sigma) == (after.seed, after.sigma)
+    assert before.seed is not None and before.sigma is not None
+
+
+def test_the_diff_panel_counts_the_pair_it_shows():
+    """`1 fixed · 0 broken · 4 still short · 2 held` is the two files' own count."""
+    from assay import diff as diff_mod
+
+    before, after = pair()
+    comparison = diff_mod.compare(before, after, baseline=G.DIFF_BASELINE)
+    out = record()["samples"]["diff"]["out"]
+    assert f"  {comparison.summary_line}" in out.splitlines()
+
+    # Every row is one scenario, and both sides' statuses are the files' own.
+    rows = {line.split()[0]: line.split() for line in out.splitlines()
+            if line.startswith("  ") and line.split()
+            and line.split()[0] in {c.after.scenario for c in comparison.changes}}
+    assert len(rows) == len(comparison.changes) == len(before.verdicts)
+    for change in comparison.changes:
+        row = rows[change.after.scenario]
+        assert row[1] == change.before.status, change.after.scenario
+        assert row[3] == change.after.status, change.after.scenario

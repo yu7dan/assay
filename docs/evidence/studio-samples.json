@@ -7,6 +7,16 @@
     "netuid": 64,
     "repro": "assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json"
   },
+  "runs": {
+    "docs/evidence/run-single-sample.json": {
+      "mechanism": "single-sample",
+      "sha256": "4f90e16d75bfd9793bbc5830174e1fae018db4051708946366b870698365fd48"
+    },
+    "docs/evidence/run-per-coldkey.json": {
+      "mechanism": "per-coldkey",
+      "sha256": "6050cbe0835390fa41591913d1e2c8a79a3736e791b44982b793af74fc683450"
+    }
+  },
   "samples": {
     "conformance": {
       "exit": 0,
@@ -23,6 +33,10 @@
     "fidelity": {
       "exit": 0,
       "out": "$ assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json | head -11\n\n  assay fidelity  ·  netuid 64  ·  finney\n  ──────────────────────────────────────────────────────────────────────────────\n  model  incentive[m] = Σ_v stake_v × weight[v][m] / Σ_v stake_v\n  block                     9,648,460\n  validators with weights    14\n  stake across them          3,691,822.0\n  miners receiving incentive 16\n\n  agreement   TVD 0.0001   exact\n  the stake-weighted model reproduces the chain's own incentive figure to within rounding\n"
+    },
+    "diff": {
+      "exit": 1,
+      "out": "$ assay run examples/per_coldkey.py --diff docs/evidence/run-single-sample.json | tail -15\n  the repair, against docs/evidence/run-single-sample.json\n  ────────────────────────────────────────────────────────────────────\n  scenario              before            after              change\n  ────────────────────────────────────────────────────────────────────\n  honest_baseline       PASS       0.000  PASS       0.000    +0.000\n  lazy_miner            PASS       0.000  PASS       0.000    +0.000\n  weight_copying        FAIL       1.007  FAIL       1.007    -0.000\n  collusion_ring        FAIL       3.034  FAIL       3.034    -0.000\n  sybil_farm            FAIL       0.577  PASS       0.072    -0.505\n  stale_replay          FAIL       1.152  FAIL       1.152    +0.000\n  noise_flood           FAIL       0.080  FAIL       0.080    +0.000\n  ────────────────────────────────────────────────────────────────────\n  1 fixed · 0 broken · 4 still short · 2 held\n  ⚠️  the baseline measured single-sample, this run measured per-coldkey — read this as two mechanisms side by side, not a repair\n\n"
     }
   }
 }
