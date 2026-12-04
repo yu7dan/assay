@@ -87,6 +87,15 @@ Known, not fixed:
 - `assay report`'s markdown rows still wrap at 390: its criterion cell is a
   sentence (~50 characters), so the block is prose by design. Keeping that table
   in columns needs a pipe-table renderer with a header, not a wider `VALUE`.
+- **The live home page contradicts the rest of the site.** Read back at 00:05
+  through a browser: `Finney 2026-12-02 · 130 subnets read · 200.65 τ/ep`, two
+  screens above a coverage claim of 132 of 132 and beside a health panel that
+  says `payout through 2026-12-04`. The number is the health board's row count
+  and the date is the board's, not the newest scan's. The fix is in flight on an
+  unmerged branch of `site/` (`fix/site-facts-freshness`: `lib/site-facts.json`
+  written by `tools/gen_site_facts.py`, and a build that refuses a snapshot more
+  than three days old), so this round did not write a second one into a hero the
+  owner's assistant was editing at the same time.
 - The box-drawing rule lines stay wider than the card (U+2500 falls back to
   12.2px where the digits are 7.7px), so a rule inside a table scrolls with it and
   a standalone rule has its own scroll box. Nothing readable is unreachable; the
