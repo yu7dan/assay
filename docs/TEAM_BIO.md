@@ -1,8 +1,7 @@
 # Team — the person behind assay
 
-**Status: draft for the owner to approve.** Nothing here is published anywhere.
-The placeholders `【】` are facts only the owner can supply, and they stay in the
-text until he does.
+**Status: wording signed off 2026-12-04; the owner publishes it himself.**
+The team page is the owner's own account, so this file only carries the text.
 
 The team page on the hackathon project is the owner's own account; he publishes it
 himself. This file exists so the wording can be reviewed (and so `omp`, the
@@ -10,7 +9,7 @@ external reviewer, has a file to read instead of an email).
 
 ## The bio, as it would be pasted (English, first person, 110 words)
 
-> Fu Bingjie【· city / time zone, optional】
+> ting lan
 >
 > I build developer tooling for systems where the incentive design decides the outcome.
 > assay started from one frustration: a subnet's scoring function looks reasonable
@@ -33,9 +32,9 @@ external reviewer, has a file to read instead of an email).
 
 | # | question | why it matters | placeholder |
 |---|---|---|---|
-| 1 | Display name: `Fu Bingjie` (as on the submission form) or `ting lan` (the captain name shown on HackQuest)? | two different names currently appear on two surfaces of the same entry | `Fu Bingjie` |
-| 2 | City / time zone — include it or drop the line? | it is the only line here that is not about the tool | `【· city / time zone, optional】` |
-| 3 | X / Twitter handle, if one exists | the project page has an empty Twitter field; a handle is the one field we cannot fill honestly without the owner | none — the field stays blank with `No X account yet.` |
+| 1 | Display name | two names appeared on two surfaces of the same entry | **decided: `ting lan`**, the name the hackathon platform shows |
+| 2 | City / time zone | it is the only line here that is not about the tool | **decided: dropped** — no city line |
+| 3 | X / Twitter handle | the project page has an empty Twitter field; it is the one field we cannot fill honestly without an account | **decided: stays blank**, with `No X account yet.` |
 
 ## Why this wording, and not a résumé
 

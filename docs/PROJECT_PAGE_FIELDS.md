@@ -17,7 +17,7 @@ do not apply to an off-chain tool — not fields we forgot.
 | 3 | **Contract address and deployment link** (text box) | an address | **left blank** | there is no contract. |
 | 4 | **Explanation** (text area) | free text | **filled** — English first, Chinese after | it states the absence, the reason, and two commands a judge can run to verify the tool without a node or a clone. |
 | 5 | **Twitter / X link** | a handle | **left blank** for now, with `No X account yet.` at the end of the explanation | no X account exists anywhere in the repository or the site (searched). Filling in an unrelated handle would be worse than an empty field. |
-| 6 | **Completion meter = 90** | — | **no action proposed** | see below. |
+| 6 | **Completion meter = 90** | — | **a sentence added to the explanation** | see below: the two missing fields do not apply, and the page now says so. |
 
 ## The text that is actually in the explanation box
 
@@ -41,6 +41,9 @@ curl -O https://raw.githubusercontent.com/yu7dan/assay/main/examples/hardened.py
 uvx --from assay-bittensor assay run hardened.py
 -> 7 of 7 held
 
+Completion stops at 90 because two fields — ecosystem, and contract address — do
+not apply to an off-chain tool. Nothing on this page is blank by oversight.
+
 Site https://assay-bittensor.vercel.app · Repo https://github.com/yu7dan/assay
 No X account yet.
 ```
@@ -61,10 +64,7 @@ Two readings are possible and only one is honest:
 2. *"Two fields do not apply to an off-chain tool, and the page says so."* Then 90 is
    the correct score, and the explanation above is the evidence.
 
-This file proposes the second. If the owner wants a sentence saying so on the page
-itself, the one sentence to add is:
-
-> Completion stops at 90 because two fields — ecosystem and contract address — do
-> not apply to an off-chain tool.
-
-**Not added yet**: that sentence is the owner's call, so it waits.
+This file proposes the second, and **the owner's answer was yes** — the sentence is
+in the explanation box, above the site and repository links. It is phrased as a
+statement about the tool, not about the platform's scoring, so it cannot be read as
+a complaint about the meter.
