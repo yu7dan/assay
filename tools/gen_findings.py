@@ -19,9 +19,10 @@ Run:  make findings        (rewrites docs/FINDINGS.md)
 from __future__ import annotations
 
 import hashlib
+import io
 import json
-import subprocess
 import sys
+from contextlib import redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,7 +31,6 @@ OUT = ROOT / "docs" / "FINDINGS.md"
 #: The site cannot read a markdown page into its docs tree, so the same runs are
 #: emitted as data and rendered there. One generator, two surfaces, no retyping.
 SITE_JSON = ROOT.parent / "site" / "lib" / "findings.json"
-ASSAY = ROOT / ".venv" / "bin" / "assay"
 
 
 @dataclass(frozen=True)
@@ -118,23 +118,27 @@ SUBJECTS = (
 
 
 def run_adapter(adapter: str) -> dict:
-    """One real run. No fixture, no cache, no threshold of our choosing.
+    """One real run, in this process. No fixture, no cache, no chosen threshold.
 
     `--suggest` is asked for because a FAIL that says only "did it break" is the
     half of the answer a subnet owner cannot use: the site prints the other half,
     and it has to be the run's own arithmetic rather than a diff someone drew.
+
+    In process, not `subprocess.run(".venv/bin/assay", …)`: that path exists on a
+    developer's machine and not in CI, where the console script lands somewhere
+    else — `make status-check` went red on main for four commits because of it.
+    The CLI is a function; calling it removes the question of where the binary is.
     """
-    out = subprocess.run(
-        [str(ASSAY), "run", adapter, "-f", "json", "--suggest", "--no-color"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=600,
-    )
-    # exit 1 is "something broke", which is the normal result for a finding.
-    if not out.stdout.strip():
-        raise SystemExit(f"{adapter}: no report (exit {out.returncode})\n{out.stderr[-800:]}")
-    return json.loads(out.stdout)
+    from assay import cli as cli_mod
+
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        # exit 1 is "something broke", which is the normal result for a finding.
+        cli_mod.main(["run", adapter, "-f", "json", "--suggest", "--no-color"])
+    out = buffer.getvalue()
+    if not out.strip():
+        raise SystemExit(f"{adapter}: the run produced no report")
+    return json.loads(out)
 
 
 def sha256_of(path: Path) -> str:
