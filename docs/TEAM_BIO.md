@@ -21,8 +21,9 @@ others) instead of living in an email.
 > and reports which ones get through, with the measured ratio against the rule's own
 > threshold.
 >
-> It has found four defects in shipped subnet code, including the template the
-> Bittensor docs point new subnet owners at. That is the part I care about: the
+> It has found four defects in shipped subnet code, including the reference
+> subnet scaffold, archived by its maintainers in July. That is the part I care
+> about: the
 > tool's first useful outputs were about other people's code, not my own.
 >
 > I work alone on it. `assay` is the tool, on PyPI as `assay-bittensor`; as2ay is

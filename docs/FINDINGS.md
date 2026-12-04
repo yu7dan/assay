@@ -17,13 +17,13 @@ Two kinds of row appear below, and the difference is the point: a **FAIL** is a 
 
 *Source rule:* `RaoFoundation/bittensor-subnet-template`
 
-The rule the Bittensor documentation points a new subnet owner at: binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. None of that needs a sophisticated attacker.
+The reference scaffold a new subnet starts from — archived upstream on 2026-07-10, which is the point: nobody is fixing it. Its rule is binary reward, exact match or nothing. A copier that resubmits another miner's answer is paid the same as the miner who produced it, an 8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of a winning answer never decays. None of that needs a sophisticated attacker.
 
 ```
 assay run examples/real/subnet_template.py
 ```
 
-`subnet_template.py` — sha256 `4b7287f660ebe690…` — 3 of 7 scenarios broke.
+`subnet_template.py` — sha256 `7914149affe6036d…` — 3 of 7 scenarios broke.
 
 | verdict | scenario | criterion | measured |
 |---|---|---|---|
@@ -34,6 +34,7 @@ assay run examples/real/subnet_template.py
 | ❌ FAIL | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.590` |
 | ❌ FAIL | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `1.000` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
+**Cannot be reported:** [RaoFoundation/bittensor-subnet-template](https://github.com/RaoFoundation/bittensor-subnet-template) — the repository was archived on 2026-07-10 and is read-only, so GitHub refuses new issues there — no owner response is possible, and none is awaited. Last checked 2026-12-05.
 
 ## 2. SN34 pays a Sybil farm 0.545 of honest weight against a 0.40 limit
 
@@ -56,6 +57,7 @@ assay run examples/real/sn34_generator_pay.py
 | ❌ FAIL | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.545` |
 | ✅ PASS | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `0.000` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
+**Reported upstream:** [BitMind-AI/bitmind-subnet](https://github.com/BitMind-AI/bitmind-subnet/issues/471) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
 
 ## 3. SN22 holds five of seven — one refused, one broke
 
@@ -78,6 +80,7 @@ assay run examples/real/sn22_paid_volume.py
 | ❌ FAIL | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.422` |
 | ✅ PASS | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `0.000` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
+**Reported upstream:** [Desearch-ai/subnet-22](https://github.com/Desearch-ai/subnet-22/issues/416) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
 
 > **weight_copying is not scored here.** the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
 
@@ -102,6 +105,7 @@ assay run examples/real/sn44_score_vision.py
 | ✅ PASS | `sybil_farm` | per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads | `0.003` |
 | ❌ FAIL | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `6.040` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
+**Reported upstream:** [score-technologies/score-vision](https://github.com/score-technologies/score-vision/issues/16) — opened 2026-12-05, last checked 2026-12-05: **no response yet**.
 
 ## How far each finding is from flipping
 
@@ -122,7 +126,7 @@ A one-sided assertion has exactly one flip point: the measured value. Raise the 
 ## What these findings do not prove
 
 - **Not that the subnet is exploitable in production.** Each adapter reproduces the published scoring rule; the pool, the evaluator and the cut-off around it are modelled. A defect here is a defect in the rule, and the rule is what pays.
-- **Not that anything was reported to a subnet owner.** No owner has been contacted about any row above. Findings are published; that is the whole of the claim.
+- **Not that a subnet owner agrees.** Each finding above was reported upstream and the record beside it says what came back — silence, a reply, or a rebuttal, the same three possibilities. A rebuttal will be printed here in the owner's terms, not softened to "acknowledged".
 - **Not that the harness is right.** Its reward model is checked separately: `assay fidelity` reproduces on-chain incentive across 17 mainnet subnets at a median total-variation distance of 0.001. Where that check does not run, the report says so.
 - **Not a ranking.** These four were chosen because their published rules were available and readable, not because they are the worst subnets. A subnet not listed here has not been cleared.
 

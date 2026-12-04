@@ -33,6 +33,48 @@ OUT = ROOT / "docs" / "FINDINGS.md"
 SITE_JSON = ROOT.parent / "site" / "lib" / "findings.json"
 
 
+#: Where each finding was reported upstream, and what came back. A rebuttal is a
+#: result and is recorded as one; nothing here is ever softened to "acknowledged".
+#: The dates are stored, not computed: a stored age would make this file dirty once
+#: a day and turn the check into a chore (the same mistake as `age_days` in
+#: site-facts.json).
+CONTACTS: dict[str, dict] = {
+    "examples/real/subnet_template.py": {
+        "url": "https://github.com/RaoFoundation/bittensor-subnet-template",
+        "repo": "RaoFoundation/bittensor-subnet-template",
+        "opened": None,
+        "checked": "2026-12-05",
+        "state": "cannot be reported",
+        "detail": (
+            "the repository was archived on 2026-07-10 and is read-only, so GitHub "
+            "refuses new issues there — no owner response is possible, and none is "
+            "awaited"
+        ),
+    },
+    "examples/real/sn34_generator_pay.py": {
+        "url": "https://github.com/BitMind-AI/bitmind-subnet/issues/471",
+        "repo": "BitMind-AI/bitmind-subnet",
+        "opened": "2026-12-05",
+        "checked": "2026-12-05",
+        "state": "no response yet",
+    },
+    "examples/real/sn22_paid_volume.py": {
+        "url": "https://github.com/Desearch-ai/subnet-22/issues/416",
+        "repo": "Desearch-ai/subnet-22",
+        "opened": "2026-12-05",
+        "checked": "2026-12-05",
+        "state": "no response yet",
+    },
+    "examples/real/sn44_score_vision.py": {
+        "url": "https://github.com/score-technologies/score-vision/issues/16",
+        "repo": "score-technologies/score-vision",
+        "opened": "2026-12-05",
+        "checked": "2026-12-05",
+        "state": "no response yet",
+    },
+}
+
+
 @dataclass(frozen=True)
 class Subject:
     """One adapter, and why it is worth reading."""
@@ -64,7 +106,8 @@ SUBJECTS = (
         headline="The template every subnet starts from fails three of seven",
         source="RaoFoundation/bittensor-subnet-template",
         why=(
-            "The rule the Bittensor documentation points a new subnet owner at: "
+            "The reference scaffold a new subnet starts from — archived upstream on "
+            "2026-07-10, which is the point: nobody is fixing it. Its rule is "
             "binary reward, exact match or nothing. A copier that resubmits another "
             "miner's answer is paid the same as the miner who produced it, an "
             "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
@@ -254,7 +297,20 @@ def render() -> str:
                 f"| {mark} {verdict['status']} | `{verdict['scenario']}` | "
                 f"{verdict['criterion']} | `{_fmt(verdict['value'])}` |"
             )
-        add("")
+        contact = CONTACTS.get(subject.adapter)
+        if contact:
+            if contact.get("opened"):
+                add(
+                    f"**Reported upstream:** [{contact['repo']}]({contact['url']}) — "
+                    f"opened {contact['opened']}, last checked {contact['checked']}: "
+                    f"**{contact['state']}**."
+                )
+            else:
+                add(
+                    f"**Cannot be reported:** [{contact['repo']}]({contact['url']}) — "
+                    f"{contact.get('detail', '')}. Last checked {contact['checked']}."
+                )
+            add("")
         for verdict in report["verdicts"]:
             if verdict["status"] in ("PASS", "FAIL"):
                 continue
@@ -299,11 +355,20 @@ def render() -> str:
         "cut-off around it are modelled. A defect here is a defect in the rule, and "
         "the rule is what pays."
     )
-    add(
-        "- **Not that anything was reported to a subnet owner.** No owner has been "
-        "contacted about any row above. Findings are published; that is the whole of "
-        "the claim."
-    )
+    contacted = [f"`{Path(a).stem}`" for a in CONTACTS]
+    if contacted:
+        add(
+            "- **Not that a subnet owner agrees.** Each finding above was reported "
+            "upstream and the record beside it says what came back — silence, a reply, "
+            "or a rebuttal, the same three possibilities. A rebuttal will be printed "
+            "here in the owner's terms, not softened to \"acknowledged\"."
+        )
+    else:
+        add(
+            "- **Not that anything was reported to a subnet owner.** No owner has been "
+            "contacted about any row above. Findings are published; that is the whole "
+            "of the claim."
+        )
     add(
         "- **Not that the harness is right.** Its reward model is checked separately: "
         "`assay fidelity` reproduces on-chain incentive across 17 mainnet subnets at a "
@@ -359,6 +424,7 @@ def payload() -> dict:
                 "repro": f"assay run {subject.adapter}",
                 "summary": report["summary"],
                 "fragility": fragility(report),
+                "contact": CONTACTS.get(subject.adapter),
                 "verdicts": [
                     {
                         "scenario": v["scenario"],
