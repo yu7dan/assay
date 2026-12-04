@@ -195,8 +195,8 @@ SUBJECTS = (
         source="Score-technologies/score-vision (SN44)",
         why=(
             "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
-            "steep enough that a 1.5× quality gap becomes 129.7× the emission. A "
-            "in this sample a stale replay out-earns every honest miner."
+            "steep enough that a 1.5× quality gap becomes 129.7× the emission. In "
+            "this sample a stale replay out-earns every honest miner."
         ),
     ),
 )
