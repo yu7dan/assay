@@ -24,22 +24,23 @@ change for that long.
 ## Current
 
 ```
-HOLDER: loop
-SINCE:  2026-12-05 03:20
+HOLDER: none
+SINCE:  2026-12-05 04:00
 ```
 
-Scope: the guard, not the habit. `make status-check` was never wired into CI, so
-        `docs/STATUS.md` said the tree had 16 docs pages after two merged beside
-        it, and the pages a reader calibrates on kept their own typed numbers —
-        `docs/checkpoint-1.md` (the submission record) `129 passing`,
-        `docs/subnets.md` `all 174 tests`, `docs/PUBLISHING.md` `0.8.0` while
-        PyPI served 0.9.51. Inline `<!-- gen:tests -->`/`gen:pin` markers now
-        work on any page under `docs/`, `tools/gen_status.py` renders one table
-        of pages for `--check` and for the write path, and the `verify` job runs
-        it. Same defect across the repo line: `site/lib/facts.json` said 721
-        tests because `site/scripts/sync-facts.mjs` was a step a person ran;
-        `tools/gen_site_facts.py` writes it now and the script is deleted.
-        No version bump: `src/` did not move.
+Scope: released 2026-12-05 04:00 — the guard, not the habit. Inline
+        `<!-- gen:tests -->` / `<!-- gen:pin -->` markers now work on any page
+        under `docs/`, so `docs/checkpoint-1.md` (the submission record) stops
+        printing `129 passing` at 731 collected, `docs/subnets.md` stops
+        promising "all 174 tests", and `docs/PUBLISHING.md` stops naming `0.8.0`
+        at PyPI 0.9.51; `tools/gen_status.py` renders one table of pages for
+        `--check` and for the write path, and the `verify` job runs the check,
+        so `docs/STATUS.md` saying 16 docs pages after two merged is a red
+        build. Same defect across the repo line: `site/lib/facts.json` said 721
+        tests while the tree said 731, because `site/scripts/sync-facts.mjs` was
+        a step a person ran; `tools/gen_site_facts.py` writes and checks it now
+        and the script is deleted. `dfee681`, site `78bb0e6` + `7fd1578`. No
+        version bump: `src/` did not move.
 
 Previous scope, released 2026-12-05 02:12 — the site's cross-section is
         generated. Every page reads `site/lib/data/health-current.json`, written

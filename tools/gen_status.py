@@ -762,13 +762,20 @@ def marker_pages() -> list[Path]:
     Such a page is prose plus a marker, so it gets the same splice as the README
     and needs no renderer of its own. The pages in `RENDERERS` are excluded: a
     file with two writers is a file whose halves disagree.
+
+    A *pair* is what counts. Documentation about the mechanism also writes
+    `<!-- gen:tests -->` in a sentence, and a page that merely mentions the
+    marker is not a page that quotes a number.
     """
-    open_markers = [typed_marker(name)[0] for name in TYPED]
+    pairs = [typed_marker(name) for name in TYPED]
     return [
         path
         for path in sorted((ROOT / "docs").glob("*.md"))
         if path not in RENDERERS
-        and any(open_marker in path.read_text() for open_marker in open_markers)
+        and any(
+            open_marker in path.read_text() and close_marker in path.read_text()
+            for open_marker, close_marker in pairs
+        )
     ]
 
 

@@ -4,64 +4,74 @@ This file is the project's working memory across loop iterations. Every
 iteration reads it first and updates it last. If a claim here is stale, the next
 iteration will act on a lie, so it is corrected immediately rather than appended
 to.
+Last updated: 2026-12-05 03:55. **The drift guard runs in CI, and the pages a
+reader calibrates on stopped typing their numbers.** `make status-check` had
+never been wired into the workflow. Two docs pages merged on 2026-12-04 and
+`docs/STATUS.md` still said the tree had 16 of them — it was only caught because
+a loop round happened to run the target.
 
-Last updated: 2026-12-05 02:10. **The site's front page and every page under
-it now read one generated cross-section. The pill had been moved to
-`2026-12-04 · 132 subnets`; six modules still imported `health-2026-12-02.json`,
-so the home x-ray said `75 of 130` where the 12-04 rows say 74, and the board,
-the detail pages and the command palette showed the older read under the newer
-date.**
+The pages the README points at were typing the numbers the check exists to
+protect. `docs/checkpoint-1.md`, the submission record whose two evidence blocks
+this script already renders, printed `129 passing` in its Engineering-standard
+table while pytest collected 731. `docs/subnets.md` told a reader who skipped the
+chain extra that "all 174 tests still pass". And `docs/PUBLISHING.md` — the page
+whose own paragraph promises the check catches a version that shipped two
+releases ago — said `0.8.0` while PyPI served 0.9.51.
 
-The owner's assistant's freshness fix had moved the pill after the last loop
-round, which made the rest of the page's age visible: the hero device card
-printed `35 paid · Top-1 16.7%` for SN19, digits typed when the snapshot was
-12-02, and the `/subnets` topbar printed `200.65 τ/ep #9,628,935`, a 12-02 block
-beside a 12-04 total. The same subnet in the 12-04 rows is `34 paid · 15%`.
+`tools/gen_status.py` now has one table (`TYPED`) of marker name to measuring
+function, and `render_inline` splices any page that holds one, under `docs/` or
+above it. Those three files quote `<!-- gen:tests -->` / `<!-- gen:pin -->` like
+the README does. `main()` renders one table of pages — `RENDERERS` plus every
+docs page with a marker — and uses it for both `--check` and the write path;
+they were two hand-kept lists, which is how a check reports clean over a file it
+never rendered. The `verify` job in `.github/workflows/assay.yml` runs
+`python tools/gen_status.py --check`, so a pull request that changes a countable
+thing without running `make status` is red before it merges rather than stale
+after.
 
-`tools/gen_site_facts.py` now writes `site/lib/data/health-current.json` beside
-`site-facts.json`: the health pass's rows, the five payout columns from the same
-day's scan, and `discord` from the registry pass the health snapshot names. It
-refuses a scan from another date, a health row the scan did not read, and a
-missing registry pass; `make status-check` compares both files to a fresh
-merge. Six imports moved to it, the two dated health files left
-`site/lib/data/`, and `getNetworkMeta` (the last home for the literal
-`2026-12-02` fallback) is gone. The supply page no longer describes itself as the
-12-02 cross-section; a date is printed only when the snapshot recorded one.
+The same defect sat across the repo line. `site/lib/facts.json` — the version,
+test count and command count the site prints — said 721 tests while the tree said
+731. `site/scripts/sync-facts.mjs` copied them out of STATUS.md when a person
+remembered; nobody had for a day of releases. `tools/gen_site_facts.py` owns that
+file now, writes it from the same functions STATUS.md is rendered from, checks it
+in `--check`, and the copy script is deleted rather than kept as a fallback — two
+writers for one file is the defect. The file's `synced` date is gone too: a stamp
+that moves every midnight makes a check into a chore for saying nothing new.
 
-**The hero card and the x-ray are derived now.** The card's badge, top-1 share
-and rank come from the rows it names, the ticker's τ/ep and paid count likewise;
-the x-ray's six rows are the top of the ranked panel and its `2 of the top 7` is
-counted from the same seven. The sentence beside it says `74 of the 130 subnets
-profiled`, naming the denominator the pill's `132 read` leaves implicit. And
-`/subnets` prints the read date where it used to print the stale block.
+Also this round, before any of that: `make status-check` was red on `main` with
+STATUS saying 16 docs pages, and `docs/STATUS.md` was regenerated to 17.
 
-Verified: 727 tests (`tests/test_site_facts.py` adds six — the committed merge is
-the generator's bytes, the pill and cross-section name one read, a dated import
-or a dated file beside the generated one fails, a scan missing a health row is a
-refusal, and a health day without its own scan is a refusal), `make status-check`
-clean, site lint 0 errors (9 pre-existing warnings), `npm run build`, 390 on `/`,
-`/subnets`, `/subnets/supply`, `/subnets/74` with no page overflow, dark and
-light at 1440. The deployed page read through a real browser: `Finney 2026-12-04
-· 132 subnets read · 200.65 τ/ep`, `34 paid · SN19 · Top-1 15% · Rank #1`, `2 of
-the top 7 subnets pay ≤ 2 miners · 74 of the 130 subnets profiled`, the supply
-page `2026-12-04 read of 130 subnets` and `74 of 130`, and the board's
-`200.65 τ/ep · 2026-12-04`. Commits: `1c2acea` (assay), `98bbfba` + `8150bcd`
-(site, both pushed to `assay-site`). Vercel's plain URL still answers curl with
-`Vercel Security Checkpoint`; the reads above are through the browser.
+Verified: 740 tests (`tests/test_readme_status.py` gains five — the submission
+record, the chain extra's promise, the publishing guide's pin, the sweep still
+finding those pages, and CI actually running the check —
+`tests/test_site_facts.py` gains one for the site's package numbers), `make
+status-check` clean over all four generators, site lint 0 errors (9 pre-existing
+warnings), `npm run build`, 390 on `/`, `/roadmap`, `/docs` with no page
+overflow, dark and light at 1440. The deployed pages read through a real browser
+after the push: `Finney 2026-12-04 · 132 subnets read · 200.65 τ/ep`, `740 tests`
+on `/`, `740 passing` on `/docs`. Commits: `dfee681` (assay), site `78bb0e6` and
+`7fd1578`, both pushed to `assay-site/main`. Vercel's plain URL still answers
+curl with `Vercel Security Checkpoint`; the reads above are through the browser.
 
-HackQuest: the description's two `718 tests` claims were stale (the tree was at
-721 before this round, 727 after). Both now say 727 — `Current state. 727 tests
-on Python 3.10–3.13` and `Since then: 0.9.23 → 0.9.51, and 190 → 727 tests` —
-edited through the tiptap editor and read back off the public page. No milestone
-field exists in 编辑项目; 阶段成果 renders the description under 本次黑客松进展.
-The description's chain numbers (`132 of 132` on Dec 4, `68 with a usable
-sample`, `96 of 129` on Dec 1) were unchanged by this round.
+HackQuest: the description's two `727 tests` claims were stale by 13 (the tree is
+740). Both now say 740 — `Current state. 740 tests on Python 3.10–3.13` and
+`Since then: 0.9.23 → 0.9.51, and 190 → 740 tests` — replaced inside the tiptap
+editor with `document.execCommand("insertText")` over a range covering only the
+digits, so the bold run around the second sentence survived, then read back off
+the public page: no `727` left. The description's chain numbers (`132 of 132`,
+`68 with a usable sample`, `96 of 129`) were unchanged by this round.
 
-No version bump: nothing in `src/` moved; 0.9.51 remains the wheel the site
-prints.
+No version bump: nothing in `src/` moved; 0.9.51 remains the wheel on PyPI and
+the version the site prints.
 
 Known, not fixed:
 
+- `site/lib/findings.json` is dirty in the working tree right now with work that
+  is not this round's: the findings headlines and slugs are being rewritten
+  (`the-template-every-subnet-starts-from-fails-three-of-seven` →
+  `three-of-seven-adversaries-get-through-the-template-s-rule`). Left untouched.
+  The version this round committed (`7fd1578`) is the merged generator's bytes,
+  so `make findings` reproduces it; whoever owns that edit commits theirs.
 - At 390 a table of figures is still swiped rather than laid out. The caret and
   the fade make that legible, and the numbers stay under their headings, but the
   recorded fix is the column renderer: the diff's six cells and a PASS row's four
@@ -83,17 +93,21 @@ Known, not fixed:
   recorded` rather than guessing, so it is recorded rather than guarded.
 - The site's cross-section is generated from `assay/data/`, but publishing it
   still needs `site/` committed and pushed; the recorder writes the snapshots
-  outside both repositories. The merge now refuses a health day without its own
-  scan, so the failure is loud rather than a front page mixing two reads, but
-  the commit is still a person.
+  outside both repositories. The merge refuses a health day without its own
+  scan, so the failure is loud, but the commit is still a person.
 - The hero card still selects four netuids by hand (19, 51, 82, 4); every figure
   on them is derived, the selection is an editorial choice. The x-ray list is
   derived from the ranked panel.
+- `docs/MARKETPLACE.md` says the GitHub Release list stops at `v0.9.27` and that
+  a listing attaches to a release. Nothing in this repo can create either; it
+  needs the owner, and until then Track C's last item is materials, not a listing.
 
 Next round, in this order: the studio's column renderer so a table of figures
-needs no swipe, then the GitHub Action Marketplace listing and its quickstart
-page (Track C's last item, and it needs the owner to create the listing), then a
-fresh read of the HackQuest surfaces.
+needs no swipe (the only 390 defect left that is not by design), then a sweep of
+the site's docs pages for numbers no marker reaches (`lib/docs.ts` is 1,500 lines
+of prose with counts in it), then the Marketplace listing once the owner creates
+the release and the listing.
+
 
 Previous header (2026-12-04 21:45 — `run --diff` gets a committed pair to
 compare. `docs/evidence/run-single-sample.json` and `run-per-coldkey.json` are
