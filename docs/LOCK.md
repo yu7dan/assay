@@ -24,9 +24,13 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-04 21:47
+HOLDER: loop
+SINCE:  2026-12-04 22:05
 ```
+
+Scope: `assay health` — the two reads it joins named on every surface, the
+filtered-total bug in `-f json`, `--snapshot` for a saved payload, and the
+studio's last hand-typed panel generated from a committed one.
 
 Previous scope, released 2026-12-04 21:47: Track B2's follow-through — the
         `--diff` pair. `docs/evidence/run-single-sample.json` and

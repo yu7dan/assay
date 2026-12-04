@@ -1,7 +1,7 @@
 """The Audit Studio's transcripts are command output, so they can be checked.
 
-Four panels on /tools/check, /tools/cli and /tools/ci used to be typed into the
-component, and a fifth (`run --diff`) had no committed run to draw from. Two had
+Five panels on /tools/check, /tools/cli and /tools/ci used to be typed into the
+component, and a sixth (`run --diff`) had no committed run to draw from. Two had
 drifted by the time anyone looked: `assay report` was drawn with four rows and a
 `…` where the command prints seven, and `assay fidelity` was drawn as a
 three-line summary the command has never printed. A typed transcript fails
@@ -33,7 +33,14 @@ import gen_studio_samples as G  # noqa: E402 — imported for render() and SNAPS
 #: commands' own gates, not a choice: `assay report` exits with the report's own
 #: exit code, so a panel showing three ❌ rows must say 1, and `run --diff` exits
 #: with the run's, so four still-short scenarios are also 1.
-EXPECTED_EXIT = {"conformance": 0, "init": 0, "report": 1, "fidelity": 0, "diff": 1}
+EXPECTED_EXIT = {
+    "conformance": 0,
+    "health": 0,
+    "init": 0,
+    "report": 1,
+    "fidelity": 0,
+    "diff": 1,
+}
 
 
 def record() -> dict:
@@ -97,6 +104,30 @@ def test_a_shown_slice_is_the_number_of_lines_below_it():
             continue
         printed = len(sample["out"].splitlines()) - 1
         assert printed == int(limit.group(2)), f"{key}: {limit.group(0)}, {printed} lines"
+
+
+def test_the_health_panel_renders_a_committed_board():
+    """The last typed panel now reads a payload, and the payload is here.
+
+    The caption is the guard that matters: the board is joined from two reads,
+    so both dates travel from the file into the transcript. A hand-written
+    caption, or a panel pinned to a different payload, fails here.
+    """
+    board = record()["board"]
+    path = ROOT / board["path"]
+    assert path.is_file(), board["path"]
+    assert board["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert board["as_of_scan"] == payload["as_of_scan"]
+    assert board["as_of_registry"] == payload["as_of_registry"]
+    assert board["subnets"] == len(payload["subnets"])
+
+    out = record()["samples"]["health"]["out"]
+    assert board["path"] in out
+    caption = out.splitlines()[1]
+    assert f"payout through {payload['as_of_scan']}" in caption
+    assert f"capacity {payload['as_of_registry']}" in caption
 
 
 def test_the_report_panel_is_a_whole_table():

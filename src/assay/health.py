@@ -215,6 +215,14 @@ class SubnetState:
     #: when the read was not reliable enough to state.
     sampled: str | None = None
 
+    #: Where the capacity columns — free slots, burn, age — came from. A second
+    #: chain read, taken on its own day: `sampled` is a scan pass, this is a
+    #: registry pass, and the two are separate files with separate dates. The
+    #: join is honest only if both are nameable, because a row whose slots were
+    #: read on Monday and whose payout was read on Thursday is neither day's
+    #: board. None means the payload predates the field; it is not a date.
+    capacity_sampled: str | None = None
+
     # — the subnet's own claim about itself, committed to the chain —
     #
     # `SubtensorModule.Identities` is written by the owner, not scraped. That is
@@ -304,6 +312,7 @@ def state_of(
     registration_open: bool | None = None,
     audited: bool = False,
     sampled: str | None = None,
+    capacity_sampled: str | None = None,
     age_days: float | None = None,
     github_repo: str = "",
     subnet_url: str = "",
@@ -338,6 +347,7 @@ def state_of(
         registration_open=registration_open,
         age_days=age_days,
         sampled=sampled,
+        capacity_sampled=capacity_sampled,
         github_repo=github_repo,
         subnet_url=subnet_url,
         about=about,

@@ -144,6 +144,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="only subnets a new miner can register into and be paid on",
     )
     health.add_argument("--netuid", type=int, help="one subnet")
+    health.add_argument(
+        "--snapshot",
+        help="render a saved `assay health -f json` export instead of reading data/ — "
+        "the rows, its stage counts and both read dates come from the file",
+    )
     health.add_argument("--format", "-f", choices=["table", "json", "markdown"], default="table")
     health.add_argument("--out", "-o", help="write the report to a file")
     health.add_argument("--no-color", action="store_true")
@@ -1591,6 +1596,175 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 
+def _reads_clause(*, payout: str | None, capacity: str | None) -> str:
+    """Which chain reads a board's columns came from, in one clause.
+
+    A health row joins two passes — a scan for what was paid and a registry read
+    for the slots, burn and age — and they are separate files that can be days
+    apart. A single date over both columns would be a claim about a read nobody
+    took, so each is named, and one that was not recorded says so instead of
+    inheriting the other's date.
+    """
+    parts = []
+    if payout:
+        parts.append(f"payout through {payout}")
+    if capacity:
+        parts.append(f"capacity {capacity}")
+    return " · ".join(parts) or "reads not recorded in this payload"
+
+
+def _board_clause(shown: int, board: int) -> str:
+    """`130 subnets read`, or `1 of 130 subnets read` when a filter cut it.
+
+    "read" and not "the network": the board is the netuid set the registry pass
+    returned, and no health payload records how many subnets the chain listed
+    beside it — so the count is a numerator and is worded as one.
+    """
+    if shown == board:
+        return f"{board} subnet{'' if board == 1 else 's'} read"
+    return f"{shown} of {board} subnets read"
+
+
+def _health_json(
+    states: list,
+    *,
+    counts: dict[str, int],
+    payout: str | None,
+    capacity: str | None,
+    network_total: float,
+) -> str:
+    """The `-f json` export: every column as a number, and the two read dates.
+
+    `network_total_tao` and every row's `share_of_network` are measured over the
+    whole board, not over the rows a filter left. With `--netuid 82` the two were
+    summed over one row, so the export printed `share_of_network: 1.0` — a single
+    subnet holding all of the network's miner emission. `counts` was always
+    network-wide; the denominator is now too.
+    """
+    payload = {
+        "as_of_scan": payout,
+        # `as_of_registry` is the date the free-slots, burn and age columns were
+        # read. Null in a payload written before 0.9.51 recorded it.
+        "as_of_registry": capacity,
+        "counts": counts,
+        "network_total_tao": round(network_total, 2),
+        "subnets": [
+            {
+                "netuid": s.netuid,
+                "name": s.name,
+                "stage": s.stage.value if s.stage else None,
+                "state": s.state.value,
+                "free_slots": s.free_slots,
+                "max_slots": s.max_slots,
+                "registered": s.registered,
+                "paid_miners": s.paid_miners,
+                "top1_share": s.top1_share,
+                "emission": s.emission,
+                "burn_tao": s.burn_tao,
+                "age_days": round(s.age_days, 1) if s.age_days is not None else None,
+                "sampled": s.sampled,
+                "enterable": s.is_enterable,
+                # Payout in TAO. `emission` above is alpha-denominated and
+                # is not comparable across subnets; these are what reached
+                # miners in the epoch read, and what that is per paid UID.
+                "miner_tao": round(s.miner_emission_tao, 4)
+                if s.miner_emission_tao is not None
+                else None,
+                "per_miner_tao": round(s.per_paid_miner_tao, 4)
+                if s.per_paid_miner_tao is not None
+                else None,
+                "alpha_price": s.alpha_price_tao,
+                "share_of_network": round((s.miner_emission_tao or 0.0) / network_total, 4)
+                if network_total
+                else None,
+                # What the owner published, from `SubtensorModule.Identities`.
+                "github_repo": s.github_repo,
+                "subnet_url": s.subnet_url,
+                "about": s.about,
+            }
+            for s in states
+        ],
+    }
+    return json.dumps(payload, indent=1)
+
+
+def _health_markdown(
+    states: list,
+    *,
+    payout: str | None,
+    capacity: str | None,
+    board: int,
+) -> str:
+    """The table as markdown, under a line naming the reads it came from.
+
+    The table alone was a wall of numbers with no date and no population, which
+    is exactly the kind of thing this project refuses to publish: a reader who
+    pastes it into a pull request inherits a claim about a moment nobody can
+    identify. The caption is the command's own, so the exported bytes carry it.
+    """
+    from .health import STAGE_LABELS
+
+    caption = (
+        f"**assay health** · {_board_clause(len(states), board)} · "
+        f"{_reads_clause(payout=payout, capacity=capacity)}"
+    )
+    head = (
+        "| subnet | stage | free | paid | top-1 | burn (TAO) | age (d) |\n"
+        "|---|---|---|---|---|---|---|\n"
+    )
+    rows = [
+        "| SN{n} {name} | {stage} | {free} | {paid} | {top1} | {burn} | {age} |".format(
+            n=s.netuid,
+            name=s.name,
+            stage=STAGE_LABELS.get(s.stage, "?") if s.stage else "?",
+            free=s.free_slots if s.free_slots is not None else "—",
+            paid=s.paid_miners if s.paid_miners is not None else "—",
+            top1=f"{s.top1_share:.0%}" if s.top1_share is not None else "—",
+            burn=f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—",
+            age=f"{s.age_days:.0f}" if s.age_days is not None else "—",
+        )
+        for s in states
+    ]
+    return caption + "\n\n" + head + "\n".join(rows)
+
+
+def _health_table(
+    states: list,
+    *,
+    counts: dict[str, int],
+    payout: str | None,
+    capacity: str | None,
+    board: int,
+) -> str:
+    """The terminal board, with the reads it came from under the summary."""
+    from .health import STAGE_LABELS, explain_stage
+
+    summary = ", ".join(
+        f"{name} {n}" for name, n in sorted(counts.items(), key=lambda kv: -kv[1])
+    )
+    lines = [
+        f"assay health  ·  {_board_clause(len(states), board)}  ·  {summary}",
+        f"  reads: {_reads_clause(payout=payout, capacity=capacity)}",
+        "",
+        f"  {'subnet':<26} {'stage':<14} {'free':>6} {'paid':>5} {'top-1':>6} {'burn':>10} {'age':>6}",
+        "  " + "-" * 84,
+    ]
+    for s in states:
+        stage = STAGE_LABELS.get(s.stage, "?") if s.stage else "?"
+        top1 = f"{s.top1_share:.0%}" if s.top1_share is not None else "—"
+        burn = f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—"
+        age = f"{s.age_days:.0f}d" if s.age_days is not None else "—"
+        free = s.free_slots if s.free_slots is not None else "—"
+        paid = s.paid_miners if s.paid_miners is not None else "—"
+        lines.append(
+            f"  {'SN' + str(s.netuid) + ' ' + s.name[:20]:<26} {stage:<14} "
+            f"{str(free):>6} {str(paid):>5} {top1:>6} {burn:>10} {age:>6}"
+        )
+    if len(states) == 1 and states[0].stage is not None:
+        lines += ["", "  " + explain_stage(states[0].stage)]
+    return "\n".join(lines)
+
+
 def cmd_health(args: argparse.Namespace) -> int:
     """What a new miner faces, one row per subnet.
 
@@ -1598,11 +1772,51 @@ def cmd_health(args: argparse.Namespace) -> int:
     score, and the thresholds that produce it are named in `assay.health`. A
     subnet appears even when it cannot be entered, because "full but paying" and
     "nobody paid" are different answers to the same question.
+
+    `--snapshot` reads a saved `-f json` export instead of the two files in
+    `data/`, which is how a board stays reproducible on a machine with no chain
+    and no checkouts of yesterday's scan.
     """
     from . import registry as registry_mod
-    from .health import STAGE_LABELS, explain_stage
 
-    states = registry_mod.build()
+    if args.snapshot and args.format == "json":
+        # Not a rendering question: the snapshot *is* the JSON export, and
+        # re-emitting it would either copy the file or restate it under a
+        # different denominator. Refusing is the honest answer.
+        print(
+            "assay: a snapshot is already an `assay health -f json` export; "
+            "pass --format table or markdown to render it",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.snapshot:
+        try:
+            all_states, counts, payout_day, capacity_day = registry_mod.load_health_payload(
+                Path(args.snapshot)
+            )
+        except FileNotFoundError:
+            print(f"assay: no such snapshot: {args.snapshot}", file=sys.stderr)
+            return 2
+        except (json.JSONDecodeError, ValueError) as exc:
+            print(
+                f"assay: {args.snapshot} cannot be rendered as a health board: {exc}",
+                file=sys.stderr,
+            )
+            return 2
+    else:
+        all_states = registry_mod.build()
+        counts = registry_mod.stage_counts(all_states)
+        payout_day = registry_mod.load_scan()[1]
+        capacity_day = all_states[0].capacity_sampled if all_states else None
+
+    # The board is the stage histogram's own total: it is recorded for the whole
+    # board even when `--netuid` left one row, which is exactly the case where
+    # counting the rows would report a network of one. A histogram smaller than
+    # the rows cannot be the board, so it is not allowed to make the ratio
+    # nonsense.
+    board = max(sum(counts.values()), len(all_states)) if counts else len(all_states)
+    states = all_states
     if args.netuid is not None:
         states = [s for s in states if s.netuid == args.netuid]
     if args.stage:
@@ -1614,96 +1828,31 @@ def cmd_health(args: argparse.Namespace) -> int:
         print("no subnet matched", file=sys.stderr)
         return 2
 
-    counts = registry_mod.stage_counts(registry_mod.build())
+    # The denominator is the whole board, not the rows a filter left: `counts`
+    # was always network-wide, and a share computed off the filtered list made
+    # `--netuid 82 -f json` claim 100% of the network's miner emission.
+    network_total = sum(s.miner_emission_tao or 0.0 for s in all_states)
 
     if args.format == "json":
-        network_total = sum(s.miner_emission_tao or 0.0 for s in states)
-        payload = {
-            "as_of_scan": registry_mod.load_scan()[1],
-            "counts": counts,
-            "network_total_tao": round(network_total, 2),
-            "subnets": [
-                {
-                    "netuid": s.netuid,
-                    "name": s.name,
-                    "stage": s.stage.value if s.stage else None,
-                    "state": s.state.value,
-                    "free_slots": s.free_slots,
-                    "max_slots": s.max_slots,
-                    "registered": s.registered,
-                    "paid_miners": s.paid_miners,
-                    "top1_share": s.top1_share,
-                    "emission": s.emission,
-                    "burn_tao": s.burn_tao,
-                    "age_days": round(s.age_days, 1) if s.age_days is not None else None,
-                    "sampled": s.sampled,
-                    "enterable": s.is_enterable,
-                    # Payout in TAO. `emission` above is alpha-denominated and
-                    # is not comparable across subnets; these are what reached
-                    # miners in the epoch read, and what that is per paid UID.
-                    "miner_tao": round(s.miner_emission_tao, 4)
-                    if s.miner_emission_tao is not None
-                    else None,
-                    "per_miner_tao": round(s.per_paid_miner_tao, 4)
-                    if s.per_paid_miner_tao is not None
-                    else None,
-                    "alpha_price": s.alpha_price_tao,
-                    "share_of_network": round(
-                        (s.miner_emission_tao or 0.0) / network_total, 4
-                    )
-                    if network_total
-                    else None,
-                    # What the owner published, from `SubtensorModule.Identities`.
-                    "github_repo": s.github_repo,
-                    "subnet_url": s.subnet_url,
-                    "about": s.about,
-                }
-                for s in states
-            ],
-        }
-        text = json.dumps(payload, indent=1)
+        text = _health_json(
+            states,
+            counts=counts,
+            payout=payout_day,
+            capacity=capacity_day,
+            network_total=network_total,
+        )
     elif args.format == "markdown":
-        head = (
-            "| subnet | stage | free | paid | top-1 | burn (TAO) | age (d) |\n"
-            "|---|---|---|---|---|---|---|\n"
+        text = _health_markdown(
+            states, payout=payout_day, capacity=capacity_day, board=board
         )
-        rows = [
-            "| SN{n} {name} | {stage} | {free} | {paid} | {top1} | {burn} | {age} |".format(
-                n=s.netuid,
-                name=s.name,
-                stage=STAGE_LABELS.get(s.stage, "?") if s.stage else "?",
-                free=s.free_slots if s.free_slots is not None else "—",
-                paid=s.paid_miners if s.paid_miners is not None else "—",
-                top1=f"{s.top1_share:.0%}" if s.top1_share is not None else "—",
-                burn=f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—",
-                age=f"{s.age_days:.0f}" if s.age_days is not None else "—",
-            )
-            for s in states
-        ]
-        text = head + "\n".join(rows)
     else:
-        summary = ", ".join(
-            f"{name} {n}" for name, n in sorted(counts.items(), key=lambda kv: -kv[1])
+        text = _health_table(
+            states,
+            counts=counts,
+            payout=payout_day,
+            capacity=capacity_day,
+            board=board,
         )
-        lines = [f"assay health  ·  {len(states)} subnet(s)  ·  {summary}", ""]
-        lines.append(
-            f"  {'subnet':<26} {'stage':<14} {'free':>6} {'paid':>5} {'top-1':>6} {'burn':>10} {'age':>6}"
-        )
-        lines.append("  " + "-" * 84)
-        for s in states:
-            stage = STAGE_LABELS.get(s.stage, "?") if s.stage else "?"
-            top1 = f"{s.top1_share:.0%}" if s.top1_share is not None else "—"
-            burn = f"{s.burn_tao:.4f}" if s.burn_tao is not None else "—"
-            age = f"{s.age_days:.0f}d" if s.age_days is not None else "—"
-            free = s.free_slots if s.free_slots is not None else "—"
-            paid = s.paid_miners if s.paid_miners is not None else "—"
-            lines.append(
-                f"  {'SN' + str(s.netuid) + ' ' + s.name[:20]:<26} {stage:<14} "
-                f"{str(free):>6} {str(paid):>5} {top1:>6} {burn:>10} {age:>6}"
-            )
-        if len(states) == 1 and states[0].stage is not None:
-            lines += ["", "  " + explain_stage(states[0].stage)]
-        text = "\n".join(lines)
 
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")

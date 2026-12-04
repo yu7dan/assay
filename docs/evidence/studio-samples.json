@@ -7,6 +7,14 @@
     "netuid": 64,
     "repro": "assay fidelity --snapshot docs/evidence/weights-sn64-2026-12-04.json"
   },
+  "board": {
+    "path": "docs/evidence/health-board.json",
+    "sha256": "d01d367ae791a01d3f9bb2575f27adcc7de06f95ff46004703280d84a8d2b466",
+    "as_of_scan": "2026-12-04",
+    "as_of_registry": "2026-12-02",
+    "subnets": 130,
+    "repro": "assay health --snapshot docs/evidence/health-board.json"
+  },
   "runs": {
     "docs/evidence/run-single-sample.json": {
       "mechanism": "single-sample",
@@ -21,6 +29,10 @@
     "conformance": {
       "exit": 0,
       "out": "$ assay conformance\n\n  btauth/1 conformance  ·  golden vectors from docs.learnbittensor.org\n  ──────────────────────────────────────────────────────────────────────────────\n  PASS  body sha256                  341c57448e531310…\n  PASS  payload layout               227 bytes, no trailing newline\n  PASS  ed25519 golden signature     byte-for-byte match\n  PASS  sr25519 roundtrip            sign → verify\n  PASS  tamper rejection             substituted body rejected\n  PASS  receiver binding             receiver is part of the signed payload\n  ──────────────────────────────────────────────────────────────────────────────\n  all 6 checks held\n"
+    },
+    "health": {
+      "exit": 0,
+      "out": "$ assay health --snapshot docs/evidence/health-board.json --netuid 82 -f markdown\n**assay health** · 1 of 130 subnets read · payout through 2026-12-04 · capacity 2026-12-02\n\n| subnet | stage | free | paid | top-1 | burn (TAO) | age (d) |\n|---|---|---|---|---|---|---|\n| SN82 Noah | nearly full | 1 | 78 | 4% | 0.9900 | 66 |\n"
     },
     "init": {
       "exit": 0,

@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.9.51 — 2026-12-04
+
+### A health row is a join of two reads, and now says which two
+
+`assay health` does not read the chain. It joins two committed exports — a scan
+for what was actually paid, a registry pass for the free slots, the burn cost and
+the subnet's age — and it dated the whole row by one of them: the JSON named the
+scan's date (`as_of_scan`) as if it were the board's, and the table and the
+markdown named no date at all. Half of every row was dated by a file it did not
+come from, so a board printed from a Thursday scan over a Monday registry read
+claimed Thursday for the slots, and a table pasted into a pull request carried no
+date for anything.
+
+`SubnetState.capacity_sampled` carries the second read's date. `registry.build()`
+fills it from the registry payload's own name, `-f json` records it as
+`as_of_registry`, and both renderings print the join:
+
+```
+assay health  ·  130 subnets read  ·  listed 65, void 35, held 14, new 10, open 5, nearly-full 1
+  reads: payout through 2026-12-04 · capacity 2026-12-02
+```
+
+```markdown
+**assay health** · 1 of 130 subnets read · payout through 2026-12-04 · capacity 2026-12-02
+```
+
+`130 subnets read` and not `130 subnets`: the board is the netuid set the
+registry pass returned, no health payload records how many subnets the chain
+listed beside it, and a numerator worded as one cannot be mistaken for coverage.
+The count in front of `of` is the rows a filter left, so `--netuid 82` reads
+`1 of 130` instead of implying a network of one. A payload written before this
+version has no capacity date, and the renderer omits that half of the sentence
+rather than repeating the payout date over columns read on another day.
+
+### `assay health --snapshot`: a board re-renders with no chain and no `data/`
+
+The command's only inputs were the two newest files in `data/`, so a recorded
+board could not be shown anywhere that cannot re-read them — which is why the
+Audit Studio's health panel was still typed by hand while every other panel was
+the command's own bytes. `--snapshot <file>` reads an earlier `-f json` export
+and renders it as a table or as markdown, filters included.
+
+It is a rendering of a record, not a second computation: the verdicts are the
+ones the export stated, because re-classifying them would restate another day's
+judgement under this day's name. The stage histogram comes from the file too, so
+a `--netuid` export re-renders as `1 of 130` and not as a board of one. An
+export that names a state this version cannot read is refused with the netuid,
+and `--snapshot -f json` is refused as well — the file already is that export,
+and re-emitting it would either copy it or restate it under a denominator nobody
+measured. Nine tests in `tests/test_health_export.py` hold all of that.
+
+### A one-subnet export stopped claiming the whole network
+
+`assay health --netuid 82 -f json` printed `share_of_network: 1.0`: the total
+beside it was summed over the filtered list, so one subnet held all of the
+network's miner emission. `counts` was always the whole board's; the denominator
+is now too, and SN82's share reads 0.019 — 3.81 of 200.65 TAO reaching miners.
+Every export written before this version measured the share against the rows in
+that file, which is the same number only for an unfiltered one.
+
+### The studio's last hand-typed panel is an export now
+
+`docs/evidence/health-board.json` is `assay health -f json`, byte for byte,
+written by `tools/gen_studio_samples.py` and re-run by `make status-check`. Its
+sha256 and both read dates travel beside the transcript in `studio-samples.json`,
+and the panel reads it with `--snapshot`. The payload is re-derived from the two
+committed reads in `data/`, so `make status-check` fails when the committed board
+stops being what the command prints — the same rule the run pair follows.
+
+Nothing about the verdicts moved: `classify`, `stage_of` and every threshold in
+`assay.health` are unchanged, and the 2026-12-02 stage histogram in the committed
+`data/health-2026-12-02.json` renders as it was recorded.
+
 ## 0.9.50 — 2026-12-04
 
 ### The one chain read this project commits as evidence can name its block

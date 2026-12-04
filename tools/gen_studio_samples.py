@@ -1,21 +1,28 @@
 """The Audit Studio's command transcripts, printed by the commands themselves.
 
-The studio is a CLI tour — nine panels, each a command and what it prints — and
-four of those panels were typed by hand. A typed transcript rots in a way nobody
+The studio is a CLI tour — ten panels, each a command and what it prints — and
+five of those panels were typed by hand. A typed transcript rots in a way nobody
 notices: the page keeps its shape and its numbers quietly stop being the
 command's. Two had already drifted. `assay report` showed four rows and a `…`
 where the command prints seven and a "What broke" section, and `assay fidelity`
 showed three lines, which is not what the command prints at all — it prints a
 header, an agreement line and a table of the worst miners.
 
-So the five that can be re-run without a chain are generated here, into the JSON
+So the six that can be re-run without a chain are generated here, into the JSON
 the site renders:
 
     conformance   `assay conformance`                 six golden vectors, exit 0
+    health        `assay health --snapshot <json>`     a saved board for one subnet
     init          `assay init my_subnet_adapter.py`   the scaffold's two lines
     report        `assay report <json> -f markdown`   a saved run as a table
     fidelity      `assay fidelity --snapshot <json>`  the model against a recorded read
     diff          `assay run <adapter> --diff <json>`  what a saved run moved
+
+`health` was the last hand-typed panel, and it was the one that could not be
+made generated until the command could read a saved payload: the studio cannot
+run Python, so a board whose only input is the chain was a table someone copied.
+`assay health --snapshot` is that input, and the payload it reads is committed
+beside it and re-derived below.
 
 `fidelity` needs a weight snapshot, and the one it names is committed:
 `docs/evidence/weights-sn64-2026-12-04.json`, read from finney at 12:01Z. Its
@@ -89,6 +96,15 @@ DIFF_LINES = 15
 #: so the panel and the findings page show the same three failures from the same
 #: run — one fact, one home.
 REPORT_ADAPTER = "examples/real/subnet_template.py"
+
+#: The board the health panel renders, and the subnet it shows. `assay health`
+#: joins two committed reads — a scan for what was paid, a registry pass for the
+#: slots, burn and age — so its export is a fact about those two files and not
+#: about the chain today. The payload is written below and read back by
+#: `--snapshot`; the two dates live inside it, because a file name is a bad place
+#: to keep two of them.
+HEALTH = "docs/evidence/health-board.json"
+HEALTH_SUBNET = 82
 
 
 def _head(text: str, n: int) -> str:
@@ -203,6 +219,42 @@ def diff() -> dict:
     )
 
 
+def health() -> dict:
+    """One subnet's board, rendered from the export the command wrote.
+
+    The panel and the payload are two renderings of one board: `-f json` writes
+    the file, `--snapshot` reads it back with no chain and no `data/` scan, and
+    the four lines under the caption are the command's markdown — including the
+    caption, which names the two reads the row was joined from. No `| head`: the
+    whole output is five lines, and a card that cuts a five-line answer teaches a
+    reader to pipe a command that does not need it.
+    """
+    return _panel(
+        f"assay health --snapshot {HEALTH} --netuid {HEALTH_SUBNET} -f markdown",
+        [
+            "health",
+            "--snapshot",
+            str(ROOT / HEALTH),
+            "--netuid",
+            str(HEALTH_SUBNET),
+            "-f",
+            "markdown",
+        ],
+    )
+
+
+def health_payload(scratch: Path) -> str:
+    """The board as `assay health -f json` writes it, byte for byte.
+
+    Written through `-o` rather than re-serialised here, for the same reason the
+    run pair is: the file has to be the command's output, or the panel is a
+    picture of a board again.
+    """
+    dest = scratch / "health.json"
+    _capture(["health", "-f", "json", "-o", str(dest)])
+    return dest.read_text(encoding="utf-8")
+
+
 def _run_json(adapter: str, dest: Path) -> str:
     """One `assay run -f json` report, byte for byte the file it wrote."""
     _capture(["run", adapter, "-f", "json", "-o", str(dest), "--no-color"])
@@ -228,12 +280,14 @@ def payload() -> dict:
         scratch = Path(tmp)
         samples = {
             "conformance": conformance(),
+            "health": health(),
             "init": init(scratch),
             "report": report(scratch),
             "fidelity": fidelity(),
             "diff": diff(),
         }
     snapshot = ROOT / SNAPSHOT
+    board = ROOT / HEALTH
     return {
         "generated_by": "tools/gen_studio_samples.py",
         "note": (
@@ -247,8 +301,22 @@ def payload() -> dict:
             "netuid": json.loads(snapshot.read_text(encoding="utf-8"))["netuid"],
             "repro": f"assay fidelity --snapshot {SNAPSHOT}",
         },
+        "board": _board(HEALTH, board),
         "runs": {rel: _describe(ROOT / rel) for rel, _ in DIFF_RUNS},
         "samples": samples,
+    }
+
+
+def _board(rel: str, path: Path) -> dict:
+    """The saved health board, by its hash and by the two reads it joins."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "path": rel,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "as_of_scan": payload.get("as_of_scan"),
+        "as_of_registry": payload.get("as_of_registry"),
+        "subnets": len(payload.get("subnets") or []),
+        "repro": f"assay health --snapshot {rel}",
     }
 
 
@@ -268,32 +336,38 @@ def _stale(path: Path, fresh: str) -> bool:
     return not path.is_file() or path.read_text(encoding="utf-8") != fresh
 
 
-def _fresh_runs() -> dict[str, str]:
-    """The pair, measured once per run of this script — never twice."""
+def _fresh_evidence() -> dict[str, str]:
+    """Every committed file this script re-derives, measured once per run.
+
+    The run pair and the health board are the same kind of file: bytes a command
+    writes today from inputs committed beside it. One temporary directory for
+    all of them, because two adapters and a board written twice is how a
+    transcript and its payload end up from different runs.
+    """
     with tempfile.TemporaryDirectory() as tmp:
-        return runs(Path(tmp))
+        scratch = Path(tmp)
+        return {**runs(scratch), HEALTH: health_payload(scratch)}
 
 
 def main(argv: list[str]) -> int:
-    fresh_runs = _fresh_runs()
-    stale_runs = [
-        ROOT / rel for rel, text in fresh_runs.items() if _stale(ROOT / rel, text)
-    ]
+    fresh = _fresh_evidence()
+    stale = [rel for rel, text in fresh.items() if _stale(ROOT / rel, text)]
 
     if "--check" in argv:
-        for path in stale_runs:
+        for rel in stale:
             print(
-                f"{path.relative_to(ROOT)} is not a fresh run;"
+                f"{rel} is not what its command writes today;"
                 " run `make studio-samples`",
                 file=sys.stderr,
             )
-        if stale_runs:
+        if stale:
             return 1
-        print(f"{' and '.join(fresh_runs)} are fresh runs of their adapters")
+        print(f"{', '.join(fresh)} are the bytes their commands write today")
     else:
-        for rel, text in fresh_runs.items():
+        for rel, text in fresh.items():
             path = ROOT / rel
             if _stale(path, text):
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
                 print(f"wrote {path.relative_to(ROOT)}")
 
