@@ -211,8 +211,8 @@ Three things to read out of that table, and one to read out of the code:
   0.242" and "the last round has to fall to 0.035"; it does not write the code.
   Anything claiming this tool repairs a mechanism by itself is overstating it.
 - **This is the scaffold, not a real subnet.** The loop measures that the harness
-  can tell a broken rule from a repaired one; it is not evidence that any subnet
-  was changed. Neither has happened yet.
+  can tell a broken rule from a repaired one — that part is on screen. It is not
+  evidence that any subnet was changed, and no subnet has been changed.
 
 `tests/test_repair_loop.py` runs the whole loop — init-shaped rule, run, edit,
 diff — and fails if `2 fixed · 0 broken` stops being true.
