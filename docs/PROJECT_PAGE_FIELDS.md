@@ -65,7 +65,7 @@ Two readings are possible and only one is honest:
 2. *"Two fields do not apply to an off-chain tool, and the page says so."* Then 90 is
    the correct score, and the explanation above is the evidence.
 
-This file proposes the second, and **the owner's answer was yes** — the sentence is
+This file proposes the second, and **the coordinator decided it under the owner's delegation** — the sentence is
 in the explanation box, above the site and repository links.
 
 It deliberately does **not** state how many fields the meter counts: that arithmetic
