@@ -8,7 +8,7 @@ version that printed it.
 
 <!-- gen:reports-current -->**Start here:** [`structure-2026-12-04.md`](structure-2026-12-04.md) (`structure-2026-12-04.html` for the page the site serves).
 
-Its evidence is `series-2026-12-04.csv` — 634 rows over 132 subnets, window 2026-11-28T16:04Z → 2026-12-04T02:48Z, blocks 9,604,793 → 9,645,693.<!-- /gen:reports-current -->
+Its evidence is `series-2026-12-04.csv` — 766 rows over 132 subnets, window 2026-11-28T16:04Z → 2026-12-04T10:34Z, blocks 9,604,793 → 9,648,024.<!-- /gen:reports-current -->
 
 ## Citing a number from one of these
 

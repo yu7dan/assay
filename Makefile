@@ -1,4 +1,4 @@
-.PHONY: status status-check findings findings-check daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -81,6 +81,7 @@ status:
 status-check:
 	. .venv/bin/activate && python tools/gen_status.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
+	. .venv/bin/activate && python tools/gen_studio_samples.py --check
 
 # The findings page is generated from runs, never typed: every measured value on
 # it comes out of `assay run -f json` for the adapter beside it, and every hash is
@@ -91,6 +92,14 @@ findings:
 
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check
+
+# The Audit Studio's four terminal samples (`conformance`, `init`, `report`,
+# `fidelity`) are the output of the commands themselves, written into the site's
+# `lib/studio-samples.json`. They were typed into the component and two of them
+# had drifted; `status-check` fails when the committed file stops matching a
+# fresh run, so a page that shows a command cannot show yesterday's answer.
+studio-samples:
+	. .venv/bin/activate && python tools/gen_studio_samples.py
 
 # The whole daily export in one command, for the recorder to call and for a
 # person to reproduce: today's page and its markdown twin, the series CSV and

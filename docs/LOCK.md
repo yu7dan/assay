@@ -25,11 +25,17 @@ change for that long.
 
 ```
 HOLDER: loop
-SINCE:  2026-12-04 18:35
-SCOPE:  finishing the uncommitted 0.9.48 round (assay tree + site tree): verify, test, commit, tag, publish, deploy; no new features until the tree is clean.
+SINCE:  2026-12-04 18:55
+SCOPE:  the Audit Studio's four typed transcripts become generated files (tools/gen_studio_samples.py → site/lib/studio-samples.json + docs/evidence/weights-sn64-2026-12-04.json), guarded by make status-check; then release, site deploy, sync.
 ```
 
-Previous scope, released 2026-12-04 18:05: site + reports — the site's coverage
+Previous scope, released 2026-12-04 18:55: the site's 0.9.48 half was on
+        disk and in no commit — coverage read from one measurement, two typed
+        transcripts derived from the committed CSV, `cli-catalog.tsx` deleted,
+        `.note` wrapping its sha256. Verified (lint, build, 13 routes at 390,
+        dark/light at 1440), committed to the site repo and pushed.
+
+Previous scope, released 2026-12-04 18:35: site + reports — the site's coverage
         claims read one derived measurement (`site/lib/scan-coverage.ts` over the
         four committed scans), so it stops saying 130 while its own report says
         132 of 132; the two typed `assay history` transcripts are derived from

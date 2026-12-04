@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.9.49 — 2026-12-04
+
+### The studio's transcripts are now the commands' own output
+
+Four panels of the Audit Studio — `fidelity`, `conformance`, `init`, `report` —
+were typed into the component. Two had already drifted from the commands they
+claimed to show: `assay report` was drawn with four rows and a `…` where the
+command prints seven verdicts and a "What broke" section, and `assay fidelity`
+was drawn as three lines, which is not a shape that command has ever printed — it
+prints a header, an agreement line and a table of the worst miners. A typed
+transcript fails quietly: the page keeps its proportions while the numbers stop
+belonging to anything.
+
+`tools/gen_studio_samples.py` runs each command in process and stores its
+stdout, its exit code and the line it was cut at. The same bytes are written to
+`docs/evidence/studio-samples.json`, where this repository and CI can see them,
+and to `site/lib/studio-samples.json`, which is what the three studio pages
+import; `make status-check` fails when either copy stops matching a fresh run,
+and seven tests in `tests/test_studio_samples.py` hold the same property from
+the other side — including that a `| head -N` in a shown command is the number
+of lines under it, so the panel cannot promise a truncation it did not make.
+
+`fidelity` needed an input, so the panel names one that is committed:
+`docs/evidence/weights-sn64-2026-12-04.json`, a SN64 weight snapshot read from
+finney at 10:33Z (sha256 `9983ab2a…`). The transcript is now reproducible with
+no chain access at all, which is a smaller claim than the 2026-11-28 sweep of 17
+subnets that the typed panel was paraphrasing — and a checkable one, which that
+was not. `docs/evidence/README.md` says what that directory is for: readings and
+recorded outputs, each with its generator, none of them edited by hand.
+
+Generating them found a wrong label rather than a wrong number: `assay report`
+exits with the report's own exit code, so the panel showing three failures exits
+1, and the card said `0 ok`. It now says `0 all held · 1 something broke`, and
+`fidelity`'s `0 ok` became `0 model holds · 1 diverged`.
+
+Thresholds, scenarios and verdicts are untouched. The recorder's 13th pass added
+132 reads — 634 in twelve passes became 766 in thirteen, 132 subnets each — and
+this release republishes the export those panels and every site count follow
+from: `series-2026-12-04.csv`, `sha256 fb76c7fe…`.
+
 ## 0.9.48 — 2026-12-04
 
 ### The citation note was the one element that made a report scroll
