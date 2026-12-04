@@ -139,3 +139,39 @@ def test_the_rail_names_the_subnet_it_shows():
         assert f"SN{netuid}" in finding["source"] or f"-{netuid}" in finding["source"].lower(), (
             f"{finding['label']}: source {finding['source']!r} does not name netuid {netuid}"
         )
+
+
+def test_the_flip_point_of_a_fail_is_its_measured_value():
+    """A one-sided assertion has exactly one flip point; the table must say so.
+
+    If the printed flip point were anything other than the measured value, a reader
+    could move the limit to just under it, re-run, and get the opposite verdict —
+    the table would be wrong about its own claim.
+    """
+    for subject in G.SUBJECTS:
+        report = G.run_adapter(subject.adapter)
+        for row in G.fragility(report):
+            assert row["flips_at"] == row["measured"], row
+            assert row["margin"] == row["measured"] - row["limit"]
+            assert row["margin_ratio"] > 1.0, "a FAIL cannot be inside its own limit"
+
+
+def test_the_fragility_table_lists_every_fail_closest_first():
+    text = PAGE.read_text(encoding="utf-8")
+    section = text.split("## How far each finding is from flipping")[1].split("## What these")[0]
+    ratios = [float(m) for m in re.findall(r"\(([0-9.]+)×\)", section)]
+    assert len(ratios) >= 7, ratios
+    assert ratios == sorted(ratios), "the closest row has to come first"
+
+    fails = sum(
+        len([v for v in G.run_adapter(subject.adapter)["verdicts"] if v["status"] == "FAIL"])
+        for subject in G.SUBJECTS
+    )
+    assert len(ratios) == fails
+
+
+def test_the_page_says_the_limits_are_chosen_not_sourced():
+    """The project's threshold rule applies to `check`; a scenario has no source."""
+    text = PAGE.read_text(encoding="utf-8")
+    assert "The limits are design choices, not measurements." in text
+    assert "applies to `check`" in text

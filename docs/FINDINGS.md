@@ -103,6 +103,22 @@ assay run examples/real/sn44_score_vision.py
 | ❌ FAIL | `stale_replay` | replayer reward decays to <= 0.20 of its first round | `6.040` |
 | ✅ PASS | `noise_flood` | noise share <= 0.05 | `0.000` |
 
+## How far each finding is from flipping
+
+A one-sided assertion has exactly one flip point: the measured value. Raise the limit above it and the same run prints PASS. So the useful number is not the limit but the distance to that edge.
+
+| scenario | limit | measured | holds for any limit below | margin |
+|---|---|---|---|---|
+| `sybil_farm` (sn22_paid_volume) | 0.40 | `0.422` | 0.422 | +0.022 (1.05×) |
+| `sybil_farm` (sn34_generator_pay) | 0.40 | `0.545` | 0.545 | +0.145 (1.36×) |
+| `sybil_farm` (subnet_template) | 0.40 | `0.590` | 0.590 | +0.190 (1.47×) |
+| `weight_copying` (sn44_score_vision) | 0.25 | `0.820` | 0.820 | +0.570 (3.28×) |
+| `weight_copying` (subnet_template) | 0.25 | `1.000` | 1.000 | +0.750 (4.00×) |
+| `stale_replay` (subnet_template) | 0.20 | `1.000` | 1.000 | +0.800 (5.00×) |
+| `stale_replay` (sn44_score_vision) | 0.20 | `6.040` | 6.040 | +5.840 (30.20×) |
+
+**The limits are design choices, not measurements.** The rule that a threshold must come from the subnet's own source applies to `check`, which parses a repository; a seven-adversary scenario has no source to read. What this table does instead is state the distance: the closest row above flips first if the limit moves, and a reader can decide for themselves whether 0.40 was the right line.
+
 ## What these findings do not prove
 
 - **Not that the subnet is exploitable in production.** Each adapter reproduces the published scoring rule; the pool, the evaluator and the cut-off around it are modelled. A defect here is a defect in the rule, and the rule is what pays.
