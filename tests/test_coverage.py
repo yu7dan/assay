@@ -215,13 +215,16 @@ def test_the_coverage_bullet_states_the_shortfall(tmp_path):
     assert "129 subnets not read in it" in line
 
 
-def test_the_coverage_bullet_says_whole_network_only_when_it_is(tmp_path):
+def test_the_coverage_bullet_is_a_ratio_and_the_paragraph_says_what_it_means(tmp_path):
+    """One fact, one home: the bullet counts, the paragraph concludes."""
     H.record([obs(1, ts=0.0, network_subnets=2), obs(2, ts=0.0, network_subnets=2)],
              store=tmp_path, min_interval=0)
     p = H.panel(store=tmp_path)
     line = H.coverage_line(p, store_subnets=2)
-    assert "**2 of 2**" in line
-    assert "whole network" in line
+    assert line == "- **2 of 2** subnets the chain listed at the newest pass"
+    # The conclusion used to be in both places, which printed the same sentence
+    # twice on the 2026-12-04 report.
+    assert "whole network" in "\n".join(H.panel_paragraphs(p))
 
 
 def test_an_unrecorded_coverage_is_a_count_that_admits_it(tmp_path):

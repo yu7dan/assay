@@ -682,10 +682,9 @@ def coverage_line(p: Panel | None, store_subnets: int) -> str:
             f"- **{ratio}** subnets the chain listed at the newest pass — "
             f"{p.uncovered} {_spare} not read in it"
         )
-    return (
-        f"- **{ratio}** subnets the chain listed at the newest pass — the panel "
-        "is the whole network as the chain reported it"
-    )
+    # The ratio alone. The paragraph below says what it means; saying it here too
+    # put the same sentence twice on one page.
+    return f"- **{ratio}** subnets the chain listed at the newest pass"
 
 
 def panel_paragraphs(p: Panel) -> list[str]:
