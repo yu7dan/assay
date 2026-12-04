@@ -6,16 +6,17 @@ iteration will act on a lie, so it is corrected immediately rather than appended
 to.
 
 Last updated: 2026-12-05 02:10. **The site's front page and every page under
-it now read one generated cross-section. The round before had moved the pill to
+it now read one generated cross-section. The pill had been moved to
 `2026-12-04 · 132 subnets`; six modules still imported `health-2026-12-02.json`,
 so the home x-ray said `75 of 130` where the 12-04 rows say 74, and the board,
 the detail pages and the command palette showed the older read under the newer
 date.**
 
-The defect was already on the deployed page: the hero device card printed
-`35 paid · Top-1 16.7%` for SN19, digits typed when the snapshot was 12-02; the
-same subnet in the 12-04 rows is `34 paid · 15%`. The `/subnets` topbar printed
-`200.65 τ/ep #9,628,935`, a 12-02 block beside a 12-04 total.
+The owner's assistant's freshness fix had moved the pill after the last loop
+round, which made the rest of the page's age visible: the hero device card
+printed `35 paid · Top-1 16.7%` for SN19, digits typed when the snapshot was
+12-02, and the `/subnets` topbar printed `200.65 τ/ep #9,628,935`, a 12-02 block
+beside a 12-04 total. The same subnet in the 12-04 rows is `34 paid · 15%`.
 
 `tools/gen_site_facts.py` now writes `site/lib/data/health-current.json` beside
 `site-facts.json`: the health pass's rows, the five payout columns from the same
