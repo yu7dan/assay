@@ -24,9 +24,21 @@ change for that long.
 ## Current
 
 ```
-HOLDER: none
-SINCE:  2026-12-05 04:00
+HOLDER: loop
+SINCE:  2026-12-05 04:35
 ```
+
+Scope: in progress — the supported Python range gets one home. It was typed in
+        eight places: the README's shields badge and its test row, the status
+        checklist, and five strings on the site. One of them had already
+        drifted — the site's installation table said `3.10 – 3.14`, which no CI
+        job runs, while every other surface stopped at 3.13. The range now comes
+        out of `python_range()`/`python_span()` in `tools/gen_status.py`,
+        travels into `site/lib/facts.json` as `python`, and the site's pages read
+        `FACT_PYTHON`; a test sweeps the site for a typed range and fails on
+        sight. Also: the reports page's citation said `assay / assay` — the
+        12-04 wordmark sweep collapsed `as2ay / assay`, which is the reading
+        side and the tool — restored with the reason in the code.
 
 Scope: released 2026-12-05 04:00 — the guard, not the habit. Inline
         `<!-- gen:tests -->` / `<!-- gen:pin -->` markers now work on any page

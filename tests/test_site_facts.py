@@ -20,6 +20,7 @@ registry passes. These tests hold the parts that a page cannot check itself:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -33,6 +34,7 @@ PACKAGE = SITE / "lib" / "facts.json"
 
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_site_facts as G  # noqa: E402 — a script, imported for its merge
+import gen_status  # noqa: E402 — the functions the STATUS page is rendered from
 
 #: The six modules that carried a dated import. Derived from the tree, not typed:
 #: a page that starts reading the snapshot tomorrow has to use the same path.
@@ -60,8 +62,9 @@ def test_the_committed_snapshot_is_the_merge_the_generator_writes():
 
 
 def test_the_package_numbers_the_site_prints_are_the_trees():
-    """`site/lib/facts.json` — version, test count, command count — is written by
-    the generator now, not by a script a person ran.
+    """`site/lib/facts.json` — version, test count, command count, and the
+    supported Python range — is written by the generator now, not by a script a
+    person ran.
 
     It said 721 tests on 2026-12-05 while `docs/STATUS.md` said 736: the copy step
     (`scripts/sync-facts.mjs`) had been skipped across a day of releases, and
@@ -71,6 +74,26 @@ def test_the_package_numbers_the_site_prints_are_the_trees():
     committed = json.loads(PACKAGE.read_text(encoding="utf-8"))
     assert committed == G.package_facts(), "run `make site-facts`"
     assert "synced" not in committed
+    assert committed["python"] == gen_status.python_span()
+
+
+def test_no_page_types_the_python_range():
+    """The installation table said `3.10 – 3.14` while the home page, the docs
+    index and the CI matrix all stopped at 3.13 — one fact, two homes, and the
+    one nobody was checking was wrong.
+
+    Five pages read `FACT_PYTHON` now. A page that types a range again will
+    disagree with the matrix on the day it changes, so it fails here first.
+    """
+    typed = re.compile(r"3\.\d+\s*(?:–|—|-|to)\s*3\.\d+")
+    offenders = [
+        str(path.relative_to(SITE))
+        for folder in ("app", "components", "lib")
+        for path in (SITE / folder).rglob("*")
+        if path.suffix in {".ts", ".tsx"}
+        and typed.search(path.read_text(encoding="utf-8"))
+    ]
+    assert offenders == [], f"typed Python range: {offenders} — read FACT_PYTHON"
 
 
 def test_the_pill_and_the_cross_section_name_one_read():

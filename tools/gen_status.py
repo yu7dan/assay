@@ -82,6 +82,10 @@ TYPED = {
     "make-tests": lambda: str(test_count()),
     "commands": lambda: str(len(commands())),
     "pin": lambda: package_version(),
+    # One range, eight pages: the CI matrix is the only thing that has met an
+    # interpreter, so it is the only thing allowed to say which ones work.
+    "python": lambda: python_span(),
+    "python-badge": lambda: python_badge(),
 }
 #: The CI matrix is the evidence for the supported range, so it is the thing
 #: read. `pyproject.toml` only claims `>=3.10`; the matrix is what actually runs.
@@ -166,25 +170,64 @@ def docs_pages() -> int:
     return len(list((ROOT / "docs").glob("*.md"))) - 1  # STATUS.md is this page
 
 
+def ci_versions() -> list[str]:
+    """Every interpreter the compat job runs, in the matrix's own order."""
+    try:
+        text = CI.read_text()
+    except OSError:
+        return []
+    match = re.search(r"python:\s*\[([^\]]+)\]", text)
+    if not match:
+        return []
+    versions = [v.strip().strip("\"'") for v in match.group(1).split(",")]
+    return [v for v in versions if re.fullmatch(r"\d+\.\d+", v)]
+
+
 def python_range() -> str | None:
     """`3.10–3.13`, read off the CI matrix rather than remembered.
 
     Returns None when the matrix cannot be read, so the row is left out instead
     of asserting a range nothing backs up.
     """
-    try:
-        text = CI.read_text()
-    except OSError:
-        return None
-    match = re.search(r"python:\s*\[([^\]]+)\]", text)
-    if not match:
-        return None
-    versions = [v.strip().strip("\"'") for v in match.group(1).split(",")]
-    versions = [v for v in versions if re.fullmatch(r"\d+\.\d+", v)]
+    versions = ci_versions()
     if not versions:
         return None
     lo, hi = versions[0], versions[-1]
     return lo if lo == hi else f"{lo}–{hi}"
+
+
+def python_span() -> str:
+    """The supported range, or a stop — a marker cannot drop its own sentence.
+
+    Eight strings quoted this range by hand: the README's badge and its test
+    row, the status checklist, and five on the site — one of which said
+    `3.10 – 3.14` while every other said `3.10–3.13`, and no CI job runs 3.14.
+    They all quote this function now. `python_range` still returns None for a
+    page that would rather print no range than a stale one; a marker has no
+    such choice, so an unreadable matrix fails the build that would publish it.
+    """
+    span = python_range()
+    if span is None:
+        raise SystemExit(
+            "cannot read the Python matrix from .github/workflows/assay.yml — "
+            "the supported range has no evidence to print"
+        )
+    return span
+
+
+def python_badge() -> str:
+    """The README's Python badge, listing what the matrix runs.
+
+    It was typed as four versions beside a generated test count; a matrix that
+    gains an interpreter would have left the first badge in the README
+    advertising less than CI proves.
+    """
+    span = python_span()
+    listed = "%20%7C%20".join(ci_versions())
+    return (
+        '<img src="https://img.shields.io/badge/python-'
+        f'{listed}-e44a0a?style=flat" alt="Python {span.replace("–", " to ")}" />'
+    )
 
 
 def _newest_report(pattern: str) -> Path | None:
@@ -464,9 +507,7 @@ def build_readme_status() -> str:
         ("commands", str(len(commands()))),
         ("install it", f'`pip install "assay-bittensor=={version}"`'),
     ]
-    span = python_range()
-    if span:
-        cells.insert(2, ("python", f"{span}, CI on every one"))
+    cells.insert(2, ("python", f"{python_span()}, CI on every one"))
     lines = ["| | |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in cells]
     return "\n".join(lines)

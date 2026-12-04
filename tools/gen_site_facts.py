@@ -21,13 +21,16 @@ So this writes two files the site reads instead of a dated JSON:
 * `<site>/lib/data/health-current.json` — the cross-section itself: the health
   rows, the same pass's scan columns, and the registry's identity column, merged
   once here so no page has to pick a snapshot;
-* `<site>/lib/facts.json` — the package's own three numbers (version, test count,
-  command count). `site/scripts/sync-facts.mjs` used to copy them out of
-  `docs/STATUS.md` when a person remembered to run it; on 2026-12-05 the site
-  still said 721 tests while the package's own page said 736, because the step
-  had been skipped for a day of releases. A manual step in a pipeline is a step
-  that stops, so the numbers are written here, from the same functions the status
-  page is rendered from, and `--check` fails when the site's copy moves.
+* `<site>/lib/facts.json` — the package's own four numbers (version, test
+  count, command count, and the Python range its CI matrix runs).
+  `site/scripts/sync-facts.mjs` used to copy them out of `docs/STATUS.md` when a
+  person remembered to run it; on 2026-12-05 the site still said 721 tests while
+  the package's own page said 736, because the step had been skipped for a day of
+  releases. A manual step in a pipeline is a step that stops, so the numbers are
+  written here, from the same functions the status page is rendered from, and
+  `--check` fails when the site's copy moves. The range is here for the same
+  reason: the site's installation table said `3.10 – 3.14` while its home page
+  and the matrix said `3.10–3.13`, and nothing was comparing them.
 
 It exits non-zero when the newest snapshot is older than `--max-age-days`
 (default 3). A stale number then breaks the build that would have published it,
@@ -223,6 +226,11 @@ def package_facts() -> dict:
         "version": gen_status.package_version(),
         "tests": gen_status.test_count(),
         "commands": len(gen_status.commands()),
+        # The matrix, not `requires-python`: `>=3.10` is a claim about what pip
+        # will install, four CI jobs are evidence about what passes. The range
+        # is raised rather than omitted when the matrix is unreadable — the
+        # site's pages read this field and have no fallback to fall back to.
+        "python": gen_status.python_span(),
         "source": PACKAGE_SOURCE,
     }
 

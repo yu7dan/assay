@@ -14,6 +14,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 
@@ -106,6 +108,43 @@ def test_the_python_range_is_read_off_the_ci_matrix():
     lo, hi = span.split("–")
     for version in listed:
         assert lo <= version <= hi, f"{version} is tested but outside {span}"
+
+
+def test_the_python_range_is_quoted_not_typed():
+    """The range had three homes in this repo and five on the site, and the site's
+    installation table had already drifted past the last job the matrix runs.
+
+    Both pages here carry a marker now, and the badge is drawn from the same
+    matrix rather than a sentence someone remembered to update: a matrix that
+    gains an interpreter moves all three or none.
+    """
+    span = gen_status.python_span()
+    open_marker, close_marker = gen_status.typed_marker("python")
+    quoted = f"{open_marker}{span}{close_marker}"
+    assert marker_value(open_marker) == span, "README quotes a different range"
+    assert quoted in README.read_text(encoding="utf-8")
+    status = ROOT / "docs" / "STATUS.md"
+    assert quoted in status.read_text(encoding="utf-8"), "STATUS.md quotes a different range"
+
+    # The badge is the first claim in the file, and it was typed: four versions
+    # and an alt text beside a generated test count.
+    badge = marker_value(gen_status.typed_marker("python-badge")[0]) or ""
+    listed = "%20%7C%20".join(gen_status.ci_versions())
+    assert f"badge/python-{listed}-e44a0a" in badge, badge
+    assert f'alt="Python {span.replace("–", " to ")}"' in badge, badge
+
+
+def test_a_matrix_that_cannot_be_read_fails_the_page_that_quotes_it():
+    """`python_range` may return None and lose its row. The README's sentence and
+    the site's tables cannot lose theirs, so the marker stops the build instead
+    of printing `Python , CI on every one`."""
+    original = gen_status.CI
+    gen_status.CI = ROOT / ".github" / "workflows" / "no-such-file.yml"
+    try:
+        with pytest.raises(SystemExit, match="Python matrix"):
+            gen_status.python_span()
+    finally:
+        gen_status.CI = original
 
 
 def test_the_hand_typed_numbers_have_not_come_back():
