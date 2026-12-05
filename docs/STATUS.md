@@ -17,7 +17,7 @@ their scoring logic.
 | | |
 |---|---|
 | Version | v0.9.51 |
-| Tests | 746 passing |
+| Tests | 748 passing |
 | Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
 | Docs pages | 18 |
 | Panel | 132 of 132 subnets · 766 chain reads since 2026-11-28 · `assay history` |
@@ -50,7 +50,7 @@ Same suite, same seeds, same evaluator noise — only the policy differs:
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
 | `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
 
-`naive_flat`: 6 of 7 broke  `quality_only`: 5 of 7 broke  `hardened`: 0 of 7 broke
+`naive_flat`: 6 of 7 THROUGH  `quality_only`: 5 of 7 THROUGH  `hardened`: 0 of 7 THROUGH
 <!-- /gen:tiers -->
 
 `quality_only` is the load-bearing row: a competent first-pass mechanism — honest

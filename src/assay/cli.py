@@ -820,6 +820,13 @@ def _report_probe(results, chosen, args: argparse.Namespace) -> int:
             print(f"      called with {filled}", file=sys.stderr)
         print(file=sys.stderr)
 
+    if any(o.outcome == "nothing" for _c, o in results):
+        print(
+            "    HELD* = the rule returned no weights when every miner submitted\n"
+            "    nothing — weaker evidence than HELD, and reported as weak.\n",
+            file=sys.stderr,
+        )
+
     if unmeasured:
         print(
             f"  {unmeasured} candidate(s) could not be asked; {len(measured)} were.\n"
