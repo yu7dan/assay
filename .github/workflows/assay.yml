@@ -54,6 +54,17 @@ jobs:
       - name: Docs — generated pages match the tree
         run: uv run python tools/gen_status.py --check
 
+      # A rebase conflicted on the generated pages and the markers were committed.
+      # `gen_status --check` cannot see them — it only rewrites markers it
+      # recognises — so the pages "matched the tree" with `<<<<<<< HEAD` in the
+      # prose. This catches the markers themselves, on every tracked file.
+      - name: Guard — no committed conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then
+            echo "::error::conflict markers are committed"
+            exit 1
+          fi
+
       # The findings page is generated from four real runs. Without the site repo
       # cloned, `--check` verifies `docs/FINDINGS.md` and prints that the site copy
       # was skipped — loudly, not silently: a guard that says nothing is a guard
