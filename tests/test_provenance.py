@@ -47,7 +47,7 @@ def test_a_matching_repo_is_not_drift():
 
 def test_a_documented_rename_passes():
     documented, undocumented = P.reconcile(
-        registry(adapter(22, "desearch-ai/subnet-22", {"status": "renamed", "chain_repo": "https://github.com/datura-ai/desearch"})),
+        registry(adapter(22, "desearch-ai/subnet-22", {"status": "renamed", "former_repo": "desearch-ai/subnet-22", "chain_repo": "https://github.com/datura-ai/desearch"})),
         health(sn22="https://github.com/datura-ai/desearch"),
     )
     assert documented and documented[0]["status"] == "renamed"

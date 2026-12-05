@@ -71,7 +71,9 @@ def reconcile(registry: dict, health: dict[int, dict]) -> tuple[list[dict], list
         if source == chain:
             continue
         prov = adapter.get("provenance") or {}
-        if prov.get("status") in KNOWN and repo_of(prov.get("chain_repo")) == chain:
+        if (prov.get("status") in KNOWN
+                and repo_of(prov.get("chain_repo")) == chain
+                and repo_of(prov.get("former_repo")) == source):
             documented.append({
                 "id": adapter["id"], "netuid": netuid,
                 "status": prov["status"], "source": source, "chain": chain,

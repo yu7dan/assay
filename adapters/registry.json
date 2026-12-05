@@ -89,7 +89,8 @@
         "chain_commit": "1644773cc7619e630de45a85ee1262ccd737aaca",
         "status": "drifted",
         "detail": "on 2026-12-04 the chain github_repo for netuid 34 was BitMind-AI/yugos; this adapter reproduces the BitMind-AI/bitmind-subnet generator rule at 5fd96727, superseded on chain by a different codebase (no rewards.py/KOTH_SPLIT), so the finding describes the former BitMind rule, not current SN34",
-        "checked": "2026-12-05"
+        "checked": "2026-12-05",
+        "former_repo": "BitMind-AI/bitmind-subnet"
       }
     },
     {
@@ -133,7 +134,8 @@
         "chain_repo": "https://github.com/datura-ai/desearch",
         "status": "renamed",
         "detail": "the chain's github_repo points at datura-ai/desearch; its neurons/validators/weights.py, validator.py and scoring.py are byte-identical to the files this adapter was transcribed from (verified 2026-12-05)",
-        "checked": "2026-12-05"
+        "checked": "2026-12-05",
+        "former_repo": "desearch-ai/subnet-22"
       }
     },
     {
@@ -175,7 +177,8 @@
         "chain_repo": "https://github.com/score-technologies/turbovision",
         "status": "drifted",
         "detail": "the chain's github_repo points at score-technologies/turbovision; the former score-vision paths return 404 and the rule was not re-verified against turbovision, so this finding describes the former score-vision rule",
-        "checked": "2026-12-05"
+        "checked": "2026-12-05",
+        "former_repo": "Score-technologies/score-vision"
       }
     }
   ]
