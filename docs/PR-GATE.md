@@ -49,12 +49,12 @@ jobs:
         with:
           enable-cache: true
 
-      # `assay gate` ships after 0.9.52. Pin ASSAY_REF to an assay tag or commit
-      # that contains `gate` (not the subnet PR's head, which is a different
-      # repository). Replace the SHA below with the release tag once one exists.
+      # `assay gate` ships after 0.9.52. `main` works today; pin an assay tag or
+      # commit for reproducibility (not the subnet PR's head, which is a
+      # different repository).
       - name: Environment
         env:
-          ASSAY_REF: "2df9956"   # a real assay commit; pin to the release tag later
+          ASSAY_REF: "main"   # works today; pin a tag/commit for reproducibility
         run: |
           uv venv --python 3.12
           uv pip install "assay-bittensor @ git+https://github.com/yu7dan/assay@${ASSAY_REF}"
