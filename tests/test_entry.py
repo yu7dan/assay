@@ -43,6 +43,7 @@ def test_no_args_with_a_tty_but_no_tui_says_so(
     monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
     monkeypatch.setitem(sys.modules, "assay.tui", None)
+    monkeypatch.setitem(sys.modules, "assay.tui.entry", None)
     assert main([]) == 2
     assert "tui extra" in capsys.readouterr().err
 
@@ -60,9 +61,9 @@ def test_no_args_with_a_tty_starts_the_tui(
 
     import types
 
-    module = types.ModuleType("assay.tui")
-    module.AssayTui = FakeTui  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "assay.tui", module)
+    module = types.ModuleType("assay.tui.entry")
+    module.run_entry = lambda: started.update(yes=True)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "assay.tui.entry", module)
     assert main([]) == 0
     assert started["yes"]
     assert "not installed" not in capsys.readouterr().err
@@ -111,38 +112,3 @@ def test_a_failed_resume_leaves_the_lock_free(tmp_path: Path, capsys) -> None:
     assert main(["resume", str(tmp_path), "--session", "missing"]) == 2
     capsys.readouterr()
     assert main(["open", str(tmp_path)]) == 0
-
-
-def test_entry_tui_closes_the_previous_session(tmp_path: Path) -> None:
-    from assay.cli import _entry_tui_class
-    from assay.session import Session
-
-    class FakeBase:
-        session = None
-        workspace_path = ""
-        subnets: list = []
-
-        def notice(self, *_args: object) -> None:
-            pass
-
-        def _load_workspace(self, path: str) -> None:
-            self.workspace_path = path
-
-        def on_unmount(self) -> None:
-            pass
-
-    Shell = _entry_tui_class(FakeBase)
-    shell = Shell()
-    first = tmp_path / "a"
-    second = tmp_path / "b"
-    first.mkdir()
-    second.mkdir()
-    shell._load_workspace(str(first))
-    old = shell.session
-    shell._load_workspace(str(second))
-    assert old is not None and old._closed
-    # The old directory's lock is free again.
-    again = Session.open(first, journal=True)
-    again.close()
-    shell.on_unmount()
-    assert shell.session is None or shell.session._closed

@@ -341,12 +341,25 @@ class AssayTui(App[None]):
         self._render_status()
         self._layout()
 
+    def _subnet_label(self) -> str:
+        if self.selected_subnet is None:
+            return "no subnet selected"
+        netuid = self.selected_subnet.netuid
+        name = str(self.selected_subnet.name)
+        prefix = f"SN{netuid}"
+        if name.startswith(prefix):
+            name = name[len(prefix):].lstrip(" ·-")
+        status = str(getattr(self.selected_subnet, "status", ""))
+        if status and f"({status})" in name:
+            name = name.replace(f"({status})", "").strip()
+        return f"{prefix} {name}"
+
     def _render_header(self) -> None:
         workspace = self.workspace_path or "no workspace"
         if self.selected_subnet is None:
             subnet = "no subnet selected"
         else:
-            subnet = f"SN{self.selected_subnet.netuid} {self.selected_subnet.name}"
+            subnet = self._subnet_label()
             if getattr(self.selected_subnet, "status", "") == "former":
                 subnet += " · former source"
         rule = ""
@@ -491,7 +504,7 @@ class AssayTui(App[None]):
         if self.selected_subnet is not None:
             status = getattr(self.selected_subnet, "status", "unknown")
             repo = provenance.repo if provenance is not None and provenance.repo else "not recorded"
-            lines.append(f"source  SN{self.selected_subnet.netuid} {self.selected_subnet.name} ({status}) · {repo}\n")
+            lines.append(f"source  {self._subnet_label()} ({status}) · {repo}\n")
         if provenance is not None:
             chain = provenance.chain_repo or "not recorded"
             lines.append(f"chain   {chain} · {provenance.status}")
