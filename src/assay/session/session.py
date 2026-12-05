@@ -1,16 +1,15 @@
-"""Session: a workspace container, a journal, and immutable records.
+"""Session: one per-session journal, immutable records, writer lock.
 
-`state` is replayed from `.assay/events.jsonl`; nothing writes a second copy of
-"current subnet/rule/run". A session is either journalled (one writer, a lock)
-or read-only (`journal=False`, no `.assay/` created).
+`.assay/sessions/<id>/events.jsonl` is the only truth; `state` replays the
+current session and resolves only the records it references. Records get opaque
+ids, so the same subnet/rule can be measured again without rewriting history.
 """
 
 from __future__ import annotations
 
-import os
-import secrets
 import shutil
 import tempfile
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +24,7 @@ from ..records import (
     SubnetPayload,
 )
 from .errors import RecordError, SessionError
-from .events import RunFinished, RuleSelected, SubnetSelected, WorkspaceOpened
+from .events import Event, make
 from .journal import Journal
 from .lock import WorkspaceLock
 from .store import RecordStore
@@ -45,10 +44,16 @@ def _now() -> str:
 
 def _mint_session_id() -> str:
     stamp = _now().replace("-", "").replace(":", "")
-    return f"{stamp}-{secrets.token_hex(3)}"
+    return f"{stamp}-{uuid.uuid4().hex[:6]}"
+
+
+def _record_id() -> str:
+    return uuid.uuid4().hex
 
 
 def _journal_default() -> bool:
+    import os
+
     if os.environ.get("ASSAY_NO_JOURNAL") == "1":
         return False
     return not os.environ.get("CI")
@@ -91,18 +96,50 @@ class Session:
         self._journal: Journal | None = None
         self._lock: WorkspaceLock | None = None
         self._closed = False
+        self.warnings: list[str] = []
         if journal:
-            self._lock = WorkspaceLock(self.root / ".assay" / "lock")
+            self._lock = WorkspaceLock(self.root)
             self._lock.acquire()
-            self._journal = Journal(self.root / ".assay" / "events.jsonl")
+            self._journal = Journal(self.journal_path)
+            self._repair()
         if _append_open:
             if self._journal is None:
                 raise SessionError("cannot open a read-only session")
-            self._journal.append(
-                WorkspaceOpened(
-                    at=_now(), root=str(self.root), session_id=self.session_id
+            self._append("workspace_opened", root=str(self.root), session_id=self.session_id)
+
+    @property
+    def journal_path(self) -> Path:
+        return self.root / ".assay" / "sessions" / self.session_id / "events.jsonl"
+
+    @property
+    def store(self) -> RecordStore:
+        return RecordStore(self.root)
+
+    def _repair(self) -> tuple[Event, ...]:
+        assert self._journal is not None
+        events, torn = self._journal.read()
+        if torn:
+            self.warnings.append(f"journal.torn_line: {self._journal.path}")
+        self._validate(events)
+        return events
+
+    def _validate(self, events: tuple[Event, ...]) -> None:
+        for event in events:
+            record_id = event.data.get("record_id")
+            if record_id is None:
+                continue
+            record = self.store.read(str(record_id))
+            expected = event.data.get("record_sha256")
+            if expected is not None and record.digest != expected:
+                raise RecordError(
+                    f"record {record_id} does not match its journal digest"
                 )
-            )
+
+    def _append(self, kind: str, **data: object) -> None:
+        assert self._journal is not None
+        events, _ = self._journal.read()
+        event = make(len(events) + 1, _now(), kind, **data)  # type: ignore[arg-type]
+        self._journal.append(event)
 
     @classmethod
     def open(
@@ -133,16 +170,17 @@ class Session:
         subnet_resolver: SubnetResolver | None = None,
         rule_resolver: RuleResolver | None = None,
     ) -> "Session":
-        """Open an existing workspace without appending a new workspace_opened."""
-        journal = Journal(Path(root) / ".assay" / "events.jsonl")
-        opened = [
-            event for event in journal.read() if isinstance(event, WorkspaceOpened)
-        ]
-        if not opened:
+        sessions = Path(root) / ".assay" / "sessions"
+        journals = sorted(
+            sessions.glob("*/events.jsonl"),
+            key=lambda path: path.stat().st_mtime,
+        )
+        if not journals:
             raise SessionError(f"no session journal under {root}")
+        session_id = journals[-1].parent.name
         return cls(
             root,
-            session_id=opened[-1].session_id,
+            session_id=session_id,
             journal=True,
             runner=runner,
             subnet_resolver=subnet_resolver,
@@ -175,19 +213,52 @@ class Session:
         )
 
     def resume(self, session_id: str) -> None:
-        """Point this session at an earlier id in the same journal."""
-        opened = {
-            event.session_id
-            for event in self.events
-            if isinstance(event, WorkspaceOpened)
-        }
-        if session_id not in opened:
+        path = self.root / ".assay" / "sessions" / session_id / "events.jsonl"
+        if not path.exists():
             raise SessionError(f"no such session: {session_id}")
         self.session_id = session_id
+        if self._journal is not None:
+            self._journal = Journal(self.journal_path)
+            self._repair()
 
     @property
     def workspace(self) -> Workspace:
         return Workspace(root=self.root, session_id=self.session_id)
+
+    @property
+    def _events(self) -> tuple[Event, ...]:
+        if self._journal is None:
+            return ()
+        events, torn = self._journal.read()
+        if torn:
+            self.warnings.append(f"journal.torn_line: {self._journal.path}")
+        return events
+
+    @property
+    def state(self) -> SessionState:
+        subnet: SubnetPayload | None = None
+        rule: RulePayload | None = None
+        last_run: RunPayload | None = None
+        referenced: dict[str, Record] = {}
+        if self._journal is not None:
+            for event in self._events:
+                record_id = event.data.get("record_id")
+                if isinstance(record_id, str):
+                    record = self.store.read(record_id)
+                    referenced[record_id] = record
+                    if isinstance(record.payload, SubnetPayload):
+                        subnet = record.payload
+                    elif isinstance(record.payload, RulePayload):
+                        rule = record.payload
+                    elif isinstance(record.payload, RunPayload) and event.type == "run_finished":
+                        last_run = record.payload
+        return SessionState(
+            workspace=self.workspace,
+            subnet=subnet,
+            rule=rule,
+            last_run=last_run,
+            records=tuple(referenced.values()),
+        )
 
     @property
     def subnet(self) -> SubnetPayload | None:
@@ -205,45 +276,6 @@ class Session:
     def records(self) -> list[Record]:
         return list(self.state.records)
 
-    @property
-    def journal_path(self) -> Path:
-        return self.root / ".assay" / "events.jsonl"
-
-    @property
-    def store(self) -> RecordStore:
-        return RecordStore(self.root)
-
-    @property
-    def events(self):
-        return () if self._journal is None else self._journal.read()
-
-    @property
-    def state(self) -> SessionState:
-        subnet: SubnetPayload | None = None
-        rule: RulePayload | None = None
-        last_run: RunPayload | None = None
-        if self._journal is not None:
-            for event in self._journal.read():
-                if isinstance(event, SubnetSelected):
-                    payload = self.store.read(event.record_id).payload
-                    if isinstance(payload, SubnetPayload):
-                        subnet = payload
-                elif isinstance(event, RuleSelected):
-                    payload = self.store.read(event.record_id).payload
-                    if isinstance(payload, RulePayload):
-                        rule = payload
-                elif isinstance(event, RunFinished):
-                    payload = self.store.read(event.record_id).payload
-                    if isinstance(payload, RunPayload):
-                        last_run = payload
-        return SessionState(
-            workspace=Workspace(root=self.root, session_id=self.session_id),
-            subnet=subnet,
-            rule=rule,
-            last_run=last_run,
-            records=self.store.all(),
-        )
-
     def _require_journal(self) -> Journal:
         if self._journal is None:
             raise SessionError("this session is read-only; no journal to write")
@@ -256,32 +288,24 @@ class Session:
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
     ) -> SubnetPayload:
-        journal = self._require_journal()
-        record_id = f"subnet-{netuid}"
-        try:
-            existing = self.store.read(record_id)
-        except RecordError:
-            existing = None
-        if existing is not None and isinstance(existing.payload, SubnetPayload):
-            journal.append(
-                SubnetSelected(at=_now(), netuid=netuid, record_id=record_id)
-            )
-            return existing.payload
+        self._require_journal()
         if self._subnet_resolver is None:
-            raise SessionError(f"no subnet record for netuid {netuid}")
-        subnet = self._subnet_resolver(netuid)
+            current = self.state.subnet
+            if current is None or current.netuid != netuid:
+                raise SessionError(f"no subnet record for netuid {netuid}")
+            subnet = current
+        else:
+            subnet = self._subnet_resolver(netuid)
         record = Record(
             kind="subnet",
-            id=record_id,
+            id=_record_id(),
             created_at=_now(),
             payload=subnet,
             provenance=provenance or Provenance(),
             source=source,
         )
         self.store.write(record)
-        journal.append(
-            SubnetSelected(at=record.created_at, netuid=netuid, record_id=record.id)
-        )
+        self._append("subnet_selected", netuid=netuid, record_id=record.id, record_sha256=record.digest)
         return subnet
 
     def select_rule(
@@ -291,37 +315,30 @@ class Session:
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
     ) -> RulePayload:
-        journal = self._require_journal()
-        record_id = f"rule-{rule_id}"
-        try:
-            existing = self.store.read(record_id)
-        except RecordError:
-            existing = None
-        if existing is not None and isinstance(existing.payload, RulePayload):
-            journal.append(
-                RuleSelected(at=_now(), rule_id=rule_id, record_id=record_id)
-            )
-            return existing.payload
+        self._require_journal()
         if self._rule_resolver is None:
-            raise SessionError(f"no rule record for {rule_id}")
-        rule = self._rule_resolver(rule_id)
+            current = self.state.rule
+            if current is None or current.rule_id != rule_id:
+                raise SessionError(f"no rule record for {rule_id}")
+            rule = current
+        else:
+            rule = self._rule_resolver(rule_id)
         record = Record(
             kind="rule",
-            id=record_id,
+            id=_record_id(),
             created_at=_now(),
             payload=rule,
             provenance=provenance or Provenance(),
             source=source,
         )
         self.store.write(record)
-        journal.append(
-            RuleSelected(at=record.created_at, rule_id=rule_id, record_id=record.id)
-        )
+        self._append("rule_selected", rule_id=rule_id, record_id=record.id, record_sha256=record.digest)
         return rule
 
     def run(self, name: str, **kwargs: object) -> Record:
         if self._closed:
             raise SessionError("session is closed")
+        self._require_journal()
         if self._runner is None:
             from ..commands.registry import dispatch
 
@@ -329,15 +346,13 @@ class Session:
         else:
             record = self._runner(self, name, kwargs)
         self.store.write(record)
-        if self._journal is not None and isinstance(record.payload, RunPayload):
-            state = self.state
-            self._journal.append(
-                RunFinished(
-                    at=record.created_at,
-                    record_id=record.id,
-                    rule_id=state.rule.rule_id if state.rule else "",
-                )
-            )
+        state = self.state
+        self._append(
+            "run_finished",
+            record_id=record.id,
+            record_sha256=record.digest,
+            rule_id=state.rule.rule_id if state.rule else "",
+        )
         return record
 
     def close(self) -> None:

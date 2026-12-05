@@ -1,9 +1,11 @@
-"""Session: journal recovery, immutable records, single writer, ephemeral."""
+"""Session: per-session journals, seq, repair, locks, immutable records."""
 
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -25,16 +27,16 @@ from assay.session import (
     Session,
     SessionLocked,
 )
-from assay.session.journal import Journal
+from assay.session.events import decode
 
 
-def _subnet() -> SubnetPayload:
-    return SubnetPayload(netuid=22, name="DEsearch", chain_repo="datura-ai/desearch")
+def _subnet(netuid: int = 22) -> SubnetPayload:
+    return SubnetPayload(netuid=netuid, name=f"SN{netuid}", chain_repo="datura-ai/desearch")
 
 
-def _rule() -> RulePayload:
+def _rule(rule_id: str = "sn22_paid_volume") -> RulePayload:
     return RulePayload(
-        rule_id="sn22_paid_volume",
+        rule_id=rule_id,
         netuid=22,
         source_path="neurons/validators/weights.py",
         source_commit="dfc0af5a",
@@ -53,181 +55,229 @@ def _run_payload(seed: int = 0) -> RunPayload:
     )
 
 
-def _fake_run(_session: Session, name: str, kwargs: dict[str, object]) -> Record:
-    assert name == "rule test"
+def _record(record_id: str = "r1", name: str = "SN22") -> Record:
     return Record(
-        kind="run",
-        id=f"run-{kwargs.get('seed', 0)}",
-        created_at="2026-01-01T00:00:01Z",
-        payload=_run_payload(int(kwargs.get("seed", 0))),
-        provenance=Provenance(status="ok"),
+        kind="subnet",
+        id=record_id,
+        created_at="2026-01-01T00:00:00Z",
+        payload=SubnetPayload(netuid=22, name=name),
+        provenance=Provenance(),
     )
 
 
-def test_open_journals_workspace_and_resume_replays_it(tmp_path: Path) -> None:
-    session = Session.open(tmp_path, journal=True)
+def _open(root: Path, **kwargs) -> Session:
+    return Session.open(root, journal=True, **kwargs)
+
+
+def test_open_writes_a_per_session_journal(tmp_path: Path) -> None:
+    session = _open(tmp_path)
     first = session.session_id
-    session.close()
-
-    resumed = Session.reopen(tmp_path)
-    assert resumed.session_id == first
-    assert resumed.events[0].type == "workspace_opened"
-    resumed.close()
-
-
-def test_selections_become_state_through_records(tmp_path: Path) -> None:
-    session = Session.open(
-        tmp_path,
-        journal=True,
-        subnet_resolver=lambda _netuid: _subnet(),
-        rule_resolver=lambda _rule_id: _rule(),
-    )
-    assert session.select_subnet(22) == _subnet()
-    assert session.select_rule(_rule().rule_id) == _rule()
-    assert session.subnet == _subnet()
-    assert session.rule == _rule()
-    session.close()
-
-    resumed = Session.reopen(
-        tmp_path,
-        subnet_resolver=lambda _netuid: _subnet(),
-        rule_resolver=lambda _rule_id: _rule(),
-    )
-    assert resumed.subnet == _subnet()
-    assert resumed.rule == _rule()
-    resumed.close()
-
-
-def test_a_run_is_journaled_and_becomes_last_run(tmp_path: Path) -> None:
-    session = Session.open(
-        tmp_path,
-        journal=True,
-        runner=_fake_run,
-        rule_resolver=lambda _rule_id: _rule(),
-    )
-    session.select_rule(_rule().rule_id)
-    record = session.run("rule test", seed=0)
-    assert record.id == "run-0"
-    assert session.state.last_run == _run_payload()
-    assert session.events[-1].type == "run_finished"
-    session.close()
-
-    resumed = Session.reopen(tmp_path)
-    assert resumed.last_run == _run_payload()
-    resumed.close()
-
-
-def test_a_second_writer_is_refused_until_the_first_closes(tmp_path: Path) -> None:
-    first = Session.open(tmp_path, journal=True)
-    with pytest.raises(SessionLocked, match="another assay writer"):
-        Session.open(tmp_path, journal=True)
-    first.close()
-    second = Session.open(tmp_path, journal=True)
-    second.close()
-
-
-def test_a_stale_lock_is_recovered(tmp_path: Path) -> None:
-    lock = tmp_path / ".assay" / "lock"
-    lock.parent.mkdir(parents=True)
-    lock.write_text("999999999")
-    session = Session.open(tmp_path, journal=True)
-    assert session.events
+    path = tmp_path / ".assay" / "sessions" / first / "events.jsonl"
+    assert path.exists()
+    events, torn = session._journal.read()
+    assert not torn
+    assert events[0].seq == 1
+    assert events[0].type == "workspace_opened"
     session.close()
 
 
-def test_a_torn_journal_tail_is_truncated_and_recovered(tmp_path: Path) -> None:
-    session = Session.open(tmp_path, journal=True)
+def test_sessions_do_not_share_state_or_records(tmp_path: Path) -> None:
+    a = _open(tmp_path, subnet_resolver=lambda _n: _subnet(22))
+    a.select_subnet(22)
+    a.close()
+
+    b = _open(tmp_path, subnet_resolver=lambda _n: _subnet(23))
+    b.select_subnet(23)
+    b.resume(a.session_id)
+    assert b.subnet is not None and b.subnet.netuid == 22
+    assert all(record.payload.netuid == 22 for record in b.records if record.kind == "subnet")  # type: ignore[union-attr]
+    b.close()
+
+
+def test_a_torn_tail_is_repaired_before_append(tmp_path: Path) -> None:
+    session = _open(tmp_path)
     path = session.journal_path
     with path.open("a", encoding="utf-8") as handle:
-        handle.write('{"type":"run_finished"')
-    events = session.events
-    assert [event.type for event in events] == ["workspace_opened"]
+        handle.write('{"seq":2,"at":"2026-01-01T00:00:00Z","type":"workspace_opened","data":{')
+    session.close()
+
+    reopened = Session.reopen(tmp_path)
+    assert reopened.warnings and "torn_line" in reopened.warnings[0]
+    assert [event.type for event in reopened._journal.read()[0]] == ["workspace_opened"]
     assert path.read_bytes().endswith(b"\n")
+    reopened.close()
+
+
+def test_duplicate_or_out_of_order_seq_is_refused(tmp_path: Path) -> None:
+    session = _open(tmp_path)
+    path = session.journal_path
+    line = json.dumps(
+        {
+            "seq": 1,
+            "at": "2026-01-01T00:00:00Z",
+            "type": "workspace_opened",
+            "data": {"root": str(tmp_path), "session_id": session.session_id},
+        }
+    )
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+    with pytest.raises(JournalError, match="seq 1, expected 2"):
+        session._journal.read()
     session.close()
 
 
-def test_a_complete_but_invalid_journal_line_is_refused(tmp_path: Path) -> None:
-    session = Session.open(tmp_path, journal=True)
+def test_a_complete_invalid_line_is_refused(tmp_path: Path) -> None:
+    session = _open(tmp_path)
     with session.journal_path.open("a", encoding="utf-8") as handle:
         handle.write("not json\n")
     with pytest.raises(JournalError, match="not JSON"):
-        session.events
+        session._journal.read()
     session.close()
 
 
-def test_a_record_is_immutable(tmp_path: Path) -> None:
+def test_events_have_a_closed_envelope() -> None:
+    with pytest.raises(ValueError, match="envelope"):
+        decode({"seq": 1, "at": "now", "type": "workspace_opened", "data": {}, "x": 1})
+    with pytest.raises(ValueError, match="needs exactly"):
+        decode({"seq": 1, "at": "now", "type": "run_finished", "data": {"record_id": "x"}})
+
+
+def test_run_finished_carries_record_sha256(tmp_path: Path) -> None:
+    def runner(_session: Session, _name: str, _kwargs: dict[str, object]) -> Record:
+        return Record(
+            kind="run",
+            id="run-1",
+            created_at="2026-01-01T00:00:01Z",
+            payload=_run_payload(),
+            provenance=Provenance(status="ok"),
+        )
+
+    session = _open(tmp_path, runner=runner, rule_resolver=lambda _r: _rule())
+    session.select_rule(_rule().rule_id)
+    record = session.run("rule test")
+    event = session._journal.read()[0][-1]
+    assert event.type == "run_finished"
+    assert event.data["record_id"] == record.id
+    assert event.data["record_sha256"] == record.digest
+    session.close()
+
+
+def test_the_writer_lock_survives_deleting_the_marker(tmp_path: Path) -> None:
+    session = _open(tmp_path)
+    marker = tmp_path / ".assay" / ".lock"
+    assert marker.exists()
+    marker.unlink()
+    context = multiprocessing.get_context("fork")
+    queue = context.Queue()
+
+    def child(root: str, out) -> None:
+        try:
+            other = Session.open(Path(root), journal=True)
+        except SessionLocked:
+            out.put("locked")
+        else:
+            out.put("opened")
+            other.close()
+
+    process = context.Process(target=child, args=(str(tmp_path), queue))
+    process.start()
+    process.join(10)
+    assert queue.get() == "locked"
+    session.close()
+
+
+def test_a_record_is_immutable_and_a_race_has_one_winner(tmp_path: Path) -> None:
     store = RecordStore(tmp_path)
-    record = Record(
-        kind="subnet",
-        id="subnet-22",
-        created_at="2026-01-01T00:00:00Z",
-        payload=_subnet(),
-        provenance=Provenance(),
-    )
-    path = store.write(record)
-    assert store.read("subnet-22") == record
-    assert store.write(record) == path
-    changed = Record(
-        kind="subnet",
-        id="subnet-22",
-        created_at="2026-01-01T00:00:00Z",
-        payload=SubnetPayload(netuid=22, name="Other"),
-        provenance=Provenance(),
-    )
-    with pytest.raises(RecordError, match="immutable"):
-        store.write(changed)
+    store.write(_record())
+    assert store.read("r1") == _record()
+
+    def attempt(name: str) -> str:
+        try:
+            store.write(_record("r2", name=name))
+        except RecordError:
+            return "refused"
+        return "wrote"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, ["A", "B"]))
+    assert sorted(results) == ["refused", "wrote"]
+    assert store.read("r2") in (_record("r2", "A"), _record("r2", "B"))
 
 
-def test_a_failed_rename_leaves_no_record_or_temp(
+def test_a_failed_link_leaves_no_record_or_temp(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     store = RecordStore(tmp_path)
-    record = Record(
-        kind="subnet",
-        id="subnet-22",
-        created_at="2026-01-01T00:00:00Z",
-        payload=_subnet(),
-        provenance=Provenance(),
-    )
 
     def boom(*_args: object, **_kwargs: object) -> None:
         raise OSError("disk full")
 
-    monkeypatch.setattr(os, "replace", boom)
+    monkeypatch.setattr(os, "link", boom)
     with pytest.raises(RecordError, match="could not write"):
-        store.write(record)
-    assert not (tmp_path / ".assay" / "records" / "subnet-22.json").exists()
+        store.write(_record())
+    assert not (tmp_path / ".assay" / "records" / "r1.json").exists()
     assert list((tmp_path / ".assay" / "records").glob("*.tmp")) == []
 
 
 def test_a_digest_mismatch_is_refused_on_load(tmp_path: Path) -> None:
     store = RecordStore(tmp_path)
-    record = Record(
-        kind="subnet",
-        id="subnet-22",
-        created_at="2026-01-01T00:00:00Z",
-        payload=_subnet(),
-        provenance=Provenance(),
-    )
-    path = store.write(record)
+    path = store.write(_record())
     data = json.loads(path.read_text())
     data["payload"]["name"] = "tampered"
     path.write_text(json.dumps(data))
     with pytest.raises(RecordError, match="corrupt"):
-        store.read("subnet-22")
+        store.read("r1")
 
 
-def test_a_missing_record_is_exit_2(tmp_path: Path) -> None:
-    with pytest.raises(RecordError) as caught:
-        RecordStore(tmp_path).read("missing")
-    assert caught.value.exit_code == 2
+def test_bad_utf8_is_a_record_error(tmp_path: Path) -> None:
+    store = RecordStore(tmp_path)
+    path = store.write(_record())
+    path.write_bytes(b"\xff\xfe")
+    with pytest.raises(RecordError, match="unreadable"):
+        store.read("r1")
+
+
+def test_a_missing_record_is_exit_2_and_open_validates_refs(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet())
+    session.select_subnet(22)
+    record_id = session.records[0].id
+    session.close()
+    (tmp_path / ".assay" / "records" / f"{record_id}.json").unlink()
+
+    with pytest.raises(RecordError, match=f"record {record_id} is missing"):
+        Session.reopen(tmp_path)
+
+
+def test_stale_entity_creates_a_new_record_and_keeps_the_old(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet(22))
+    session.select_subnet(22)
+    first = session.records[0]
+    session.close()
+
+    reopened = Session.reopen(tmp_path, subnet_resolver=lambda _n: _subnet(23))
+    reopened.select_subnet(23)
+    second = reopened.records[-1]
+    assert second.id != first.id
+    assert reopened.subnet is not None and reopened.subnet.netuid == 23
+    assert (tmp_path / ".assay" / "records" / f"{first.id}.json").exists()
+    reopened.close()
+
+
+def test_record_ids_are_opaque_and_dots_are_legal(tmp_path: Path) -> None:
+    session = _open(tmp_path, rule_resolver=lambda _r: _rule("sn22.v2_rule"))
+    session.select_rule("sn22.v2_rule")
+    record = session.records[0]
+    assert record.id.isalnum() and len(record.id) == 32
+    assert "sn22" not in record.id
+    assert (tmp_path / ".assay" / "records" / f"{record.id}.json").exists()
+    session.close()
 
 
 def test_ephemeral_removes_its_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    session = Session.ephemeral(subnet_resolver=lambda _netuid: _subnet())
-    root = session.root
+    session = Session.ephemeral(subnet_resolver=lambda _n: _subnet())
     session.select_subnet(22)
+    root = session.root
     assert root.exists()
     session.close()
     assert not root.exists()
@@ -237,7 +287,7 @@ def test_ephemeral_removes_its_directory(tmp_path: Path, monkeypatch: pytest.Mon
 def test_read_only_creates_nothing(tmp_path: Path) -> None:
     session = Session.read_only(tmp_path)
     assert not (tmp_path / ".assay").exists()
-    assert session.state.records == ()
+    assert session.records == []
     session.close()
     assert not (tmp_path / ".assay").exists()
 
@@ -245,7 +295,7 @@ def test_read_only_creates_nothing(tmp_path: Path) -> None:
 def test_ci_defaults_to_no_journal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CI", "1")
     session = Session.open(tmp_path)
-    assert session.events == ()
+    assert session._journal is None
     assert not (tmp_path / ".assay").exists()
     session.close()
 
@@ -261,35 +311,9 @@ def test_run_goes_through_the_command_table(tmp_path: Path) -> None:
         )
 
     register(CommandSpec(name="demo finding", summary="demo", run=handler))
-    session = Session.open(tmp_path, journal=True)
+    session = _open(tmp_path, rule_resolver=lambda _r: _rule())
+    session.select_rule(_rule().rule_id)
     record = session.run("demo finding")
     assert record.id == "finding-1"
     assert session.store.read("finding-1") == record
     session.close()
-
-
-def test_the_facade_is_the_documented_session_surface(tmp_path: Path) -> None:
-    session = Session.open(
-        tmp_path,
-        journal=True,
-        subnet_resolver=lambda _netuid: _subnet(),
-        rule_resolver=lambda _rule_id: _rule(),
-    )
-    first = session.session_id
-    session.select_subnet(22)
-    session.select_rule(_rule().rule_id)
-    assert session.workspace.root == tmp_path
-    assert session.workspace.session_id == first
-    assert session.subnet == _subnet()
-    assert session.rule == _rule()
-    assert session.last_run is None
-    assert isinstance(session.records, list)
-    assert {record.kind for record in session.records} == {"subnet", "rule"}
-    session.close()
-
-    second = Session.open(tmp_path, journal=True)
-    assert second.session_id != first
-    second.resume(first)
-    assert second.session_id == first
-    assert second.subnet == _subnet()
-    second.close()

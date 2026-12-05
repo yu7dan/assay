@@ -1,7 +1,7 @@
 """Session state, its journal, immutable records, and the writer lock."""
 
 from .errors import JournalError, RecordError, SessionError, SessionLocked
-from .events import Event, RuleSelected, RunFinished, SubnetSelected, WorkspaceOpened
+from .events import Event, EventType, decode, encode, make
 from .journal import Journal
 from .lock import WorkspaceLock
 from .session import Runner, Session, SessionState, Workspace
@@ -13,15 +13,15 @@ __all__ = [
     "JournalError",
     "RecordError",
     "RecordStore",
-    "RuleSelected",
-    "RunFinished",
+    "EventType",
     "Runner",
     "Session",
     "SessionError",
     "SessionLocked",
     "SessionState",
-    "SubnetSelected",
     "Workspace",
     "WorkspaceLock",
-    "WorkspaceOpened",
+    "decode",
+    "encode",
+    "make",
 ]

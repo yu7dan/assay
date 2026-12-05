@@ -1,76 +1,78 @@
-"""One writer per workspace, with stale-pid recovery."""
+"""Workspace writer lock held on the `.assay` directory.
+
+`flock` is attached to the directory inode, so deleting `.assay/.lock` does not
+let a third writer in while the first still holds the directory. The `.lock`
+file is a visible marker (pid), not the lock itself.
+"""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
-from .errors import SessionLocked
+from .errors import SessionError, SessionLocked
 
+try:  # pragma: no cover - platform split
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
-def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
+try:  # pragma: no cover
+    import msvcrt
+except ImportError:  # pragma: no cover
+    msvcrt = None  # type: ignore[assignment]
 
 
 class WorkspaceLock:
-    def __init__(self, path: Path) -> None:
-        self.path = Path(path)
-        self._owned = False
+    def __init__(self, root: Path) -> None:
+        self.directory = Path(root) / ".assay"
+        self.marker = self.directory / ".lock"
+        self._fd: int | None = None
 
     def acquire(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        for attempt in (0, 1):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        if fcntl is None and msvcrt is None:
+            raise SessionError("file locks are not supported on this platform")
+        if fcntl is not None:
+            fd = os.open(self.directory, os.O_RDONLY)
             try:
-                handle = os.open(
-                    self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644
-                )
-            except FileExistsError as exc:
-                if attempt == 1:
-                    raise SessionLocked(
-                        f"another assay writer holds {self.path}"
-                    ) from exc
-                try:
-                    pid = int(self.path.read_text().strip())
-                except (OSError, ValueError):
-                    pid = -1
-                if pid > 0 and _alive(pid):
-                    raise SessionLocked(
-                        f"another assay writer (pid {pid}) holds {self.path}"
-                    ) from exc
-                try:
-                    self.path.unlink()
-                except FileNotFoundError:
-                    pass
-                continue
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                os.close(fd)
+                raise SessionLocked(
+                    f"another assay writer holds {self.directory}"
+                ) from exc
+            self._fd = fd
+        else:  # pragma: no cover - Windows
+            fd = os.open(self.marker, os.O_CREAT | os.O_RDWR, 0o644)
             try:
-                os.write(handle, str(os.getpid()).encode("ascii"))
-                os.fsync(handle)
-            finally:
-                os.close(handle)
-            self._owned = True
-            return
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            except OSError as exc:
+                os.close(fd)
+                raise SessionLocked(
+                    f"another assay writer holds {self.marker}"
+                ) from exc
+            self._fd = fd
+        try:
+            with self.marker.open("w", encoding="ascii") as handle:
+                handle.write(str(os.getpid()))
+        except OSError:
+            pass
 
     def release(self) -> None:
-        if not self._owned:
+        if self._fd is None:
             return
-        try:
-            self.path.unlink()
-        except FileNotFoundError:
-            pass
-        self._owned = False
-
-    def __enter__(self) -> "WorkspaceLock":
-        self.acquire()
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        self.release()
+        if fcntl is not None:
+            try:
+                fcntl.flock(self._fd, fcntl.LOCK_UN)
+            finally:
+                os.close(self._fd)
+        else:  # pragma: no cover - Windows
+            try:
+                msvcrt.locking(self._fd, msvcrt.LK_UNLCK, 1)
+            finally:
+                os.close(self._fd)
+        self._fd = None
 
 
 __all__ = ["WorkspaceLock"]
