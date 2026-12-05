@@ -93,7 +93,7 @@ def test_a_source_change_is_a_row_with_no_delta(registry):
     assert entry["rerun"]["comparable"] is False  # adapter was not re-reviewed
     text = G.render_markdown(report)
     assert "source changed; watched params unchanged" in text
-    assert "| no |" in text
+    assert "not comparable" in text
     row = next(line for line in text.splitlines() if "`sn34_generator_pay`" in line and "source changed" in line)
     for banned in R.BANNED_WORDS:
         assert banned not in row.lower(), banned
@@ -128,9 +128,63 @@ def test_the_site_payload_carries_the_limits(registry):
 def test_the_jsonl_round_trips(registry, tmp_path):
     report = build(registry, same_as_baseline)
     path = tmp_path / "rule-changes.jsonl"
-    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in G.rows(report)),
-                    encoding="utf-8")
+    G.write_jsonl(report, path)
     loaded = G.load_jsonl(path)
     assert loaded["coverage"] == report["coverage"]
     assert loaded["global_clear"] is True
     assert [e["adapter_id"] for e in loaded["status"]] == [e["adapter_id"] for e in report["status"]]
+
+
+def test_a_second_identical_fetch_is_not_duplicated(registry, tmp_path):
+    path = tmp_path / "rule-changes.jsonl"
+    report = build(registry, same_as_baseline, now="2026-12-05T00:00:00Z")
+    G.write_jsonl(report, path)
+    first = G.load_jsonl(path)
+    G.write_jsonl(build(registry, same_as_baseline, now="2026-12-05T00:00:00Z"), path)
+    second = G.load_jsonl(path)
+    assert len(second["status"]) == len(first["status"])
+    assert second["entries"] == []
+
+
+def test_write_advances_the_registry_so_the_change_is_reported_once(registry, tmp_path):
+    def fetch_one(adapter):
+        if adapter["id"] == "sn34_generator_pay":
+            return R.Fetch(state="ok", sha256="b" * 64, params=dict(adapter["params"]),
+                           commit="c0ffee", checked_at="2026-12-06T00:00:00Z",
+                           last_success_at="2026-12-06T00:00:00Z")
+        return same_as_baseline(adapter)
+
+    registry_path = tmp_path / "registry.json"
+    registry_path.write_text(json.dumps(registry), encoding="utf-8")
+    report = build(registry, fetch_one, now="2026-12-06T00:00:00Z")
+    G.write_all(
+        report,
+        jsonl=tmp_path / "rule-changes.jsonl",
+        markdown=tmp_path / "CHANGES.md",
+        csv_path=tmp_path / "rule-changes.csv",
+        site_json=tmp_path / "rule-changes.json",
+        registry_path=registry_path,
+    )
+    advanced = json.loads(registry_path.read_text(encoding="utf-8"))
+    sn34 = next(a for a in advanced["adapters"] if a["id"] == "sn34_generator_pay")
+    assert sn34["source"]["sha256"] == "b" * 64
+
+    # Diffing the advanced registry against the same source produces no second entry.
+    again = R.collect(advanced, fetch_one, suite_version="0.9.51", line_version=None,
+                      previous=G.previous_from_registry(advanced), now="2026-12-07T00:00:00Z")
+    assert again["entries"] == []
+
+
+def test_payload_without_a_site_sibling_is_skipped(monkeypatch, tmp_path):
+    monkeypatch.setenv("ASSAY_SITE_JSON", str(tmp_path / "missing" / "rule-changes.json"))
+    report = build(json.loads((ROOT / "adapters" / "registry.json").read_text()), same_as_baseline)
+    G.write_all(
+        report,
+        jsonl=tmp_path / "rule-changes.jsonl",
+        markdown=tmp_path / "CHANGES.md",
+        csv_path=tmp_path / "rule-changes.csv",
+        site_json=None,
+        registry_path=tmp_path / "registry.json",
+        advance=False,
+    )
+    assert not (tmp_path / "missing" / "rule-changes.json").exists()

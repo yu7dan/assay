@@ -1,17 +1,15 @@
 """Publish the rule-change log: JSONL, CSV, markdown and the site payload.
 
-The page is not the source of truth. `docs/evidence/rule-changes.jsonl` is one
-appended line per read outcome and per change, written by a real fetch. The
-markdown, the CSV and `site/lib/rule-changes.json` are derived from it, so
-`--check` never touches the network: CI regenerates the derived files from the
-committed JSONL and fails if they moved.
+The JSONL is append-only: a fetch appends its status events and any change
+entries, keeping every earlier row. The markdown, CSV and site payload are
+derived from the whole file, so `--check` never touches the network.
 
 The title and the empty state carry the scope in words, because a log that only
-watches four rules must not look like a network-wide history:
+watches four rules must not look like a network-wide history.
 
-    Changes in the four reproduced rules
-    No change in the four watched rules since <date>; the other 128 subnets are
-    not watched.
+`make rule-changes` also advances the registry baseline to what it just read, in
+the same step, so the next run diffs against the new source instead of reporting
+the same change again. Dedupe key: (adapter, source sha, observed_at).
 """
 
 from __future__ import annotations
@@ -20,6 +18,7 @@ import argparse
 import csv
 import io
 import json
+import os
 import pathlib
 import sys
 from datetime import datetime, timezone
@@ -35,7 +34,6 @@ REGISTRY = ROOT / "adapters" / "registry.json"
 JSONL = ROOT / "docs" / "evidence" / "rule-changes.jsonl"
 MARKDOWN = ROOT / "docs" / "CHANGES.md"
 CSV = ROOT / "docs" / "evidence" / "rule-changes.csv"
-SITE_JSON = ROOT.parent / "site" / "lib" / "rule-changes.json"
 
 TITLE = "Changes in the four reproduced rules"
 EMPTY = (
@@ -51,7 +49,10 @@ CSV_COLUMNS = (
     "source_before",
     "source_after",
     "params_changed",
+    "params_before",
+    "params_after",
     "adapter_state",
+    "rerun_status",
     "comparable",
     "message",
 )
@@ -61,12 +62,23 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def site_json_path() -> pathlib.Path | None:
+    """Where the site's copy lives, if it is cloned beside us (#22's rule)."""
+    override = os.environ.get("ASSAY_SITE_JSON")
+    if override:
+        return pathlib.Path(override)
+    for name in ("site", "assay-site"):
+        candidate = ROOT.parent / name / "lib" / "rule-changes.json"
+        if candidate.parent.is_dir():
+            return candidate
+    return None
+
+
 def load_registry(path: pathlib.Path = REGISTRY) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def previous_from_registry(registry: dict) -> dict[str, R.Fetch]:
-    """The last committed read of each source, as the diff's left side."""
     previous: dict[str, R.Fetch] = {}
     for adapter in registry["adapters"]:
         source = adapter["source"]
@@ -82,8 +94,7 @@ def previous_from_registry(registry: dict) -> dict[str, R.Fetch]:
 
 
 def fetch_one(adapter: dict) -> R.Fetch:
-    """Read one source at its HEAD commit. Network; only `--write` calls it."""
-    repo, branch, archived, files = B.SOURCES[adapter["id"]]
+    repo, _branch, archived, files = B.SOURCES[adapter["id"]]
     commit = B._head(repo)
     if commit is None:
         return R.Fetch(state="fetch_failed", error_class="head_unresolved", checked_at=_now())
@@ -109,15 +120,40 @@ def collect_once(registry: dict) -> dict:
         registry,
         fetch_one,
         suite_version=__version__,
-        line_version="",
+        line_version=None,
         previous=previous_from_registry(registry),
         now=_now(),
     )
 
 
-def rows(report: dict) -> list[dict]:
-    """The JSONL rows: one meta line, then each status event and entry."""
-    lines = [{
+def _key(row: dict) -> tuple:
+    if row.get("kind") == "status":
+        return ("status", row["adapter_id"], row.get("observed_at"),
+                (row.get("source") or {}).get("sha256"), (row.get("source") or {}).get("state"))
+    change = row.get("change") or {}
+    return ("change", row["adapter"]["id"], row.get("observed_at"),
+            change.get("source_after"), change.get("kind"), change.get("params_changed"))
+
+
+def _data_rows(report: dict) -> list[dict]:
+    return list(report["status"]) + list(report["entries"])
+
+
+def append_rows(report: dict, jsonl: pathlib.Path = JSONL) -> list[dict]:
+    """Keep the history, append what is new, and never duplicate a fetch."""
+    existing: list[dict] = []
+    if jsonl.exists():
+        for line in jsonl.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                existing.append(json.loads(line))
+    data = [row for row in existing if row.get("kind") in ("status", "change")]
+    seen = {_key(row) for row in data}
+    for row in _data_rows(report):
+        key = _key(row)
+        if key not in seen:
+            data.append(row)
+            seen.add(key)
+    meta = {
         "kind": "meta",
         "schema_version": report["schema_version"],
         "coverage": report["coverage"],
@@ -126,17 +162,22 @@ def rows(report: dict) -> list[dict]:
         "generated_at": report["now"],
         "coverage_incomplete": report["coverage_incomplete"],
         "global_clear": report["global_clear"],
-    }]
-    lines += report["status"]
-    lines += report["entries"]
-    return lines
+    }
+    return [meta] + data
+
+
+def write_jsonl(report: dict, jsonl: pathlib.Path = JSONL) -> list[dict]:
+    rows = append_rows(report, jsonl)
+    jsonl.parent.mkdir(parents=True, exist_ok=True)
+    jsonl.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                     encoding="utf-8")
+    return rows
 
 
 def load_jsonl(path: pathlib.Path = JSONL) -> dict:
-    rows_ = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    meta = rows_[0]
-    if meta.get("kind") != "meta":
-        raise ValueError("rule-changes.jsonl must start with a meta line")
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    meta = next(row for row in rows if row.get("kind") == "meta")
+    data = [row for row in rows if row.get("kind") in ("status", "change")]
     return {
         "schema_version": meta["schema_version"],
         "coverage": meta["coverage"],
@@ -145,9 +186,44 @@ def load_jsonl(path: pathlib.Path = JSONL) -> dict:
         "now": meta.get("generated_at"),
         "coverage_incomplete": meta.get("coverage_incomplete", True),
         "global_clear": meta.get("global_clear", False),
-        "status": [row for row in rows_[1:] if row.get("kind") == "status"],
-        "entries": [row for row in rows_[1:] if row.get("kind") == "change"],
+        "status": [row for row in data if row.get("kind") == "status"],
+        "entries": [row for row in data if row.get("kind") == "change"],
     }
+
+
+def _latest_status(report: dict) -> list[dict]:
+    latest: dict[str, dict] = {}
+    for event in report["status"]:
+        previous = latest.get(event["adapter_id"])
+        if previous is None or (event.get("observed_at") or "") >= (previous.get("observed_at") or ""):
+            latest[event["adapter_id"]] = event
+    return [latest[key] for key in sorted(latest)]
+
+
+def _cell(value: object) -> str:
+    return str(value).replace("|", "\\|")
+
+
+def _short(value: object) -> str:
+    if not value:
+        return "—"
+    text = str(value)
+    return text[:12] + "…" if len(text) > 12 else text
+
+
+def _params_words(entry: dict) -> str:
+    change = entry["change"]
+    if not change.get("params_changed"):
+        return "unchanged"
+    return f"`{_short(json.dumps(change.get('params_before'), ensure_ascii=False))}` → `{_short(json.dumps(change.get('params_after'), ensure_ascii=False))}`"
+
+
+def _change_words(change: dict) -> str:
+    if change.get("source_changed") and change.get("params_changed"):
+        return "source and params changed"
+    if change.get("params_changed"):
+        return "watched params changed"
+    return "source changed; watched params unchanged"
 
 
 def render_markdown(report: dict) -> str:
@@ -165,7 +241,8 @@ def render_markdown(report: dict) -> str:
             "A failed read is not a statement that the rule is unchanged.",
             "",
         ]
-    if not report["entries"]:
+    entries = sorted(report["entries"], key=lambda e: e.get("observed_at") or "")
+    if not entries:
         if report.get("coverage_incomplete"):
             lines += [
                 "_No all-clear is possible while a watched source is unread; "
@@ -173,33 +250,31 @@ def render_markdown(report: dict) -> str:
                 "",
             ]
         else:
-            lines += [
-                EMPTY.format(date=date, rest=coverage["panel"] - coverage["watched"]),
-                "",
-            ]
+            lines += [EMPTY.format(date=date, rest=coverage["panel"] - coverage["watched"]), ""]
     else:
         lines += [
-            "| date | adapter | change | source before | source after | adapter | comparable |",
-            "|---|---|---|---|---|---|---|",
+            "| date | adapter | change | params | source before | source after | adapter | rerun |",
+            "|---|---|---|---|---|---|---|---|",
         ]
-        for entry in report["entries"]:
+        for entry in entries:
             lines.append(
                 f"| {_cell(entry.get('observed_at') or '')} "
                 f"| `{entry['adapter']['id']}` "
                 f"| {_cell(_change_words(entry['change']))} "
+                f"| {_params_words(entry)} "
                 f"| `{_short(entry['change'].get('source_before'))}` "
                 f"| `{_short(entry['change'].get('source_after'))}` "
                 f"| {entry['adapter'].get('state')} "
-                f"| {'yes' if entry['rerun'].get('comparable') else 'no'} |"
+                f"| {entry['rerun'].get('status')} / {'comparable' if entry['rerun'].get('comparable') else 'not comparable'} |"
             )
-        lines.append("")
-        lines.append(
+        lines += [
+            "",
             "A moved row is a measurement under this suite and the line this project "
-            "chose, not a production exploit."
-        )
-        lines.append("")
+            "chose, not a production exploit.",
+            "",
+        ]
     lines += ["## Source state", "", "| adapter | state | last successful read |", "|---|---|---|"]
-    for event in report["status"]:
+    for event in _latest_status(report):
         lines.append(
             f"| `{event['adapter_id']}` | {event['source']['state']} "
             f"| {_cell(event.get('last_success_at') or 'never')} |"
@@ -222,25 +297,6 @@ def render_markdown(report: dict) -> str:
     return "\n".join(lines)
 
 
-def _cell(value: object) -> str:
-    return str(value).replace("|", "\\|")
-
-
-def _short(value: object) -> str:
-    if not value:
-        return "—"
-    text = str(value)
-    return text[:12] + "…" if len(text) > 12 else text
-
-
-def _change_words(change: dict) -> str:
-    if change.get("source_changed") and change.get("params_changed"):
-        return "source and params changed"
-    if change.get("params_changed"):
-        return "watched params changed"
-    return "source changed; watched params unchanged"
-
-
 def render_csv(report: dict) -> str:
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=CSV_COLUMNS, lineterminator="\n")
@@ -253,16 +309,20 @@ def render_csv(report: dict) -> str:
             "source_state": event["source"]["state"],
             "message": event.get("message", ""),
         })
-    for entry in report["entries"]:
+    for entry in sorted(report["entries"], key=lambda e: e.get("observed_at") or ""):
+        change = entry["change"]
         writer.writerow({
             "kind": "change",
             "adapter_id": entry["adapter"]["id"],
             "observed_at": entry.get("observed_at") or "",
             "source_state": entry["source"]["state"],
-            "source_before": entry["change"].get("source_before") or "",
-            "source_after": entry["change"].get("source_after") or "",
-            "params_changed": "yes" if entry["change"].get("params_changed") else "no",
+            "source_before": change.get("source_before") or "",
+            "source_after": change.get("source_after") or "",
+            "params_changed": "yes" if change.get("params_changed") else "no",
+            "params_before": json.dumps(change.get("params_before"), ensure_ascii=False),
+            "params_after": json.dumps(change.get("params_after"), ensure_ascii=False),
             "adapter_state": entry["adapter"].get("state") or "",
+            "rerun_status": entry["rerun"].get("status") or "",
             "comparable": "yes" if entry["rerun"].get("comparable") else "no",
             "message": entry.get("message", ""),
         })
@@ -276,13 +336,14 @@ def site_payload(report: dict) -> dict:
         "generated_at": report.get("now"),
         "coverage": report["coverage"],
         "disclaimer": report["disclaimer"],
+        "line_owner": report["line_owner"],
         "coverage_incomplete": report.get("coverage_incomplete", True),
         "global_clear": report.get("global_clear", False),
-        "status": report["status"],
-        "entries": report["entries"],
+        "status": _latest_status(report),
+        "entries": sorted(report["entries"], key=lambda e: e.get("observed_at") or ""),
         "empty_state": (
             None
-            if report.get("coverage_incomplete")
+            if report.get("coverage_incomplete") or report["entries"]
             else EMPTY.format(
                 date=report["coverage"].get("as_of", "the latest read"),
                 rest=report["coverage"]["panel"] - report["coverage"]["watched"],
@@ -291,15 +352,44 @@ def site_payload(report: dict) -> dict:
     }
 
 
-def write_all(report: dict, *, jsonl: pathlib.Path = JSONL) -> None:
-    jsonl.parent.mkdir(parents=True, exist_ok=True)
-    jsonl.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows(report)),
-                     encoding="utf-8")
-    MARKDOWN.write_text(render_markdown(report), encoding="utf-8")
-    CSV.write_text(render_csv(report), encoding="utf-8")
-    SITE_JSON.parent.mkdir(parents=True, exist_ok=True)
-    SITE_JSON.write_text(json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n",
-                         encoding="utf-8")
+def advance_registry(registry: dict, report: dict) -> dict:
+    """Move the baseline to what this fetch read, so the change is not re-reported."""
+    by_id = {adapter["id"]: adapter for adapter in registry["adapters"]}
+    for event in _latest_status(report):
+        adapter = by_id.get(event["adapter_id"])
+        if adapter is None:
+            continue
+        source = adapter["source"]
+        state = event["source"]["state"]
+        if state in R.KNOWN_STATES and event["source"].get("sha256"):
+            source["sha256"] = event["source"]["sha256"]
+            source["commit"] = event["source"].get("commit")
+            source["state"] = state
+            source["checked_at"] = event.get("checked_at")
+            source["last_success_at"] = event.get("last_success_at")
+    return registry
+
+
+def write_all(report: dict, *, jsonl: pathlib.Path = JSONL, markdown: pathlib.Path = MARKDOWN,
+              csv_path: pathlib.Path = CSV, site_json: pathlib.Path | None = None,
+              registry_path: pathlib.Path = REGISTRY, advance: bool = True) -> None:
+    full = load_jsonl_after_write(report, jsonl)
+    markdown.write_text(render_markdown(full), encoding="utf-8")
+    csv_path.write_text(render_csv(full), encoding="utf-8")
+    target = site_json if site_json is not None else site_json_path()
+    if target is not None and target.parent.is_dir():
+        target.write_text(json.dumps(site_payload(full), indent=2, ensure_ascii=False) + "\n",
+                          encoding="utf-8")
+    if advance:
+        registry = load_registry(registry_path)
+        registry = advance_registry(registry, report)
+        registry_path.write_text(json.dumps(registry, indent=2, ensure_ascii=False) + "\n",
+                                 encoding="utf-8")
+
+
+def load_jsonl_after_write(report: dict, jsonl: pathlib.Path) -> dict:
+    write_jsonl(report, jsonl)
+    return load_jsonl(jsonl)
 
 
 def check() -> int:
@@ -310,8 +400,11 @@ def check() -> int:
         problems.append(f"{MARKDOWN} is stale — run `make rule-changes`")
     if CSV.read_text(encoding="utf-8") != render_csv(report):
         problems.append(f"{CSV} is stale — run `make rule-changes`")
-    if SITE_JSON.read_text(encoding="utf-8") != json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n":
-        problems.append(f"{SITE_JSON} is stale — run `make rule-changes`")
+    target = site_json_path()
+    if target is None or not target.exists():
+        print("skipped: site not cloned at ../site or ../assay-site")
+    elif target.read_text(encoding="utf-8") != json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n":
+        problems.append(f"{target} is stale — run `make rule-changes`")
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
@@ -328,7 +421,7 @@ def main(argv: list[str]) -> int:
     registry = load_registry()
     report = collect_once(registry)
     write_all(report)
-    print(f"wrote {JSONL}, {MARKDOWN}, {CSV}, {SITE_JSON}")
+    print(f"wrote {JSONL}, {MARKDOWN}, {CSV}, registry and the site payload")
     return 0
 
 

@@ -363,7 +363,7 @@ def collect(
     fetch_one: Collector,
     *,
     suite_version: str = "",
-    line_version: str = "",
+    line_version: str | None = None,
     previous: Mapping[str, Fetch] | None = None,
     now: str | None = None,
 ) -> dict:
