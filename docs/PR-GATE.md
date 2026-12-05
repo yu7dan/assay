@@ -69,14 +69,18 @@ jobs:
           echo "BASE_COMMIT=$(git rev-parse "origin/$BASE_REF")" >> "$GITHUB_ENV"
 
       - name: Gate
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           uv run assay gate \
             --base /tmp/base_adapter.py \
             --head path/to/adapter.py \
-            --base-ref "${{ github.base_ref }}" \
-            --head-ref "${{ github.head_ref }}" \
+            --base-ref "$BASE_REF" \
+            --head-ref "$HEAD_REF" \
             --base-commit "$BASE_COMMIT" \
-            --head-commit "${{ github.event.pull_request.head.sha }}" \
+            --head-commit "$HEAD_SHA" \
             --seed 0 \
             --comment gate.md \
             --json gate.json
