@@ -26,12 +26,20 @@ class CommandSpec:
     #: Legacy CLI command: the same argparse subparser, the existing cmd_*.
     parser: argparse.ArgumentParser | None = None
     handler: Callable[[argparse.Namespace], int] | None = None
+    #: A record-producing adapter for the same command (Session/SDK/RPC).
+    record_run: Run | None = None
+    #: Commands handled before argparse (ext), or with no parser at all.
+    raw_handler: Callable[[Sequence[str]], int] | None = None
     allow_args: bool = True
 
     def execute(self, argv: Sequence[str]) -> int:
-        if self.parser is None or self.handler is None:
-            raise RuntimeError(f"{self.name} has no CLI parser/handler")
-        return self.handler(self.parser.parse_args(list(argv)))
+        if self.raw_handler is not None:
+            return self.raw_handler(list(argv))
+        if self.parser is not None and self.handler is not None:
+            return self.handler(self.parser.parse_args(list(argv)))
+        if self.handler is not None:
+            return self.handler(argparse.Namespace())
+        raise RuntimeError(f"{self.name} has no CLI parser/handler")
 
 
 __all__ = ["CommandSpec", "Run"]

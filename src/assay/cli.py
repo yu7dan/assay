@@ -2309,6 +2309,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     parser = build_parser()
     args = parser.parse_args(args_in)
+    from .commands import registry as command_registry
+
+    spec = command_registry.get(args.command)
+    if spec is not None and spec.handler is not None:
+        return spec.handler(args)
     handlers = {
         "run": cmd_run,
         "consensus": cmd_consensus,

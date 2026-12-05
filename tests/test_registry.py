@@ -10,6 +10,7 @@ from pathlib import Path
 
 from assay import cli
 from assay.commands import names, require
+import pytest
 from assay.records import Provenance, RulePayload, SubnetPayload
 from assay.session import Session
 
@@ -109,4 +110,107 @@ def test_ensure_rule_selects_the_registry_adapter_after_a_subnet(tmp_path: Path)
     session.select_subnet(22)
     rule = ensure_rule(session)
     assert rule is not None and rule.rule_id == "sn22_paid_volume"  # type: ignore[union-attr]
+    session.close()
+
+
+def test_session_run_returns_a_run_record_for_rule_test(tmp_path: Path) -> None:
+    session = Session.open(tmp_path, journal=True)
+    record = session.run("rule test", mechanism="examples/hardened.py")
+    assert record.kind == "run"
+    assert hasattr(record.payload, "verdicts")
+    assert len(record.payload.verdicts) == 7  # type: ignore[union-attr]
+    session.close()
+
+
+def test_share_and_ext_are_in_the_table() -> None:
+    assert "share" in names()
+    assert "ext" in names()
+
+
+def test_rule_test_uses_the_selected_rule_and_journals_the_same_id(
+    tmp_path: Path,
+) -> None:
+    from assay.commands import require
+
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=22,
+            source_path="weights.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        rule_resolver=rule_for,
+        subnet_resolver=lambda _n: SubnetPayload(netuid=22, name="SN22"),
+    )
+    session.select_rule("sn22_paid_volume")
+    record = session.run("rule test")
+    assert record.payload.rule_id == "sn22_paid_volume"  # type: ignore[union-attr]
+    event = session._journal.read()[0][-1]
+    assert event.type == "run_finished"
+    assert event.data["rule_id"] == "sn22_paid_volume"
+    assert session.last_run is not None
+    session.close()
+
+
+def test_rule_test_without_an_adapter_is_a_sentence(tmp_path: Path) -> None:
+    from assay.commands import require
+    from assay.session import SessionError
+
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=99,
+            source_path="x.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        rule_resolver=rule_for,
+    )
+    session.select_rule("no_such_adapter")
+    with pytest.raises(SessionError, match="no adapter registered"):
+        session.run("rule test")
+    session.close()
+
+
+def test_provenance_and_ext_execute_do_not_raise(capsys) -> None:
+    from assay.commands import require
+
+    assert require("provenance").execute([]) == 2
+    assert "not wired" in capsys.readouterr().err
+    assert require("ext").execute(["list"]) == 0
+    assert "extensions" in capsys.readouterr().out.lower()
+
+
+def test_rule_test_resolves_the_packaged_adapter_outside_the_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=22,
+            source_path="weights.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        rule_resolver=rule_for,
+    )
+    session.select_rule("sn22_paid_volume")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    record = session.run("rule test")
+    assert record.kind == "run"
     session.close()

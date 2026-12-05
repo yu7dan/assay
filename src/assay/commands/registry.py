@@ -41,9 +41,10 @@ def dispatch(
     session: "Session", name: str, **kwargs: object
 ) -> Record:  # noqa: F821
     spec = require(name)
-    if spec.run is None:
+    runner = spec.run or spec.record_run
+    if runner is None:
         raise UnknownCommand(f"{name} is a CLI-only command")
-    record = spec.run(session, kwargs)
+    record = runner(session, kwargs)
     if record is None:
         raise UnknownCommand(f"{name} did not return a Record")
     return record
@@ -63,14 +64,16 @@ __all__ = [
 
 
 def default_rule_id(netuid: int) -> str | None:
-    """The adapter id the repo's registry lists for this subnet, if any."""
+    """The adapter id the package's registry lists for this subnet, if any."""
     import json
-    from pathlib import Path
+    from importlib import resources
 
-    path = Path(__file__).resolve().parents[3] / "adapters" / "registry.json"
     try:
-        registry = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        text = resources.files("assay.data").joinpath("registry.json").read_text(
+            encoding="utf-8"
+        )
+        registry = json.loads(text)
+    except (OSError, ValueError, ModuleNotFoundError):
         return None
     for adapter in registry.get("adapters", []):
         if adapter.get("netuid") == netuid and adapter.get("id"):
