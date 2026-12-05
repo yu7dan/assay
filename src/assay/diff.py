@@ -38,9 +38,9 @@ KINDS = ("fixed", "broke", "short", "held")
 #: Plural-safe label per kind, used in the one summary line.
 KIND_LABEL = {
     "fixed": "fixed",
-    "broke": "got through",
+    "broke": "THROUGH",
     "short": "still short",
-    "held": "held",
+    "held": "HELD",
 }
 
 NAME_WIDTH = 20

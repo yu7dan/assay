@@ -183,7 +183,7 @@ mechanism assigned weight to a submission carrying nothing.
 ### The result
 
 ```
-· PASS*  results/app/services/incentive_calculator.py:177 calculate_incentive_weights()
+· HELD*  results/app/services/incentive_calculator.py:177 calculate_incentive_weights()
   returned no weights for an empty submission
   called with miner_category_scores={}, categories=[], burn_ratio=0.0
 ```

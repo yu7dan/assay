@@ -481,6 +481,21 @@ def build_reports_current() -> str:
     return "\n".join(lines)
 
 
+def usable_payout_sample() -> int | None:
+    """Subnets whose newest scan has a usable payout sample.
+
+    This is the `sample_reliable` count the network report prints, taken from the
+    same `data/scan-*.json` that report is rendered from — not typed, and not the
+    series' "at least three reads" (a different question).
+    """
+    files = sorted((ROOT / "data").glob("scan-*.json"))
+    if not files:
+        return None
+    payload = json.loads(files[-1].read_text(encoding="utf-8"))
+    rows = payload.get("subnets") or []
+    return sum(1 for row in rows if row.get("sample_reliable"))
+
+
 def build_readme_series_row() -> str:
     """The README's one-line series summary, counted from the committed export.
 
@@ -492,10 +507,15 @@ def build_readme_series_row() -> str:
     shape = series_shape()
     if shape is None:
         return "no export committed"
-    return (
-        f"{shape['subnets']} subnets, {shape['reads']} chain reads, "
-        f"{shape['days']}-day window, blocks {shape['block_first']:,} → {shape['block_last']:,}"
-    )
+    usable = usable_payout_sample()
+    parts = [
+        f"{shape['subnets']} subnets read",
+        f"{shape['readable']} with at least three reads",
+    ]
+    if usable is not None:
+        parts.append(f"{usable} with a usable payout sample")
+    parts += [f"{shape['days']} days", "not enough for a trend conclusion"]
+    return " · ".join(parts)
 
 
 def build_readme_status() -> str:
@@ -579,7 +599,7 @@ def build_tiers() -> str:
             row.append(f" {mark} {value:.3f} ")
         lines.append("|" + "|".join(row) + "|")
     broken = {m: sum(1 for s, _ in table[m].values() if s != "PASS") for m in TIER_MECHS}
-    caption = "  ".join(f"`{m}`: {broken[m]} of {len(order)} broke" for m in TIER_MECHS)
+    caption = "  ".join(f"`{m}`: {broken[m]} of {len(order)} THROUGH" for m in TIER_MECHS)
     return "\n".join(lines) + "\n\n" + caption
 
 

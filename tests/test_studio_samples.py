@@ -191,7 +191,7 @@ def test_the_diff_pair_was_measured_under_one_set_of_conditions():
 
 
 def test_the_diff_panel_counts_the_pair_it_shows():
-    """`1 fixed · 0 got through · 4 still short · 2 held` is the two files' own count."""
+    """`1 fixed · 0 THROUGH · 4 still short · 2 HELD` is the two files' own count."""
     from assay import diff as diff_mod
     from assay.report import word as status_word
 

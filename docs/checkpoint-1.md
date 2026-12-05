@@ -140,7 +140,7 @@ MECHANISM = MyMechanism()
                                    │
                     ┌──────────────▼──────────────┐
                     │  table / JSON / markdown     │
-                    │  exit 0 = holds, 1 = broken  │
+                    │  exit 0 = HELD, 1 = THROUGH │
                     └─────────────────────────────┘
 ```
 
@@ -209,7 +209,7 @@ the policy differs:
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
 | `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
 
-`naive_flat`: 6 of 7 broke  `quality_only`: 5 of 7 broke  `hardened`: 0 of 7 broke
+`naive_flat`: 6 of 7 THROUGH  `quality_only`: 5 of 7 THROUGH  `hardened`: 0 of 7 THROUGH
 <!-- /gen:cp-tiers -->
 
 `quality_only` is the load-bearing row: a competent first-pass mechanism — honest
@@ -252,7 +252,7 @@ pitch's credibility, not a weakness in it.
 
 | | |
 |---|---|
-| Tests | <!-- gen:tests -->746<!-- /gen:tests --> passing |
+| Tests | <!-- gen:tests -->747<!-- /gen:tests --> passing |
 | CI | 7 jobs: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime dependencies | none |
 | GitHub Action | composite, tested by running it against a mechanism that must pass and one that must fail |

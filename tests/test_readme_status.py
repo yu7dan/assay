@@ -222,3 +222,20 @@ def test_ci_runs_the_check_that_keeps_the_pages_current():
     """`make status-check` was a habit a person had to remember. The publishing
     guide says it runs in CI; this is the file that has to make that true."""
     assert "gen_status.py --check" in gen_status.CI.read_text()
+
+
+def test_the_series_row_counts_both_history_and_the_usable_sample():
+    """Two different questions, two different counts.
+
+    `130 with at least three reads` is the series' own history threshold;
+    `68 with a usable payout sample` is the newest scan's `sample_reliable`
+    count, the same number the network report prints. The row used to say
+    "enough history" and "not enough for a trend" in one breath; both numbers
+    are generated, neither is typed.
+    """
+    usable = gen_status.usable_payout_sample()
+    assert usable is not None, "data/scan-*.json is committed"
+    row = gen_status.build_readme_series_row()
+    assert "with at least three reads" in row
+    assert f"{usable} with a usable payout sample" in row
+    assert "not enough for a trend conclusion" in row

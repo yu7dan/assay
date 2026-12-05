@@ -51,7 +51,7 @@ outputs:
     description: Scenarios that got through the line this project chose.
     value: ${{ steps.run.outputs.failures }}
   passed:
-    description: Scenarios that HELD.
+    description: Scenarios that stayed inside the line.
     value: ${{ steps.run.outputs.passed }}
   report:
     description: Path to the markdown report.
