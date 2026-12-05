@@ -38,6 +38,10 @@ def score(batch, evaluate):
 `api` has exactly `cwd`, `read_text`, `read_json`, `run`, `schema`, and
 `version`. `run(argv)` takes an argument list, not a shell string.
 
+A trusted caller can load the same file with `assay.ext.load_plugin(...)`; the
+returned `Extension.entrypoint` is the callable named by `entry`, after
+`create(api)` has run. `assay ext list` only inspects and classifies.
+
 ## Trust and security
 
 - Project `.assay/` code is untrusted by default and is not imported.

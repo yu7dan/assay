@@ -9,9 +9,10 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import ModuleType
+from typing import cast
 
 from ..capability.types import ExtensionKind, SourceMeta
 from .api import AssayAPI
@@ -47,7 +48,7 @@ def _required_text(values: Mapping[str, object], key: str) -> str:
     return raw.strip()
 
 
-def _resolve_entry(module: ModuleType, entry: str) -> None:
+def _resolve_entry(module: ModuleType, entry: str) -> Callable[..., object]:
     target: object = module
     for part in entry.split("."):
         if not hasattr(target, part):
@@ -55,6 +56,7 @@ def _resolve_entry(module: ModuleType, entry: str) -> None:
         target = getattr(target, part)
     if not callable(target):
         raise PluginLoadError(f"entry {entry!r} is not callable")
+    return cast("Callable[..., object]", target)
 
 
 def load_plugin(
@@ -103,7 +105,7 @@ def load_plugin(
         raise PluginLoadError(
             f"declared name {name!r} must match file stem {expected_name!r}"
         )
-    _resolve_entry(module, entry)
+    entrypoint = _resolve_entry(module, entry)
 
     raw_version = values.get("version")
     version = raw_version if isinstance(raw_version, str) and raw_version else None
@@ -116,4 +118,5 @@ def load_plugin(
         _source=source,
         version=version,
         sha256=digest,
+        entrypoint=entrypoint,
     )
