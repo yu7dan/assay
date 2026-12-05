@@ -1,4 +1,4 @@
-.PHONY: status status-check conflict-check site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check conflict-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -92,6 +92,16 @@ site-facts:
 # marker inside a `<!-- gen:... -->` block is invisible to `gen_status --check`
 # (it only rewrites markers it recognises), so the page still "matches the tree"
 # while a reader meets `<<<<<<< HEAD` in prose. This catches it before a push.
+# The rule-change log's registry is refreshed by a person, not by CI: fetching
+# GitHub in a test would make a green build depend on the network. `--dry-run`
+# prints what a refresh would write; `--confirm-transcription` is the human
+# assertion that each adapter still expresses the fetched source.
+rule-changes-baseline:
+	. .venv/bin/activate && python tools/rule_changes_baseline.py --confirm-transcription
+
+rule-changes-baseline-dry:
+	. .venv/bin/activate && python tools/rule_changes_baseline.py --dry-run
+
 conflict-check:
 	@if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then \
 	  echo "conflict markers are committed — resolve them before pushing" >&2; \
