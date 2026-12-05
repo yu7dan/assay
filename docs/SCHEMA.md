@@ -49,6 +49,27 @@ These fields are computed from the newest series file, not stored and not typed:
 | `days` | `last − first`, rounded to one decimal |
 | `block_first` / `block_last` | minimum / maximum `block` that parsed as an integer |
 
+## How to check one reading
+
+1. Take one row from `series-YYYY-MM-DD.csv` and note its `netuid`,
+   `observed_at_utc` and `block`. That row is evidence only if the file's bytes
+   hash to the digest the page cites.
+2. Fetch that block from a node or index you trust, then read the metagraph for
+   `netuid` as it was at that block. A read of today's chain is a different
+   object, even when the subnet name and the UIDs look the same.
+3. Recompute the row from that metagraph with the definitions above:
+   `registered_miners`, `validators`, `earning_miners`, `earning_fraction`,
+   `earning_gini`, `top1_of_earning`, `earning_uids`, `incentive_gini_all`.
+4. Compare the recomputed values with the row. `top1_of_earning` is empty when
+   `earning_miners` is 0 or 1; an empty cell means *not a measured share*, never
+   zero.
+5. Hash the CSV bytes (`shasum -a 256 series-YYYY-MM-DD.csv`) and compare with
+   the digest printed on the page. Matching bytes mean the file you checked is
+   the one the page was computed from.
+
+The same five steps are on the public `/reports` page under
+["How to check a reading"](https://assay-bittensor.vercel.app/reports#verify-a-reading).
+
 ## The cadence promise
 
 The recorder reads the network every **12 hours**. The series is append-only:
@@ -67,7 +88,9 @@ does not move the version.
 ## The rule-change log — `rulechanges/1`
 
 `adapters/registry.json` says which rules are watched and what was transcribed
-from where. `tools/rule_changes.py` defines the machine; no page is written yet.
+from where; [`docs/ADAPTERS.md`](ADAPTERS.md) is the generated provenance page
+(netuid, adapter path, adapter sha256, source commit, reviewed_at).
+`tools/rule_changes.py` defines the machine; no page is written yet.
 
 It answers one question — did a published scoring rule assay reproduces change,
 and what did the harness measure afterwards — and it is allowed to say very
