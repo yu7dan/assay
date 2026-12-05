@@ -36,4 +36,4 @@ asks: who pays, what they buy, why it is cheap, and where this actually stands.
 - **Not a traction claim.** "Zero paying customers" stays in the statement. Removing
   it makes every other sentence a boast.
 - **Not a second product.** The audit and the hosted check are the same tool sold two
-  ways; the reading side (`as2ay`) is free and stays out of the pitch.
+  ways; the site is free and stays out of the pitch.

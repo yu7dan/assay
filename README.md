@@ -19,6 +19,13 @@
   assay does that for those rules — six scripted adversaries and an honest baseline, one exit code.
 </p>
 
+<p align="center">
+  The reference line is this project's choice, used to make a measurement legible;
+  the tool reports measurements and what it does not model, not a rating or a verdict.
+  It does not test whether your quality model is good, and no subnet has been made
+  safer by it yet.
+</p>
+
 <h3 align="center"><a href="https://assay-bittensor.vercel.app"><ins>Read the reports</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Install</ins></a> &nbsp;·&nbsp; <a href="docs/STATUS.md"><ins>What is proven →</ins></a></h3>
 
 <p align="center">

@@ -93,5 +93,4 @@ proves only that the form was filled in.
 - No price, plan or "enterprise" wording. There is no hosted product to sell yet;
   the audit is the product and it is sold by conversation, not by a card at the
   checkout.
-- No second brand. The listing is `assay`; `as2ay` is the reading side and does not
-  appear in a CI listing.
+- No second brand. The listing is `assay`; the site uses the same name.
