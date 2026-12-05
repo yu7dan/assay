@@ -188,3 +188,29 @@ def test_provenance_and_ext_execute_do_not_raise(capsys) -> None:
     assert "not wired" in capsys.readouterr().err
     assert require("ext").execute(["list"]) == 0
     assert "extensions" in capsys.readouterr().out.lower()
+
+
+def test_rule_test_resolves_the_packaged_adapter_outside_the_repo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=22,
+            source_path="weights.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        rule_resolver=rule_for,
+    )
+    session.select_rule("sn22_paid_volume")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    record = session.run("rule test")
+    assert record.kind == "run"
+    session.close()

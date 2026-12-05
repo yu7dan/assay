@@ -120,8 +120,11 @@ def _adapter_path(rule_id: str) -> str | None:
         return None
     for adapter in data.get("adapters", []):
         if adapter.get("id") == rule_id:
-            value = adapter.get("adapter")
-            return str(value) if value else None
+            name = adapter.get("adapter")
+            if not name:
+                return None
+            resource = resources.files("assay.data.adapters").joinpath(str(name))
+            return str(resource)
     return None
 
 

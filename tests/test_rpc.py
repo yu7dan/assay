@@ -143,3 +143,11 @@ def test_systemexit_does_not_end_the_serve_loop(session: Session) -> None:
     assert lines[0]["ok"] is True
     assert lines[1]["ok"] is False and lines[1]["exit_code"] == 2
     assert lines[2]["ok"] is True
+
+
+def test_rpc_ext_uses_the_raw_handler(session: Session) -> None:
+    response = rpc.handle(
+        json.dumps({"id": 6, "command": "ext", "args": ["list"]}), session
+    )
+    assert response["ok"] is True
+    assert response["exit_code"] == 0

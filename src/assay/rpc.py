@@ -46,7 +46,7 @@ def handle(line: str, session: Session) -> dict[str, Any]:
             if not isinstance(record, Record):
                 return _error(request_id, 2, f"{name} did not return a Record")
             return {"id": request_id, "ok": True, "record": to_dict(record)}
-        if spec.handler is not None:
+        if spec.handler is not None or spec.raw_handler is not None:
             if not isinstance(args, list):
                 return _error(
                     request_id, 2, f"{name} takes an array of CLI arguments"
