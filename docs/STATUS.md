@@ -209,7 +209,7 @@ the sentence above rather than in this one.
 - [x] composite GitHub Action, self-tested against a passing and a failing mechanism
 - [x] `assay report` for re-rendering saved runs
 - [x] CI gate that fails if a known-bad mechanism ever starts passing
-- [x] Python 3.10–3.13 matrix
+- [x] Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> matrix
 
 ## What's next
 

@@ -252,11 +252,7 @@ pitch's credibility, not a weakness in it.
 
 | | |
 |---|---|
-<<<<<<< HEAD
 | Tests | <!-- gen:tests -->744<!-- /gen:tests --> passing |
-=======
-| Tests | <!-- gen:tests -->741<!-- /gen:tests --> passing |
->>>>>>> 4f8374d (guards: the regression test actually runs the command, and the count follows it)
 | CI | 7 jobs: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime dependencies | none |
 | GitHub Action | composite, tested by running it against a mechanism that must pass and one that must fail |
