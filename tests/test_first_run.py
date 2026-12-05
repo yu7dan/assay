@@ -32,7 +32,7 @@ def _run(adapter: Path, *extra: str) -> tuple[str, int]:
 def test_a_failing_run_says_the_tool_worked_and_offers_the_next_command():
     text, code = _run(ROOT / "examples" / "real" / "subnet_template.py")
     assert code == 1
-    assert "exit 1 — the tool ran; something got through the line this project chose." in text
+    assert "exit 1 — the tool ran; at least one measured past the line this project draws." in text
     assert "--suggest" in text.split("exit 1")[-1]
 
 

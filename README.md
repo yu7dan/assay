@@ -109,7 +109,7 @@ alongside the citation.
 
 The four watched rules and their source states are at
 [Changes in the four reproduced rules](https://assay-bittensor.vercel.app/changes);
-the two claims fixed before their window closed are at
+the two claims fixed before their window opened are at
 [Pre-registered tests](https://assay-bittensor.vercel.app/prereg).
 
 ---
@@ -154,7 +154,7 @@ pip install 'assay-bittensor[chain]'
 <summary>Pin a version, or install from a clone</summary>
 
 ```bash
-pip install 'assay-bittensor==<!-- gen:pin -->0.9.51<!-- /gen:pin -->'
+pip install 'assay-bittensor==<!-- gen:pin -->0.9.52<!-- /gen:pin -->'
 
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
@@ -182,7 +182,7 @@ Exit codes say **how much was measured**, not only whether something failed:
 | exit | meaning |
 |---|---|
 | `0` | seven scenarios ran and all held |
-| `1` | seven scenarios ran and at least one measured past the line |
+| `1` | seven scenarios ran and at least one measured past the line this project draws |
 | `2` | no scoring function found |
 | `3` | found, and no honest answer — writes a scaffold, or refuses a `--diff` whose baseline was measured on another population |
 | `4` | found, the seven could not run, but the empty-submission probe answered |
@@ -275,7 +275,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->assay 0.9.51 · 881 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.52 · 881 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The record is the commercial offer**: a

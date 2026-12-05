@@ -211,7 +211,7 @@ def render_table(report: Report, *, color: bool = True) -> str:
         lines.append(p.paint("  exit 0 — the tool ran; all seven scenarios HELD.", GREEN))
         lines.append(p.paint("  next:  assay run <mechanism.py> --diff before.json   # prove it stayed that way", DIM))
     elif code == 1:
-        lines.append(p.paint("  exit 1 — the tool ran; something got through the line this project chose.", AMBER))
+        lines.append(p.paint("  exit 1 — the tool ran; at least one measured past the line this project draws.", AMBER))
         lines.append(p.paint("  next:  assay run <mechanism.py> --suggest   # the smallest edit each THROUGH row implies", DIM))
     else:
         lines.append(p.paint(f"  exit {code} — nothing was measured; this is the probe's limit, not a verdict.", AMBER))

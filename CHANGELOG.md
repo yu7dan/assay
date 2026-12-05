@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.52 — 2026-12-05
+
+### The command line says what the site says
+
+`assay run` still printed PASS / FAIL and "3 of 7 scenarios broke your
+mechanism", while the findings page and the site used HELD / THROUGH /
+NOT MODELLED and "measured past the line this project draws". The human output
+now uses the same words: the table, the summary, the markdown report, the
+`--diff` repair table and the empty-submission probe. JSON keeps the stable
+codes (`PASS` / `FAIL` / `INVALID`) and no `verdict_language` key is added.
+
+The exit line and the help text also say "at least one measured past the line
+this project draws", and the pre-registration log publishes two claims fixed
+before their window opened.
+
 ## 0.9.51 — 2026-12-04
 
 ### A health row is a join of two reads, and now says which two

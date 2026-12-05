@@ -147,9 +147,10 @@ quantities the verdict was already measured in.
 ```bash
 $ assay run examples/real/sn34_generator_pay.py --suggest
 
-  1 of 7 scenarios measured past the line:
+  1 of 7 scenarios measured past the line this project draws:
 
     ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.9333  identical-payload x4=0.045  distinct-payload x4=0.545  (want both <= 0.40: dedupe is not identity)
+      what it asks: One operator with N hotkeys does not earn N times a single miner
       required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.545
       the edit: the 4 distinct-payload hotkeys hold 0.5083 per UID against a 0.40 x 0.9333 =
                 0.3733 ceiling: that half has to fall from 2.033 to 1.493 (73% of today)
