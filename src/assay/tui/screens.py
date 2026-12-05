@@ -148,24 +148,27 @@ class CommandPalette(ModalScreen[tuple[CommandSpec, str] | None]):
 
     def _execute(self, raw: str) -> None:
         text = raw.strip()
-        if not text:
-            self.error = "unknown command: (empty) · ? lists commands"
-            self._render_results()
-            return
         command: CommandSpec | None = None
         args = ""
-        # Longest name first so "rule test" wins over "rule".
-        for candidate in sorted(
-            self.commands, key=lambda item: max([len(item.name), *(len(a) for a in item.aliases)]), reverse=True
-        ):
-            names = (candidate.name, *candidate.aliases)
-            for name in names:
-                if text == name or text.startswith(name + " "):
-                    command = candidate
-                    args = text[len(name):].strip()
+        if not text:
+            if not self.filtered:
+                self.error = "unknown command: (empty) · ? lists commands"
+                self._render_results()
+                return
+            command = self.filtered[max(0, min(self.selected, len(self.filtered) - 1))]
+        else:
+            # Longest name first so "rule test" wins over "rule".
+            for candidate in sorted(
+                self.commands, key=lambda item: max([len(item.name), *(len(a) for a in item.aliases)]), reverse=True
+            ):
+                names = (candidate.name, *candidate.aliases)
+                for name in names:
+                    if text == name or text.startswith(name + " "):
+                        command = candidate
+                        args = text[len(name):].strip()
+                        break
+                if command is not None:
                     break
-            if command is not None:
-                break
         if command is None:
             self.error = f"unknown command: {text} · ? lists commands"
             self._render_results()

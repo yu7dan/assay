@@ -140,3 +140,60 @@ def test_source_view_reads_the_rule_file_or_raises(tmp_path) -> None:
     assert len(view.sha256 or "") == 64
     with __import__("pytest").raises(ValueError, match="cannot read source"):
         source_view(rule, tmp_path / "missing")
+
+
+def test_gate_with_not_run_is_rendered_without_inventing_a_status() -> None:
+    from assay.records import GatePayload, GateRow, Record
+    from assay.views import views_for as make_views
+
+    record = Record(
+        kind="gate",
+        id="gate-not-run",
+        created_at="2026-12-05T00:00:00Z",
+        payload=GatePayload(
+            base_run="base",
+            head_run="head",
+            rows=(
+                GateRow("lazy_miner", "NOT RUN", "THROUGH", False, False, False, False),
+                GateRow("sybil_farm", "HELD", "THROUGH", True, False, False, False),
+            ),
+            failed=False,
+            comparable=False,
+            fingerprint=Fingerprint(
+                assay_version="0.9.52",
+                seed=0,
+                sigma=0.12,
+                rule_commit=None,
+                base_ref=None,
+                head_ref=None,
+                base_adapter_sha256="a" * 64,
+                head_adapter_sha256="b" * 64,
+                base_commit=None,
+                head_commit=None,
+                scenarios=("lazy_miner", "sybil_farm"),
+                lines=(LineThreshold("lazy_miner", 0.05), LineThreshold("sybil_farm", 0.40)),
+                population="synthetic",
+                command="assay gate",
+            ),
+        ),
+        provenance=PROV,
+        source=SOURCE,
+    )
+    views = make_views(record)
+    diff = next(view for view in views.views if view.__class__.__name__ == "DiffView")
+    assert [row.scenario for row in diff.rows] == ["sybil_farm"]  # type: ignore[union-attr]
+    notice = next(view for view in views.views if isinstance(view, NoticeView))
+    assert "not run: lazy_miner" in notice.text
+
+
+def test_selected_not_modelled_does_not_move_the_bar() -> None:
+    from assay.views import run_views
+
+    payload = MockSession().run("rule test").payload
+    views = run_views(payload, line=0.43, selected="weight_copying")  # type: ignore[arg-type]
+    table = next(view for view in views.views if view.__class__.__name__ == "TableView")
+    bar = next(view for view in views.views if view.__class__.__name__ == "BarView")
+    assert table.rows[2].status == "NOT MODELLED"  # type: ignore[union-attr]
+    assert table.rows[4].status == "THROUGH"  # type: ignore[union-attr]
+    assert bar.threshold == 0.25  # type: ignore[union-attr]
+    assert bar.status == "NOT MODELLED"  # type: ignore[union-attr]

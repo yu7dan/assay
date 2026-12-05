@@ -7,7 +7,7 @@ import io
 
 from rich.console import Console
 
-from assay.records import NoticeView, TableRow
+from assay.records import NoticeView, SourceView, TableRow
 from assay.tui.app import AssayTui
 from assay.tui.commands import default_commands
 from assay.tui.widgets import BarWidget, DiffWidget, NoticeWidget, SourceWidget, TableWidget
@@ -452,6 +452,139 @@ def test_selecting_a_rule_loads_source_from_the_workspace(tmp_path) -> None:
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.pause()
             app.select_subnet(0)
+            await pilot.pause()
+            assert app.mode == "rule"
+            assert "def score(x):" in _text(app.query_one("#source"))
+
+    _run(check())
+
+
+def test_source_survives_a_production_run(tmp_path) -> None:
+    async def check() -> None:
+        source = tmp_path / "neurons" / "validators" / "weights.py"
+        source.parent.mkdir(parents=True)
+        source.write_text("def score(x):\n    return x\n", encoding="utf-8")
+        session = MockSession()
+        session.workspace = __import__("tests.tui_support", fromlist=["Workspace"]).Workspace(root=str(tmp_path))
+        app = AssayTui(session=session, subnets=[MockSession.subnet], workspace_path=str(tmp_path), start="workspace", no_color=False)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.select_subnet(0)
+            await pilot.pause()
+            assert app._view(SourceView) is not None
+            app.start_run()
+            await pilot.pause(0.8)
+            assert app._view(SourceView) is not None
+            assert "def score(x):" in _text(app.query_one("#source"))
+
+    _run(check())
+
+
+def test_projection_failure_does_not_leave_running(monkeypatch) -> None:
+    import assay.tui.app as app_module
+
+    def fail(_record):
+        raise ValueError("projection failed")
+
+    monkeypatch.setattr(app_module, "views_for", fail)
+
+    async def check() -> None:
+        app = AssayTui(session=MockSession(), subnets=[MockSession.subnet], workspace_path="/tmp/assay-examples/desearch-22", start="rule", no_color=False)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.start_run()
+            await pilot.pause(0.8)
+            assert app.mode == "error"
+            assert "run.error" in app.error_text
+
+    _run(check())
+
+
+def test_read_only_does_not_start_a_run() -> None:
+    async def check() -> None:
+        app = _app()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.set_read_only(True)
+            app.start_run()
+            assert app.mode != "running"
+            assert app._last_record is None
+
+    _run(check())
+
+
+def test_tab_does_not_reach_behind_a_modal() -> None:
+    async def check() -> None:
+        app = _app()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            original = app.pane
+            app.action_open_palette()
+            await pilot.pause()
+            await pilot.press("tab")
+            assert app.pane == original
+            assert app.screen.__class__.__name__ == "CommandPalette"
+
+    _run(check())
+
+
+def test_empty_palette_enter_executes_the_highlighted_command() -> None:
+    async def check() -> None:
+        app = _app()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.action_open_palette()
+            await pilot.pause()
+            palette = app.screen
+            help_spec = next(spec for spec in app._commands if spec.name == "help")
+            palette.filtered = [help_spec]  # type: ignore[attr-defined]
+            palette.selected = 0  # type: ignore[attr-defined]
+            palette.query_one("#palette-input").value = ""  # type: ignore[attr-defined]
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.screen.__class__.__name__ == "HelpScreen"
+
+    _run(check())
+
+
+def test_compact_detail_shows_the_notice() -> None:
+    async def check() -> None:
+        app = _app()
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            await pilot.press("tab")
+            await pilot.press("tab")
+            assert app.pane == "detail"
+            assert app.query_one("#detail-notice").styles.display == "block"
+            assert "weight_copying" in _text(app.query_one("#detail-notice"))
+
+    _run(check())
+
+
+def test_open_without_wiring_does_not_claim_loading() -> None:
+    async def check() -> None:
+        app = AssayTui(no_color=False)
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.command_open("/tmp/anything")
+            assert app.mode != "loading"
+
+    _run(check())
+
+
+def test_source_error_retry_reloads_the_file(tmp_path) -> None:
+    async def check() -> None:
+        source = tmp_path / "neurons" / "validators" / "weights.py"
+        source.parent.mkdir(parents=True)
+        session = MockSession()
+        session.workspace = __import__("tests.tui_support", fromlist=["Workspace"]).Workspace(root=str(tmp_path))
+        app = AssayTui(session=session, subnets=[MockSession.subnet], workspace_path=str(tmp_path), start="workspace", no_color=False)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.select_subnet(0)
+            assert app.mode == "error"
+            source.write_text("def score(x):\n    return x\n", encoding="utf-8")
+            app.action_enter()
             await pilot.pause()
             assert app.mode == "rule"
             assert "def score(x):" in _text(app.query_one("#source"))

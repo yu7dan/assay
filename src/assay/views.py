@@ -80,9 +80,10 @@ def run_views(
             payload.verdicts[0] if payload.verdicts else None,
         )
     if chosen is not None:
-        threshold = line if selected == chosen.scenario and line is not None else chosen.threshold
+        threshold = chosen.threshold
         status = chosen.status
         if selected == chosen.scenario and line is not None and status not in ("NOT MODELLED", "SKIP"):
+            threshold = line
             status = "THROUGH" if chosen.value > line else "HELD"
         views.append(
             BarView(
@@ -144,10 +145,13 @@ def source_view(
 
 
 def _gate_views(payload: GatePayload) -> ViewSet:
-    diff = DiffView(
-        id="diff",
-        title="base → head",
-        rows=tuple(
+    rows = []
+    not_run = []
+    for row in payload.rows:
+        if row.base == "NOT RUN" or row.head == "NOT RUN":
+            not_run.append(row.scenario)
+            continue
+        rows.append(
             DiffRow(
                 row.scenario,
                 row.base,  # type: ignore[arg-type]
@@ -162,11 +166,12 @@ def _gate_views(payload: GatePayload) -> ViewSet:
                 if row.still_through
                 else "unchanged",
             )
-            for row in payload.rows
-        ),
-    )
+        )
+    diff = DiffView(id="diff", title="base → head", rows=tuple(rows))
     text = "comparable" if payload.comparable else "not comparable"
     text += "; " + ("new THROUGH or lost measurement" if payload.failed else "no new THROUGH")
+    if not_run:
+        text += "; not run: " + ", ".join(not_run)
     return ViewSet(views=(diff, NoticeView(id="notice", title="Gate", level="info", text=text)))
 
 

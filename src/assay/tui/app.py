@@ -150,7 +150,6 @@ class AssayTui(App[None]):
         Binding("enter", "enter", "open / run"),
         Binding("left", "line_left", "line -"),
         Binding("right", "line_right", "line +"),
-        Binding("tab", "cycle_pane", "pane", priority=True),
         Binding("colon", "open_palette", "commands"),
         Binding("question_mark", "help", "help"),
         Binding("escape", "cancel_or_close", "cancel"),
@@ -242,6 +241,12 @@ class AssayTui(App[None]):
     def on_resize(self) -> None:
         self._layout()
 
+    async def on_key(self, event) -> None:
+        if event.key == "tab" and len(self.screen_stack) == 1:
+            event.stop()
+            event.prevent_default()
+            self.action_cycle_pane()
+
     @property
     def compact(self) -> bool:
         return self.size.width < 100 or self.size.height < 32
@@ -270,7 +275,7 @@ class AssayTui(App[None]):
             rule.styles.display = "block" if self.pane == "rule" else "none"
             source.styles.display = "none"
             detail_source.styles.display = "none"
-            notice.styles.display = "none"
+            notice.styles.display = "block" if self.pane == "detail" else "none"
         else:
             tabs.styles.display = "none"
             body.styles.display = "block"
@@ -292,6 +297,9 @@ class AssayTui(App[None]):
         return None
 
     def _apply_views(self, views: ViewSet) -> None:
+        old_source = self._view(SourceView) if self.views is not None else None
+        if old_source is not None and not any(isinstance(view, SourceView) for view in views.views):
+            views = ViewSet(views=tuple(views.views) + (old_source,))
         self.views = views
         bar = self._view(BarView)
         table = self._view(TableView)
@@ -313,7 +321,7 @@ class AssayTui(App[None]):
 
     def _refresh_views_for_line(self) -> None:
         if self._view_factory is not None:
-            self.views = self._view_factory(self.line)
+            self._apply_views(self._view_factory(self.line))
             self.selected_row = min(self.selected_row, max(0, len(self._view(TableView).rows) - 1))  # type: ignore[union-attr]
         self._render_all()
 
@@ -453,23 +461,34 @@ class AssayTui(App[None]):
         if self.mode == "error":
             meta.update(Text("detail · source.invalid · no record · no chain write"))
             return
+        record = self._last_record
+        if record is None and self.session is not None and self.session.records:
+            record = self.session.records[-1]
+        provenance = record.provenance if record is not None else None
         lines = Text()
         if self.selected_subnet is not None:
-            status = getattr(self.selected_subnet, "status", "")
-            lines.append(f"source  SN{self.selected_subnet.netuid} {self.selected_subnet.name} ({status})")
-            if status == "former":
-                lines.append(" · former\n")
-            else:
-                lines.append("\n")
-            lines.append("chain   renamed → datura-ai/desearch · not re-verified\n")
-        lines.append("adapter 375f4e5f…\n")
+            status = getattr(self.selected_subnet, "status", "unknown")
+            repo = provenance.repo if provenance is not None and provenance.repo else "not recorded"
+            lines.append(f"source  SN{self.selected_subnet.netuid} {self.selected_subnet.name} ({status}) · {repo}\n")
+        if provenance is not None:
+            chain = provenance.chain_repo or "not recorded"
+            lines.append(f"chain   {chain} · {provenance.status}")
+            if provenance.detail:
+                lines.append(f" · {provenance.detail}")
+            lines.append("\n")
+            adapter = provenance.adapter_sha256[:8] + "…" if provenance.adapter_sha256 else "not recorded"
+        else:
+            lines.append("chain   not recorded\n")
+            adapter = "not recorded"
+        lines.append(f"adapter {adapter}\n")
         if self._last_record is not None:
             lines.append(f"run     {self._last_record.id} · record saved\n")
         elif self.session is not None and self.session.last_run is not None:
             lines.append(f"run     {self.session.last_run.rule_id} · last run · {len(self.session.last_run.verdicts)} rows\n")
         else:
             lines.append("run     none yet\n")
-        lines.append("not modelled  weight_copying (no payload assignment)\n")
+        not_modelled = self._view(NoticeView)
+        lines.append(f"not modelled  {not_modelled.text if not_modelled is not None else 'none recorded'}\n")
         lines.append("boundary  scripted measurement · no subnet changed")
         meta.update(lines)
 
@@ -537,6 +556,18 @@ class AssayTui(App[None]):
             self.select_subnet(self.subnet_index)
             return
         if self.mode == "error":
+            if self.error_text.startswith("source.invalid") and self.session is not None and self.session.rule is not None:
+                try:
+                    source = source_view(self.session.rule, Path(self.workspace_path))
+                except ValueError as exc:
+                    self.error_text = f"source.invalid · {exc}"
+                    self._render_all()
+                    return
+                existing = tuple(view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView))
+                self.views = ViewSet(views=existing + (source,))
+                self.mode = "rule"
+                self._render_all()
+                return
             self.mode = "rule"
             self._render_all()
             return
@@ -546,6 +577,8 @@ class AssayTui(App[None]):
             return
 
     def action_cycle_pane(self) -> None:
+        if len(self.screen_stack) > 1:
+            return
         order = ["navigator", "rule", "source", "detail"]
         self.pane = order[(order.index(self.pane) + 1) % len(order)]
         self._render_all()
@@ -563,10 +596,12 @@ class AssayTui(App[None]):
             return
         self.line = round(max(0.20, min(0.60, self.line + delta)), 2)
         if self._run_payload is not None and self._selected_scenario() is not None:
-            self.views = run_views(
-                self._run_payload,
-                line=self.line,
-                selected=self._selected_scenario(),
+            self._apply_views(
+                run_views(
+                    self._run_payload,
+                    line=self.line,
+                    selected=self._selected_scenario(),
+                )
             )
             self._render_all()
             return
@@ -620,10 +655,15 @@ class AssayTui(App[None]):
                 return
         else:
             self.selected_subnet = self.subnets[self.subnet_index]
-        if self.session is not None and self.session.rule is None:
+        target_netuid = self.selected_subnet.netuid if self.selected_subnet is not None else None
+        if self.session is not None and (
+            self.session.rule is None
+            or (target_netuid is not None and self.session.rule.netuid != target_netuid)
+        ):
             for record in self.session.records:
-                if isinstance(record.payload, RulePayload):
-                    self.session.select_rule(record.payload.rule_id)
+                payload = record.payload
+                if isinstance(payload, RulePayload) and payload.netuid == target_netuid:
+                    self.session.select_rule(payload.rule_id)
                     break
         if self.session is not None and self.session.rule is None:
             self.mode = "workspace"
@@ -648,6 +688,9 @@ class AssayTui(App[None]):
     def start_run(self) -> None:
         if self.mode == "running":
             return
+        if self.read_only:
+            self.notice("read-only", "run is unavailable in a read-only workspace; no Record saved")
+            return
         if self.session is not None and self.session.rule is None:
             self.notice("run", "No rule is selected; choose a subnet with a rule first.")
             return
@@ -669,6 +712,11 @@ class AssayTui(App[None]):
                 self._last_record = record
                 if isinstance(record.payload, RunPayload):
                     self._run_payload = record.payload
+            candidate = self._run_views
+            if candidate is None and self._last_record is not None:
+                candidate = views_for(self._last_record)
+            if candidate is not None:
+                self._apply_views(candidate)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -676,10 +724,6 @@ class AssayTui(App[None]):
             self.mode = "error"
             self._render_all()
             return
-        if self._run_views is not None:
-            self._apply_views(self._run_views)
-        elif self._last_record is not None:
-            self._apply_views(views_for(self._last_record))
         self.mode = "rule"
         self._render_all()
 
@@ -715,6 +759,9 @@ class AssayTui(App[None]):
             self.notice("open", "open needs a path")
             return
         root = Path(text)
+        if self.trust_probe is None and self.session is None:
+            self.notice("open", "v0: no Session or discovery probe is wired; nothing was opened")
+            return
         if self.trust_probe is not None:
             try:
                 found = self.trust_probe(root)
