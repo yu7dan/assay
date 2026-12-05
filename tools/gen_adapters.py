@@ -86,7 +86,9 @@ def render(payload: Mapping, *, root: Path = ROOT, verify: bool = True) -> str:
         label = adapter.get("id") or adapter.get("label") or ""
         provenance = adapter.get("provenance") or {}
         if provenance:
-            chain = f"{provenance.get('status', '—')}: {provenance.get('chain_repo', '')}".strip(": ")
+            commit = provenance.get("chain_commit") or ""
+            ref = (provenance.get("chain_repo") or "") + (f"@{commit[:8]}" if commit else "")
+            chain = f"{provenance.get('status', '—')}: {ref}".strip(": ")
         else:
             chain = "—"
         rows.append(

@@ -190,15 +190,15 @@ SUBJECTS = (
     ),
     Subject(
         adapter="examples/real/sn34_generator_pay.py",
-        label="SN34 · BitMind (archived)",
+        label="SN34 · BitMind (former)",
         netuid=34,
-        headline="The archived BitMind generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)",
-        source="BitMind-AI/bitmind-subnet (archived generator lane); SN34 on chain now points to BitMind-AI/yugos",
+        headline="The former BitMind generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)",
+        source="BitMind-AI/bitmind-subnet (former generator lane); SN34 on chain now points to BitMind-AI/yugos",
         why=(
-            "This is the BitMind generator rule at commit 5fd96727, not the rule netuid 34 "
-            "pointed at on 2026-12-04: the chain's github_repo for SN34 is BitMind-AI/yugos, "
+            "This is the BitMind generator rule at commit 5fd96727, superseded on chain by "
+            "BitMind-AI/yugos; it is not the rule netuid 34 pointed at on 2026-12-04. Yugos is "
             "a different codebase (its scoring modules are not this reward function), so this "
-            "row measures the archived BitMind rule and does not describe current SN34. "
+            "row measures the former BitMind rule and does not describe current SN34. "
             "Within that rule: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03); the "
             "adapter holds the price multiplier constant across UIDs, so this row is about "
             "pass_rate and volume, not about price."
