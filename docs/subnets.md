@@ -30,7 +30,7 @@ assay history --record --full-network  # append today's observation
 ```
 
 Without the `chain` extra the package still installs and all
-<!-- gen:tests -->882<!-- /gen:tests --> tests still pass — the four chain-dependent
+<!-- gen:tests -->887<!-- /gen:tests --> tests still pass — the four chain-dependent
 tests SKIP rather than fail, and
 `assay conformance` reports `N passed, M skipped — NOT verified` instead of
 claiming a pass it did not earn.
