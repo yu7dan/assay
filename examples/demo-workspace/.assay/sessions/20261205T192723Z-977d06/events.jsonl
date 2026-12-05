@@ -1,0 +1,4 @@
+{"at": "2026-12-05T19:27:23Z", "data": {"root": "examples/demo-workspace", "session_id": "20261205T192723Z-977d06"}, "seq": 1, "type": "workspace_opened"}
+{"at": "2026-12-05T19:27:23Z", "data": {"netuid": 22, "record_id": "1047b4b5a6364178bfa528b758e9179f", "record_sha256": "eeefe9546f9bb949c256023f97c83b870336c1782dd16550bd67c2a241f22919"}, "seq": 2, "type": "subnet_selected"}
+{"at": "2026-12-05T19:27:23Z", "data": {"record_id": "cf47c296de5e4b50b2f1e11da4268441", "record_sha256": "322faf594b95712d577f0ffe5ded6d56839e6dc5b57c9c52795abceeb651b8c8", "rule_id": "sn22_paid_volume"}, "seq": 3, "type": "rule_selected"}
+{"at": "2026-12-05T19:27:23Z", "data": {"record_id": "c7a331ea418c4f93b633d1f0902bfa06", "record_sha256": "b7903f94d636c13a4ff39024998c3a6863b1af2a3dd7bd644a0eaceeb5d152da", "rule_id": "sn22_paid_volume"}, "seq": 4, "type": "run_finished"}

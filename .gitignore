@@ -20,3 +20,6 @@ wallets/
 !.env.example
 
 .DS_Store
+
+# Session writer marker: recreated on open, never part of a workspace fixture.
+**/.assay/.lock
