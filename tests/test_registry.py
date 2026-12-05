@@ -110,3 +110,17 @@ def test_ensure_rule_selects_the_registry_adapter_after_a_subnet(tmp_path: Path)
     rule = ensure_rule(session)
     assert rule is not None and rule.rule_id == "sn22_paid_volume"  # type: ignore[union-attr]
     session.close()
+
+
+def test_session_run_returns_a_run_record_for_rule_test(tmp_path: Path) -> None:
+    session = Session.open(tmp_path, journal=True)
+    record = session.run("rule test", mechanism="examples/hardened.py")
+    assert record.kind == "run"
+    assert hasattr(record.payload, "verdicts")
+    assert len(record.payload.verdicts) == 7  # type: ignore[union-attr]
+    session.close()
+
+
+def test_share_and_ext_are_in_the_table() -> None:
+    assert "share" in names()
+    assert "ext" in names()

@@ -8,8 +8,15 @@ logic.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 
-from .. import cli
+from .. import cli, runner
+from ..mechanism import load_mechanism
+from ..records import Provenance, Record, RunPayload, RunVerdict, product_status
+from ..scenarios import ALL_SCENARIOS
 from .registry import register
 from .spec import CommandSpec
 
@@ -28,6 +35,7 @@ _HANDLERS = {
     "gate": cli.cmd_gate,
     "report": cli.cmd_report,
     "export": cli.cmd_export,
+    "share": cli.cmd_share,
     "init": cli.cmd_init,
     "open": cli.cmd_open,
     "resume": cli.cmd_resume,
@@ -67,9 +75,10 @@ def install() -> None:
             summary="run the suite against a mechanism",
             parser=rule_sub["test"],
             handler=rule_test,
+            record_run=_rule_test_record,
         )
     )
-    for name in ("provenance", "share", "ext"):
+    for name in ("provenance", "ext"):
         register(
             CommandSpec(
                 name=name,
@@ -78,6 +87,52 @@ def install() -> None:
                 handler=lambda _args, _name=name: _not_wired(_name),
             )
         )
+
+
+def _rule_test_record(_session: object, args: dict[str, object]) -> Record:
+    mechanism = str(args["mechanism"])
+    seed = int(args.get("seed", 0))  # type: ignore[arg-type]
+    sigma = float(args.get("sigma", 0.12))  # type: ignore[arg-type]
+    report = runner.run_all(
+        list(ALL_SCENARIOS),
+        lambda: load_mechanism(mechanism),
+        seed=seed,
+        eval_sigma=sigma,
+    )
+    verdicts = tuple(
+        RunVerdict(
+            v.scenario,
+            product_status(v.status),
+            v.value,
+            v.threshold,
+            v.detail,
+            v.suggestion,
+        )
+        for v in report.verdicts
+    )
+    digest = hashlib.sha256(Path(mechanism).read_bytes()).hexdigest()
+    return Record(
+        kind="run",
+        id=uuid.uuid4().hex,
+        created_at=datetime.now(timezone.utc)
+        .isoformat(timespec="seconds")
+        .replace("+00:00", "Z"),
+        payload=RunPayload(
+            rule_id="rule test",
+            verdicts=verdicts,
+            seed=seed,
+            sigma=sigma,
+            default_line=max((v.threshold for v in verdicts), default=0.0),
+            captured_at=datetime.now(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z"),
+        ),
+        provenance=Provenance(
+            repo=mechanism,
+            adapter_sha256=digest,
+            status="unverified",
+        ),
+    )
 
 
 def _not_wired(name: str) -> int:

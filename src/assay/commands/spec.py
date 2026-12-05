@@ -26,6 +26,8 @@ class CommandSpec:
     #: Legacy CLI command: the same argparse subparser, the existing cmd_*.
     parser: argparse.ArgumentParser | None = None
     handler: Callable[[argparse.Namespace], int] | None = None
+    #: A record-producing adapter for the same command (Session/SDK/RPC).
+    record_run: Run | None = None
     allow_args: bool = True
 
     def execute(self, argv: Sequence[str]) -> int:

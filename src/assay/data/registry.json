@@ -1,0 +1,192 @@
+{
+  "schema_version": "rulechanges/1",
+  "coverage": {
+    "watched": 4,
+    "panel": 132,
+    "selection_rule": "rules with readable published source that assay reproduces; not a ranking and not a claim about the other subnets",
+    "as_of": "2026-12-05",
+    "list": [
+      "subnet_template",
+      "sn34_generator_pay",
+      "sn22_paid_volume",
+      "sn44_score_vision"
+    ]
+  },
+  "line_owner": "this project",
+  "disclaimer": "We watch the four rules assay has reproduced. No entry does not mean nothing changed, and the other 128 subnets are not watched.",
+  "adapters": [
+    {
+      "id": "subnet_template",
+      "label": "Official v11 template",
+      "netuid": null,
+      "adapter": "examples/real/subnet_template.py",
+      "adapter_sha256": "7914149affe6036da2dd1126f5c5f4a4b4d6e14362f76cb79fe20e9071e0745a",
+      "transcribed_from_source_sha256": "a10ee46b7e019f74c260d35000f32e6c851dea1eed5bd5376de63a5aac59aa06",
+      "extractor": "manual",
+      "extractor_version": "1",
+      "params": {
+        "reward": "1.0 if response == query * 2 else 0",
+        "identity_check": false,
+        "partial_credit": false
+      },
+      "reviewed_by": "yu7dan",
+      "reviewed_at": "2026-12-05T06:51:36Z",
+      "source": {
+        "repo": "RaoFoundation/bittensor-subnet-template",
+        "url": "https://github.com/RaoFoundation/bittensor-subnet-template",
+        "ref": "master",
+        "commit": "539b77c30d60dea236ab1c48a3bde7f495caf516",
+        "files": [
+          "template/validator/reward.py"
+        ],
+        "sha256": "a10ee46b7e019f74c260d35000f32e6c851dea1eed5bd5376de63a5aac59aa06",
+        "state": "archived",
+        "checked_at": "2026-12-05T07:15:03Z",
+        "last_success_at": "2026-12-05T07:15:03Z",
+        "archived": true
+      }
+    },
+    {
+      "id": "sn34_generator_pay",
+      "label": "SN34 · BitMind (former)",
+      "netuid": 34,
+      "adapter": "examples/real/sn34_generator_pay.py",
+      "adapter_sha256": "0e1f4b179b0b20bbf5bda86eba7c38e648a8ab86a750248c6eb3b8a0fe66355c",
+      "transcribed_from_source_sha256": "ffa6d33d33951fe392cca914134fc2c305e8791ca466dc256d928119a362bfb7",
+      "extractor": "manual",
+      "extractor_version": "1",
+      "params": {
+        "KOTH_SPLIT": {
+          "image": 0.4,
+          "video": 0.4,
+          "audio": 0.04,
+          "generator": 0.16
+        },
+        "volume": "min(verified,10) + max(0, log2(max(1, verified-9)))",
+        "model_multiplier": "mean(sqrt(price_i / baseline_price))"
+      },
+      "reviewed_by": "yu7dan",
+      "reviewed_at": "2026-12-05T06:51:36Z",
+      "source": {
+        "repo": "BitMind-AI/bitmind-subnet",
+        "url": "https://github.com/BitMind-AI/bitmind-subnet",
+        "ref": "main",
+        "commit": "5fd96727b8f41d8376348f6dd8a11cd5069bce45",
+        "files": [
+          "gas/evaluation/rewards.py",
+          "gas/koth_weights.py"
+        ],
+        "sha256": "ffa6d33d33951fe392cca914134fc2c305e8791ca466dc256d928119a362bfb7",
+        "state": "ok",
+        "checked_at": "2026-12-05T07:15:07Z",
+        "last_success_at": "2026-12-05T07:15:07Z",
+        "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 34,
+        "chain_name": "Yugos",
+        "chain_repo": "https://github.com/BitMind-AI/yugos",
+        "chain_commit": "1644773cc7619e630de45a85ee1262ccd737aaca",
+        "status": "drifted",
+        "detail": "on 2026-12-04 the chain github_repo for netuid 34 was BitMind-AI/yugos; this adapter reproduces the BitMind-AI/bitmind-subnet generator rule at 5fd96727, superseded on chain by a different codebase (no rewards.py/KOTH_SPLIT), so the finding describes the former BitMind rule, not current SN34",
+        "checked": "2026-12-05",
+        "former_repo": "BitMind-AI/bitmind-subnet"
+      }
+    },
+    {
+      "id": "sn22_paid_volume",
+      "label": "SN22 · DEsearch (former)",
+      "netuid": 22,
+      "adapter": "examples/real/sn22_paid_volume.py",
+      "adapter_sha256": "375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39",
+      "transcribed_from_source_sha256": "f327ec33c8a533d06234d06d011c6d4b1852800953d2ccf709eba8eab08ac730",
+      "extractor": "manual",
+      "extractor_version": "1",
+      "params": {
+        "split": {
+          "crawl": 0.2,
+          "embed": 0.5,
+          "emission_control": 0.3
+        },
+        "verdict": "pass / fail / void (binary gate, no partial credit)"
+      },
+      "reviewed_by": "yu7dan",
+      "reviewed_at": "2026-12-05T06:51:36Z",
+      "source": {
+        "repo": "desearch-ai/subnet-22",
+        "url": "https://github.com/desearch-ai/subnet-22",
+        "ref": "main",
+        "commit": "dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff",
+        "files": [
+          "neurons/validators/weights.py",
+          "neurons/validators/validator.py",
+          "neurons/validators/scoring.py"
+        ],
+        "sha256": "f327ec33c8a533d06234d06d011c6d4b1852800953d2ccf709eba8eab08ac730",
+        "state": "ok",
+        "checked_at": "2026-12-05T07:15:10Z",
+        "last_success_at": "2026-12-05T07:15:10Z",
+        "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 22,
+        "chain_name": "Desearch",
+        "chain_repo": "https://github.com/datura-ai/desearch",
+        "status": "drifted",
+        "detail": "the chain's github_repo points at datura-ai/desearch; weights.py matches the source file, but the full paid-volume rule was not re-verified against datura (file comparison incomplete/contested), so this adapter describes the former DEsearch rule",
+        "checked": "2026-12-05",
+        "former_repo": "desearch-ai/subnet-22",
+        "files_sha256": {
+          "neurons/validators/weights.py": {
+            "source": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "chain": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "match": true
+          }
+        }
+      }
+    },
+    {
+      "id": "sn44_score_vision",
+      "label": "SN44 · Score Vision (former)",
+      "netuid": 44,
+      "adapter": "examples/real/sn44_score_vision.py",
+      "adapter_sha256": "d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6",
+      "transcribed_from_source_sha256": "d5ae27c06c082791f4a75fc8b4196bab19d4c4120efe01fb30830ca760c63738",
+      "extractor": "manual",
+      "extractor_version": "1",
+      "params": {
+        "ALPHA_SCORING_MULTIPLICATOR": 4,
+        "quality_weight": 0.65,
+        "speed_weight": 0.35,
+        "exponent": "3 * ALPHA_SCORING_MULTIPLICATOR = 12"
+      },
+      "reviewed_by": "yu7dan",
+      "reviewed_at": "2026-12-05T06:51:36Z",
+      "source": {
+        "repo": "Score-technologies/score-vision",
+        "url": "https://github.com/Score-technologies/score-vision",
+        "ref": "main",
+        "commit": "a21c7dd4028c311288d744978f30c7981ec84870",
+        "files": [
+          "validator/evaluation/calculate_score.py",
+          "validator/evaluation/set_weights.py",
+          "validator/config.py"
+        ],
+        "sha256": "d5ae27c06c082791f4a75fc8b4196bab19d4c4120efe01fb30830ca760c63738",
+        "state": "ok",
+        "checked_at": "2026-12-05T07:15:12Z",
+        "last_success_at": "2026-12-05T07:15:12Z",
+        "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 44,
+        "chain_name": "Score",
+        "chain_repo": "https://github.com/score-technologies/turbovision",
+        "status": "drifted",
+        "detail": "the chain's github_repo points at score-technologies/turbovision; the former score-vision paths return 404 and the rule was not re-verified against turbovision, so this finding describes the former score-vision rule",
+        "checked": "2026-12-05",
+        "former_repo": "Score-technologies/score-vision"
+      }
+    }
+  ]
+}
