@@ -74,7 +74,7 @@ rewards/data.py:368 get_data_source_weight()  ->  could not import the rule
     heavy dependency chain that is not installed here.
 ```
 
-Both are honest limits, not defects. Roughly speaking, `check` will reproduce a
+Both are honest limits, not flaws. Roughly speaking, `check` will reproduce a
 mechanism whose rule is a pure function of measured quality, and will refuse the
 ones that need a query, a model, or a service.
 
@@ -147,7 +147,7 @@ quantities the verdict was already measured in.
 ```bash
 $ assay run examples/real/sn34_generator_pay.py --suggest
 
-  1 of 7 scenarios broke your mechanism:
+  1 of 7 scenarios measured past the line:
 
     ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.9333  identical-payload x4=0.045  distinct-payload x4=0.545  (want both <= 0.40: dedupe is not identity)
       required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.545
@@ -159,7 +159,7 @@ Every number on that line is one of exactly two things: the threshold printed
 beside the verdict, or a quantity this run measured. That is the rule, and it is
 why the arithmetic lives in `src/assay/scenarios.py` next to the measurement
 rather than in the renderer: a suggestion carrying a constant of its own would be
-the same defect class as a fabricated verdict.
+the same class of error as a fabricated verdict.
 
 Two refusals are deliberate.
 

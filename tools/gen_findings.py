@@ -496,8 +496,8 @@ def render() -> str:
     add("## Where the SN34 number stops being true")
     add("")
     add(
-        "The SN34 figure is the one most likely to be quoted as *\"this subnet is "
-        "broken\"*, so its gaps belong on the page rather than in a footnote. Four "
+        "The SN34 figure is the one most likely to be misquoted, so its gaps belong "
+        "on the page rather than in a footnote. Four "
         "constraints exist in the real deployment and none of them is modelled here:"
     )
     add("")
@@ -570,7 +570,7 @@ def render() -> str:
     add("```")
     add("")
     add(
-        "Exit codes: `0` all seven held, `1` something broke, `2` no scoring function "
+        "Exit codes: `0` all seven held, `1` something got through, `2` no scoring function "
         "found, `3` found but nothing measurable. A refusal is a result."
     )
     add("")

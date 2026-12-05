@@ -90,8 +90,8 @@ ecosystem shares, so it is not something any single subnet can be blamed for,
 and it is why the message says "belongs to the machine" rather than naming a
 subnet error.
 
-This is worth naming precisely because it is not a subnet defect and not an assay
-defect: it is a published artifact that only runs on its author's machine. A tool
+This is worth naming precisely because it is not a subnet flaw and not an assay
+flaw: it is a published artifact that only runs on its author's machine. A tool
 that says so is more useful than one that says "could not import".
 
 ### 3. The subnet's own data model — the real wall
@@ -126,7 +126,7 @@ Not "make every subnet judgeable". It is:
    `pyproject.toml`" or "a native library the rule needs is missing — <path>".
 2. **Making the tunnel cheap.** A hand-written input builder still has to run
    inside the subnet's dependencies. That is what this builds.
-3. **Finding infrastructure defects.** A wheel that only runs on its author's
+3. **Finding infrastructure flaws.** A wheel that only runs on its author's
    machine is exactly the kind of thing a dataset of 131 subnets should surface,
    and it took one `otool` to confirm.
 
