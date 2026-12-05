@@ -91,6 +91,9 @@ jobs:
       - name: Pre-registration — claims, attestations and results
         run: uv run python tools/pre_registration.py --check
 
+      - name: Pre-registration — the page payload matches the claims
+        run: uv run python tools/gen_prereg.py --check
+
       - name: btauth/1 conformance
         run: uv run assay conformance
 
