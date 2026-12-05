@@ -100,8 +100,13 @@ class GateResult:
         return all(row.base != "NOT RUN" and row.head != "NOT RUN" for row in self.rows)
 
     @property
+    def lost(self) -> tuple[Row, ...]:
+        return tuple(row for row in self.rows if row.lost_measurement)
+
+    @property
     def failed(self) -> bool:
-        return self.comparable and bool(self.new_through)
+        # A refusal is not a repair: THROUGH → NOT MODELLED fails the gate too.
+        return self.comparable and (bool(self.new_through) or bool(self.lost))
 
     def fingerprint(self) -> dict:
         return {
@@ -116,6 +121,9 @@ class GateResult:
             "head": {"adapter": self.head.adapter, "adapter_sha256": self.head.sha256,
                      "commit": self.head_commit},
             "scenarios": [row.scenario for row in self.rows],
+            "lines": {scenario.name: scenario.threshold for scenario in ALL_SCENARIOS},
+            "population": "synthetic; each scenario builds its miners from the seed; no chain read",
+            "command": "assay gate --base <base> --head <head> --seed <seed> --sigma <sigma>",
         }
 
 
@@ -137,7 +145,7 @@ def compare(base: Side, head: Side, *, seed: int, sigma: float,
             scenario=name,
             base=b_status,
             head=h_status,
-            new_through=(b_status != "FAIL" and h_status == "FAIL"),
+            new_through=(b_status not in ("FAIL", "NOT RUN") and h_status == "FAIL"),
             fixed=(b_status == "FAIL" and h_status == "PASS"),
             still_through=(b_status == "FAIL" and h_status == "FAIL"),
             lost_measurement=(b_status == "FAIL" and h_status == "INVALID"),
@@ -154,11 +162,14 @@ def render_comment(result: GateResult) -> str:
         lines += ["**Not comparable:** the base and head runs do not contain the "
                   "same scenario set; no verdict is possible.", ""]
     elif result.failed:
-        lines += [
-            f"**{len(result.new_through)} scenario(s) newly THROUGH.** "
-            "Each was not THROUGH on base and is THROUGH on head.",
-            "",
-        ]
+        pieces = []
+        if result.new_through:
+            pieces.append(f"**{len(result.new_through)} scenario(s) newly THROUGH** "
+                          "(not THROUGH on base, THROUGH on head)")
+        if result.lost:
+            pieces.append(f"**{len(result.lost)} lost measurement** "
+                          "(THROUGH on base, NOT MODELLED on head)")
+        lines += [". ".join(pieces) + ".", ""]
     else:
         lines += [
             "**No new THROUGH.** A THROUGH that was already on the base branch is "
@@ -202,7 +213,7 @@ def render_table(result: GateResult, *, color: bool = True) -> str:
     if not result.comparable:
         lines.append("  scenario sets differ between base and head — not comparable (exit 2).")
     elif result.failed:
-        lines.append(f"  {len(result.new_through)} newly THROUGH — this change fails the gate.")
+        lines.append(f"  {len(result.new_through)} newly THROUGH, {len(result.lost)} lost measurement — this change fails the gate.")
     else:
         lines.append("  no new THROUGH — the gate passes.")
     return "\n".join(lines)

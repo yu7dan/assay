@@ -58,12 +58,19 @@ def test_the_comment_names_the_new_through_rows_and_the_fingerprint():
     assert result.fingerprint()["head"]["adapter_sha256"] == "a" * 64
 
 
-def test_through_to_invalid_is_a_lost_measurement_not_silence():
+def test_through_to_invalid_is_a_lost_measurement_and_fails_the_gate():
     result = G.compare(side("FAIL"), side("INVALID"), seed=0, sigma=0.12)
     assert result.rows[0].lost_measurement is True
     assert result.rows[0].fixed is False
-    assert result.failed is False
+    assert result.failed is True
     assert "lost measurement" in G.render_comment(result)
+
+
+def test_a_base_missing_row_is_unknown_not_new_through():
+    result = G.compare(side("PASS"), side("PASS", "PASS"), seed=0, sigma=0.12)
+    assert result.rows[1].base == "NOT RUN"
+    assert result.rows[1].new_through is False
+    assert result.comparable is False
 
 
 def test_different_scenario_sets_are_not_comparable():
