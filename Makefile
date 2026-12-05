@@ -1,4 +1,4 @@
-.PHONY: status status-check adapters adapters-check conflict-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check adapters adapters-check conflict-check provenance-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -125,6 +125,10 @@ rule-changes-check:
 pre-registration-check:
 	. .venv/bin/activate && python tools/pre_registration.py --check
 
+# The registry's source repository against the chain's own github_repo.
+provenance-check:
+	. .venv/bin/activate && python tools/provenance_check.py --check
+
 # The site payload for the Pre-registered tests page, derived from prereg/.
 prereg-site:
 	. .venv/bin/activate && python tools/gen_prereg.py
@@ -139,7 +143,7 @@ conflict-check:
 	fi
 	@echo "no conflict markers"
 
-status-check: conflict-check rule-changes-check pre-registration-check prereg-site-check
+status-check: conflict-check provenance-check rule-changes-check pre-registration-check prereg-site-check
 	. .venv/bin/activate && python tools/gen_status.py --check
 	. .venv/bin/activate && python tools/gen_adapters.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check

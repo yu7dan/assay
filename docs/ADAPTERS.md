@@ -8,8 +8,8 @@ Schema `rulechanges/1` · 4 watched of 132 subnets · as of 2026-12-05.
 |---|---|---|---|---|---|
 | — | `subnet_template` — `examples/real/subnet_template.py` | `7914149affe6036da2dd1126f5c5f4a4b4d6e14362f76cb79fe20e9071e0745a` | `539b77c30d60dea236ab1c48a3bde7f495caf516` | 2026-12-05T06:51:36Z | — |
 | 34 | `sn34_generator_pay` — `examples/real/sn34_generator_pay.py` | `0e1f4b179b0b20bbf5bda86eba7c38e648a8ab86a750248c6eb3b8a0fe66355c` | `5fd96727b8f41d8376348f6dd8a11cd5069bce45` | 2026-12-05T06:51:36Z | drifted: https://github.com/BitMind-AI/yugos@1644773c |
-| 22 | `sn22_paid_volume` — `examples/real/sn22_paid_volume.py` | `375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39` | `dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff` | 2026-12-05T06:51:36Z | — |
-| 44 | `sn44_score_vision` — `examples/real/sn44_score_vision.py` | `d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6` | `a21c7dd4028c311288d744978f30c7981ec84870` | 2026-12-05T06:51:36Z | — |
+| 22 | `sn22_paid_volume` — `examples/real/sn22_paid_volume.py` | `375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39` | `dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff` | 2026-12-05T06:51:36Z | renamed: https://github.com/datura-ai/desearch |
+| 44 | `sn44_score_vision` — `examples/real/sn44_score_vision.py` | `d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6` | `a21c7dd4028c311288d744978f30c7981ec84870` | 2026-12-05T06:51:36Z | drifted: https://github.com/score-technologies/turbovision |
 
 The `sha256` column is the hash of the adapter file in this repository. That is a different object from `source.sha256` in the registry, which is the hash of the subnet source the adapter was transcribed from.
 
