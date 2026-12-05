@@ -16,12 +16,14 @@ from pathlib import Path
 from typing import Callable, Mapping, TypeAlias
 
 from ..records import (
+    Payload,
     Provenance,
     Record,
     RulePayload,
     RunPayload,
     SourceMeta,
     SubnetPayload,
+    payload_digest,
 )
 from .errors import RecordError, SessionError
 from .events import Event, make
@@ -135,10 +137,10 @@ class Session:
                     f"record {record_id} does not match its journal digest"
                 )
 
-    def _append(self, kind: str, **data: object) -> None:
+    def _append(self, event_type: str, **data: object) -> None:
         assert self._journal is not None
         events, _ = self._journal.read()
-        event = make(len(events) + 1, _now(), kind, **data)  # type: ignore[arg-type]
+        event = make(len(events) + 1, _now(), event_type, **data)  # type: ignore[arg-type]
         self._journal.append(event)
 
     @classmethod
@@ -213,6 +215,8 @@ class Session:
         )
 
     def resume(self, session_id: str) -> None:
+        if self._journal is None:
+            raise SessionError("read-only session cannot resume; open a journal first")
         path = self.root / ".assay" / "sessions" / session_id / "events.jsonl"
         if not path.exists():
             raise SessionError(f"no such session: {session_id}")
@@ -281,6 +285,13 @@ class Session:
             raise SessionError("this session is read-only; no journal to write")
         return self._journal
 
+    def _reuse(self, kind: str, payload: Payload) -> Record | None:
+        wanted = payload_digest(payload)
+        for record in self.state.records:
+            if record.kind == kind and payload_digest(record.payload) == wanted:
+                return record
+        return None
+
     def select_subnet(
         self,
         netuid: int,
@@ -296,6 +307,10 @@ class Session:
             subnet = current
         else:
             subnet = self._subnet_resolver(netuid)
+        existing = self._reuse("subnet", subnet)
+        if existing is not None:
+            self._append("subnet_selected", netuid=netuid, record_id=existing.id, record_sha256=existing.digest)
+            return subnet
         record = Record(
             kind="subnet",
             id=_record_id(),
@@ -323,6 +338,10 @@ class Session:
             rule = current
         else:
             rule = self._rule_resolver(rule_id)
+        existing = self._reuse("rule", rule)
+        if existing is not None:
+            self._append("rule_selected", rule_id=rule_id, record_id=existing.id, record_sha256=existing.digest)
+            return rule
         record = Record(
             kind="rule",
             id=_record_id(),
@@ -347,12 +366,22 @@ class Session:
             record = self._runner(self, name, kwargs)
         self.store.write(record)
         state = self.state
-        self._append(
-            "run_finished",
-            record_id=record.id,
-            record_sha256=record.digest,
-            rule_id=state.rule.rule_id if state.rule else "",
-        )
+        rule_id = state.rule.rule_id if state.rule else ""
+        if isinstance(record.payload, RunPayload):
+            self._append(
+                "run_finished",
+                record_id=record.id,
+                record_sha256=record.digest,
+                rule_id=rule_id,
+            )
+        else:
+            self._append(
+                "command_finished",
+                kind=record.kind,
+                record_id=record.id,
+                record_sha256=record.digest,
+                rule_id=rule_id,
+            )
         return record
 
     def close(self) -> None:

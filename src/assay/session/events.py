@@ -10,6 +10,7 @@ EventType = Literal[
     "subnet_selected",
     "rule_selected",
     "run_finished",
+    "command_finished",
 ]
 
 _DATA_KEYS: dict[str, set[str]] = {
@@ -17,6 +18,7 @@ _DATA_KEYS: dict[str, set[str]] = {
     "subnet_selected": {"netuid", "record_id", "record_sha256"},
     "rule_selected": {"rule_id", "record_id", "record_sha256"},
     "run_finished": {"record_id", "record_sha256", "rule_id"},
+    "command_finished": {"kind", "record_id", "record_sha256", "rule_id"},
 }
 _REQUIRED = set(_DATA_KEYS)
 _ENVELOPE = {"seq", "at", "type", "data"}

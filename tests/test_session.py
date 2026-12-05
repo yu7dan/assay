@@ -25,6 +25,7 @@ from assay.session import (
     RecordError,
     RecordStore,
     Session,
+    SessionError,
     SessionLocked,
 )
 from assay.session.events import decode
@@ -316,4 +317,69 @@ def test_run_goes_through_the_command_table(tmp_path: Path) -> None:
     record = session.run("demo finding")
     assert record.id == "finding-1"
     assert session.store.read("finding-1") == record
+    session.close()
+
+
+def test_a_gate_is_command_finished_not_run_finished(tmp_path: Path) -> None:
+    from assay.records import Fingerprint, GatePayload, GateRow, LineThreshold
+
+    def handler(_session: Session, _kwargs: dict[str, object]) -> Record:
+        fingerprint = Fingerprint(
+            assay_version="0.9.52",
+            seed=0,
+            sigma=0.12,
+            rule_commit=None,
+            base_ref=None,
+            head_ref=None,
+            base_adapter_sha256="a" * 64,
+            head_adapter_sha256="b" * 64,
+            base_commit=None,
+            head_commit=None,
+            scenarios=("weight_copying",),
+            lines=(LineThreshold("weight_copying", 0.40),),
+            population="synthetic",
+            command="assay gate",
+        )
+        return Record(
+            kind="gate",
+            id="gate-1",
+            created_at="2026-01-01T00:00:00Z",
+            payload=GatePayload(
+                base_run="base",
+                head_run="head",
+                rows=(GateRow("weight_copying", "HELD", "THROUGH", True, False, False, False),),
+                failed=True,
+                comparable=True,
+                fingerprint=fingerprint,
+            ),
+            provenance=Provenance(),
+        )
+
+    register(CommandSpec(name="demo gate", summary="demo", run=handler))
+    session = _open(tmp_path, rule_resolver=lambda _r: _rule())
+    session.select_rule(_rule().rule_id)
+    session.run("demo gate")
+    event = session._journal.read()[0][-1]
+    assert event.type == "command_finished"
+    assert event.data["kind"] == "gate"
+    assert session.last_run is None
+    session.close()
+
+
+def test_read_only_resume_is_refused_not_silently_empty(tmp_path: Path) -> None:
+    session = Session.read_only(tmp_path)
+    with pytest.raises(SessionError, match="read-only session cannot resume"):
+        session.resume("anything")
+    session.close()
+
+
+def test_selecting_the_same_payload_reuses_the_record(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet(22))
+    session.select_subnet(22)
+    session.select_subnet(22)
+    records = [record for record in session.records if record.kind == "subnet"]
+    assert len(records) == 1
+    events = [event for event in session._journal.read()[0] if event.type == "subnet_selected"]
+    assert len(events) == 2
+    assert {event.data["record_id"] for event in events} == {records[0].id}
     session.close()

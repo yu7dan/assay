@@ -552,6 +552,11 @@ def record_body(record: Record) -> dict[str, Any]:
     }
 
 
+def payload_digest(payload: Payload) -> str:
+    text = json.dumps(_encode(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def record_digest(record: Record) -> str:
     body = record_body(record)
     text = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -602,6 +607,7 @@ __all__ = [
     "View",
     "ViewSet",
     "VerdictStatus",
+    "payload_digest",
     "payload_type",
     "product_status",
     "record_body",
