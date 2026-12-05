@@ -26,7 +26,7 @@
     "n04": {
       "file": "voice/n04.mp3",
       "dur": 3.888,
-      "text": "First, here is what it attacks with: seven scripted opponents."
+      "text": "First, here is what it attacks with: six scripted adversaries and one honest baseline."
     },
     "n05": {
       "file": "voice/n05.mp3",
@@ -51,7 +51,7 @@
     "n09": {
       "file": "voice/n09.mp3",
       "dur": 1.704,
-      "text": "Three of the seven break it."
+      "text": "Three of the seven measured past the line."
     },
     "n10": {
       "file": "voice/n10.mp3",
@@ -124,7 +124,7 @@
     "n23": {
       "file": "voice/n23.mp3",
       "dur": 3.36,
-      "text": "The validator side is the second way a subnet breaks."
+      "text": "The validator side changes the payout."
     },
     "n24": {
       "file": "voice/n24.mp3",

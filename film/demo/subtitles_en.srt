@@ -12,7 +12,7 @@ Nobody tests that rule until the miners find a way around it.
 
 4
 00:00:16,850 --> 00:00:21,038
-First, here is what it attacks with: seven scripted opponents.
+First, here is what it attacks with: six scripted adversaries and one honest baseline.
 
 5
 00:00:21,088 --> 00:00:23,332
@@ -32,7 +32,7 @@ Now run it against the official Bittensor subnet template.
 
 9
 00:00:33,464 --> 00:00:35,768
-Three of the seven break it.
+Three of the seven measured past the line.
 
 10
 00:00:39,850 --> 00:00:43,630
@@ -88,7 +88,7 @@ Picking one and calling it a finding would be worse than no answer.
 
 23
 00:01:39,350 --> 00:01:43,010
-The validator side is the second way a subnet breaks.
+The validator side changes the payout.
 
 24
 00:01:43,060 --> 00:01:48,280

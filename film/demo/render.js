@@ -802,7 +802,7 @@ function s07_hardened(ctx, t, s) {
 const GATE = [
   { v: 'THROUGH', plain: 'the rule lost, and here is the number that says so' },
   { v: 'NOT MODELLED', plain: 'the harness could not score it, and says why' },
-  { v: 'SKIP', plain: 'measured, but not gated — it is not a verdict' },
+  { v: 'SKIP', plain: 'measured, but not gated — it is not a pass or a fail' },
 ];
 function s08_gate(ctx, t, s) {
   const lt = t - s.t0;
@@ -1235,6 +1235,7 @@ const BANNED = [
   'epoch',
   'extrinsic',
   'pr ',
+  'verdict',
 ];
 
 if (require.main === module) {
