@@ -95,7 +95,7 @@
     },
     {
       "id": "sn22_paid_volume",
-      "label": "SN22 · DEsearch",
+      "label": "SN22 · DEsearch (former)",
       "netuid": 22,
       "adapter": "examples/real/sn22_paid_volume.py",
       "adapter_sha256": "375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39",
@@ -132,15 +132,22 @@
         "chain_netuid": 22,
         "chain_name": "Desearch",
         "chain_repo": "https://github.com/datura-ai/desearch",
-        "status": "renamed",
-        "detail": "the chain's github_repo points at datura-ai/desearch; its neurons/validators/weights.py, validator.py and scoring.py are byte-identical to the files this adapter was transcribed from (verified 2026-12-05)",
+        "status": "drifted",
+        "detail": "the chain's github_repo points at datura-ai/desearch; weights.py matches the source file, but the full paid-volume rule was not re-verified against datura (file comparison incomplete/contested), so this adapter describes the former DEsearch rule",
         "checked": "2026-12-05",
-        "former_repo": "desearch-ai/subnet-22"
+        "former_repo": "desearch-ai/subnet-22",
+        "files_sha256": {
+          "neurons/validators/weights.py": {
+            "source": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "chain": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "match": true
+          }
+        }
       }
     },
     {
       "id": "sn44_score_vision",
-      "label": "SN44 · Score Vision",
+      "label": "SN44 · Score Vision (former)",
       "netuid": 44,
       "adapter": "examples/real/sn44_score_vision.py",
       "adapter_sha256": "d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6",
