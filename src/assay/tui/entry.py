@@ -50,12 +50,22 @@ def _registry_handler(name: str):
         if spec is None:
             app.notice("command", f"unknown command: {name}")
             return
-        if spec.run is not None:
+        if spec.run is not None or spec.record_run is not None:
             if app.session is None:
                 app.notice("command", f"{name}: no workspace open")
                 return
+            kwargs: dict[str, object] = {}
+            if args.strip():
+                if spec.parser is None:
+                    app.notice("command", f"{name}: arguments are not available")
+                    return
+                try:
+                    kwargs = vars(spec.parser.parse_args(args.split()))
+                except SystemExit as exc:
+                    app.notice("command", f"{name}: invalid arguments (exit {exc.code})")
+                    return
             try:
-                record = app.session.run(name)
+                record = app.session.run(name, **kwargs)
             except Exception as exc:
                 app.notice("command", f"{name}: {exc}")
                 return
