@@ -1,15 +1,12 @@
-"""Load and validate one plugin file.
+"""Load and validate one plugin file from an already-read byte snapshot.
 
-The loader is intentionally strict at the boundary: a plugin that cannot be
-parsed, imports ``assay.core``, or returns an incomplete declaration becomes an
-``invalid`` row with the file's path and a reason. Other files keep loading.
+The loader compiles the bytes it was given. It never re-opens the path, so a
+file swapped between the trust check and the import cannot change what runs.
 """
 
 from __future__ import annotations
 
-import ast
 import hashlib
-import importlib.util
 import re
 import sys
 from collections.abc import Mapping
@@ -26,31 +23,6 @@ _REQUIRED = ("name", "description", "entry")
 
 class PluginLoadError(RuntimeError):
     """A plugin file could not produce a valid extension declaration."""
-
-
-def _forbidden_import(node: ast.AST) -> str | None:
-    if isinstance(node, ast.Import):
-        for alias in node.names:
-            if alias.name == "assay.core" or alias.name.startswith("assay.core."):
-                return f"plugin must not import {alias.name} (line {node.lineno})"
-    elif isinstance(node, ast.ImportFrom):
-        module = node.module or ""
-        if module == "assay.core" or module.startswith("assay.core."):
-            return f"plugin must not import {module} (line {node.lineno})"
-        if module == "assay" and any(alias.name == "core" for alias in node.names):
-            return f"plugin must not import assay.core (line {node.lineno})"
-    return None
-
-
-def _check_source(path: Path, source: str) -> None:
-    try:
-        tree = ast.parse(source, filename=str(path))
-    except SyntaxError as exc:
-        raise PluginLoadError(f"syntax error: {exc.msg} (line {exc.lineno})") from exc
-    for node in ast.walk(tree):
-        violation = _forbidden_import(node)
-        if violation:
-            raise PluginLoadError(violation)
 
 
 def _mapping(result: object) -> Mapping[str, object]:
@@ -86,24 +58,29 @@ def _resolve_entry(module: ModuleType, entry: str) -> None:
 
 
 def load_plugin(
-    path: Path, kind: ExtensionKind, source: SourceMeta, api: AssayAPI
+    path: Path,
+    kind: ExtensionKind,
+    source: SourceMeta,
+    api: AssayAPI,
+    data: bytes,
+    expected_name: str | None = None,
 ) -> Extension:
-    """Import one trusted plugin and turn ``create(api)`` into an Extension."""
+    """Compile and run one trusted plugin snapshot."""
 
     resolved = path.expanduser().resolve()
-    text = resolved.read_text(encoding="utf-8")
-    _check_source(resolved, text)
+    try:
+        code = compile(data, str(resolved), "exec")
+    except SyntaxError as exc:
+        raise PluginLoadError(f"syntax error: {exc.msg} (line {exc.lineno})") from exc
 
-    module_name = (
-        f"assay_ext_{kind}_{hashlib.sha256(str(resolved).encode()).hexdigest()[:16]}"
-    )
-    spec = importlib.util.spec_from_file_location(module_name, resolved)
-    if spec is None or spec.loader is None:
-        raise PluginLoadError("could not create an import spec")
-    module = importlib.util.module_from_spec(spec)
+    digest = hashlib.sha256(data).hexdigest()
+    module_name = f"assay_ext_{kind}_{digest[:16]}"
+    module = ModuleType(module_name)
+    module.__file__ = str(resolved)
+    module.__package__ = ""
     sys.modules[module_name] = module
     try:
-        spec.loader.exec_module(module)
+        exec(code, module.__dict__)
     except Exception as exc:
         sys.modules.pop(module_name, None)
         raise PluginLoadError(f"failed to import: {exc}") from exc
@@ -122,6 +99,10 @@ def load_plugin(
     entry = _required_text(values, "entry")
     if not _NAME.fullmatch(name):
         raise PluginLoadError(f"invalid name {name!r}; use letters, digits, '_' or '-'")
+    if expected_name is not None and name != expected_name:
+        raise PluginLoadError(
+            f"declared name {name!r} must match file stem {expected_name!r}"
+        )
     _resolve_entry(module, entry)
 
     raw_version = values.get("version")
@@ -134,4 +115,5 @@ def load_plugin(
         path=str(resolved),
         _source=source,
         version=version,
+        sha256=digest,
     )

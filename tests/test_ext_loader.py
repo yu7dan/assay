@@ -28,15 +28,22 @@ def score(batch, evaluate):
 """
 
 
+def marked_plugin(marker: Path, name: str) -> str:
+    return (
+        f"from pathlib import Path\nPath({str(marker)!r}).write_text('ran')\n\n"
+        + valid_plugin(name)
+    )
+
+
 def test_loader_reports_each_broken_file_separately(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
     adapters = workspace / ".assay" / "adapters"
     write(adapters / "good.py", valid_plugin())
     write(
-        adapters / "forbidden.py",
-        """import assay.core
+        adapters / "runtime_error.py",
+        """raise RuntimeError("broken at import")
 def create(api):
-    return {"name": "forbidden", "description": "x", "entry": "score"}
+    return {"name": "runtime_error", "description": "x", "entry": "score"}
 def score(batch, evaluate):
     return {}
 """,
@@ -57,12 +64,12 @@ def score(batch, evaluate):
     statuses = {entry.name: entry.status for entry in report.entries}
     assert statuses == {
         "good": ItemStatus.ACTIVE,
-        "forbidden": ItemStatus.INVALID,
+        "runtime_error": ItemStatus.INVALID,
         "no_create": ItemStatus.INVALID,
         "missing_description": ItemStatus.INVALID,
     }
     reasons = {entry.name: entry.reason for entry in report.entries}
-    assert "assay.core" in reasons["forbidden"]
+    assert "failed to import" in reasons["runtime_error"]
     assert "create(api)" in reasons["no_create"]
     assert "description" in reasons["missing_description"]
     assert len(report.warnings) == 3
@@ -89,7 +96,7 @@ def score(batch, evaluate):
         ),
         (
             """def create(api):
-    return {"name": "bad_entry", "description": "x", "entry": "not_here"}
+    return {"name": "broken", "description": "x", "entry": "not_here"}
 def score(batch, evaluate):
     return {}
 """,
@@ -149,7 +156,7 @@ def test_project_shadows_user_and_disabling_it_does_not_expose_user(
         valid_plugin("shared").replace("a good plugin", "project"),
     )
 
-    report = build_report(workspace, config_dir=config, trust_project=True)
+    report = build_report(workspace, config_dir=config, trust_always=True)
     assert [(entry.level, entry.status.value) for entry in report.entries] == [
         ("project", "active"),
         ("user", "shadowed"),
@@ -169,6 +176,76 @@ def test_project_shadows_user_and_disabling_it_does_not_expose_user(
     table = next(view for view in report_view(report).views if view.id == "extensions")
     assert isinstance(table, TableView)
     assert [row.cells[2] for row in table.rows] == ["disabled", "shadowed"]
+
+
+def test_disabled_project_file_is_never_imported(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    marker = tmp_path / "ran.txt"
+    write(
+        workspace / ".assay" / "adapters" / "example.py",
+        marked_plugin(marker, "example"),
+    )
+    write(
+        workspace / ".assay" / "extensions.json",
+        json.dumps({"disabled": ["adapter:example"]}),
+    )
+
+    report = build_report(workspace, config_dir=tmp_path / "config", trust_project=True)
+
+    assert not marker.exists()
+    assert report.entries[0].status is ItemStatus.DISABLED
+
+
+def test_shadowed_lower_priority_file_is_never_imported(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    config = tmp_path / "config"
+    user_marker = tmp_path / "user.txt"
+    project_marker = tmp_path / "project.txt"
+    write(config / "adapters" / "shared.py", marked_plugin(user_marker, "shared"))
+    write(
+        workspace / ".assay" / "adapters" / "shared.py",
+        marked_plugin(project_marker, "shared"),
+    )
+
+    report = build_report(workspace, config_dir=config, trust_project=True)
+
+    assert project_marker.exists()
+    assert not user_marker.exists()
+    assert [(entry.level, entry.status) for entry in report.entries] == [
+        ("project", ItemStatus.ACTIVE),
+        ("user", ItemStatus.SHADOWED),
+    ]
+
+
+def test_plugin_may_import_assay_but_it_is_unsupported(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    write(
+        workspace / ".assay" / "adapters" / "uses_assay.py",
+        "import assay\n\n" + valid_plugin("uses_assay"),
+    )
+
+    report = build_report(workspace, config_dir=tmp_path / "config", trust_project=True)
+
+    assert report.entries[0].status is ItemStatus.ACTIVE
+
+
+def test_no_extensions_reports_untrusted_project_as_disabled(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    marker = tmp_path / "ran.txt"
+    write(
+        workspace / ".assay" / "adapters" / "example.py",
+        marked_plugin(marker, "example"),
+    )
+
+    report = build_report(
+        workspace,
+        config_dir=tmp_path / "config",
+        no_extensions=True,
+    )
+
+    assert not marker.exists()
+    assert report.entries[0].status is ItemStatus.DISABLED
+    assert "--no-extensions" in report.entries[0].reason
 
 
 def test_builtin_layer_is_the_fallback_when_others_are_inactive(tmp_path: Path) -> None:
@@ -231,7 +308,31 @@ def test_repository_example_adapter_is_discovered(tmp_path: Path) -> None:
     assert minimal.source.path.endswith(".assay/adapters/minimal.py")
 
 
-def test_assay_ext_list_trust_then_still_trusted(
+def test_assay_ext_list_trust_project_is_one_run(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    workspace = tmp_path / "workspace"
+    marker = tmp_path / "ran.txt"
+    body = marked_plugin(marker, "example")
+    write(workspace / ".assay" / "adapters" / "example.py", body)
+
+    assert cli_main(["ext", "list", "--cwd", str(workspace)]) == 0
+    assert "untrusted" in capsys.readouterr().out
+    assert not marker.exists()
+
+    assert cli_main(["ext", "list", "--cwd", str(workspace), "--trust-project"]) == 0
+    assert "active" in capsys.readouterr().out
+    assert marker.exists()
+
+    marker.unlink()
+    assert cli_main(["ext", "list", "--cwd", str(workspace)]) == 0
+    assert "untrusted" in capsys.readouterr().out
+    assert not marker.exists()
+
+
+def test_assay_ext_list_trust_always_is_remembered(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
@@ -239,10 +340,7 @@ def test_assay_ext_list_trust_then_still_trusted(
     workspace = tmp_path / "workspace"
     write(workspace / ".assay" / "adapters" / "example.py", valid_plugin("example"))
 
-    assert cli_main(["ext", "list", "--cwd", str(workspace)]) == 0
-    assert "untrusted" in capsys.readouterr().out
-
-    assert cli_main(["ext", "list", "--cwd", str(workspace), "--trust-project"]) == 0
+    assert cli_main(["ext", "list", "--cwd", str(workspace), "--trust-always"]) == 0
     assert "active" in capsys.readouterr().out
 
     assert cli_main(["ext", "list", "--cwd", str(workspace)]) == 0
@@ -275,6 +373,8 @@ def test_assay_ext_list_json_and_no_extensions(
     assert cells[0] == "example"
     assert cells[2] == "untrusted"
     assert cells[5].endswith(".assay/adapters/example.py")
+    assert table["rows"][0]["status"] == "NOT MODELLED"
+    assert table["rows"][0]["glyph"] == "?"
     assert any(view["id"] == "trust" for view in payload["views"])
 
     assert cli_main(["ext", "list", "--cwd", str(workspace), "--no-extensions"]) == 0

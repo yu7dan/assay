@@ -15,6 +15,7 @@ from .trust import (
     default_config_dir,
     discover_project_entries,
     manifest_hash,
+    manifest_hash_from_entries,
     workspace_hash,
 )
 
@@ -29,5 +30,6 @@ __all__ = [
     "discover_candidates",
     "discover_project_entries",
     "manifest_hash",
+    "manifest_hash_from_entries",
     "workspace_hash",
 ]

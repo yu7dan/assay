@@ -1,7 +1,13 @@
-"""Providers that discover plugins in the builtin, user, and project layers."""
+"""Discovery providers for the builtin, user, and project layers.
+
+Providers only enumerate and classify. They never import extension code: a
+disabled, shadowed, or untrusted file must not run, and the import happens
+after the capability evaluator has picked the winning candidate.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from ..capability.types import (
@@ -13,15 +19,20 @@ from ..capability.types import (
     SourceMeta,
 )
 from ..discovery.layers import Candidate, discover_candidates
-from .api import build_api
+from ..discovery.trust import ProjectEntry
 from .models import Extension, ExtensionState
-from .plugin import PluginLoadError, load_plugin
 
 _PRIORITY: dict[Level, int] = {
     "builtin": 100,
     "user": 200,
     "project": 300,
     "package": 50,
+}
+_LEVEL_ORDER: dict[Level, int] = {
+    "project": 0,
+    "user": 1,
+    "builtin": 2,
+    "package": 3,
 }
 
 
@@ -34,9 +45,22 @@ def _source(provider: str, provider_name: str, level: Level, path: Path) -> Sour
     )
 
 
-def _placeholder(
-    candidate: Candidate, source: SourceMeta, state: ExtensionState, reason: str
+def _candidate_item(
+    candidate: Candidate,
+    source: SourceMeta,
+    ctx: LoadContext,
+    project: Mapping[str, ProjectEntry],
 ) -> Extension:
+    if candidate.level != "builtin" and not ctx.extensions_enabled:
+        state: ExtensionState = "disabled"
+        reason = "--no-extensions: only builtins are loaded"
+    elif candidate.level == "project" and not ctx.trusted:
+        state = "untrusted"
+        reason = "project is not trusted; run `assay ext list --trust-project`"
+    else:
+        state = "candidate"
+        reason = ""
+    project_entry = project.get(str(candidate.path))
     return Extension(
         name=candidate.path.stem,
         description="",
@@ -46,76 +70,43 @@ def _placeholder(
         _source=source,
         state=state,
         reason=reason,
+        sha256=None if project_entry is None else project_entry.sha256,
+        _data=None if project_entry is None else project_entry._data,
     )
 
 
-def _load_candidate(
-    candidate: Candidate, provider: str, provider_name: str, ctx: LoadContext
-) -> tuple[Extension, str | None]:
-    source = _source(provider, provider_name, candidate.level, candidate.path)
-    if candidate.level == "project" and not ctx.trusted:
-        return (
-            _placeholder(
+def candidate_items(
+    kind: ExtensionKind,
+    ctx: LoadContext,
+    project: Mapping[str, ProjectEntry] | None = None,
+) -> tuple[Extension, ...]:
+    """Enumerate every candidate without importing any of them."""
+
+    project_entries = {} if project is None else project
+    items: list[Extension] = []
+    candidates = sorted(
+        discover_candidates(kind, ctx.cwd, ctx.home, ctx.config_dir, ctx.builtin_dir),
+        key=lambda candidate: (_LEVEL_ORDER[candidate.level], str(candidate.path)),
+    )
+    for candidate in candidates:
+        provider = f"{candidate.level}-{kind}"
+        provider_name = f"{candidate.level.title()} {kind}s"
+        items.append(
+            _candidate_item(
                 candidate,
-                source,
-                "untrusted",
-                "project is not trusted; run `assay ext list --trust-project`",
-            ),
-            None,
+                _source(provider, provider_name, candidate.level, candidate.path),
+                ctx,
+                project_entries,
+            )
         )
-    if candidate.level != "builtin" and not ctx.extensions_enabled:
-        return (
-            _placeholder(
-                candidate,
-                source,
-                "disabled",
-                "--no-extensions: only builtins are loaded",
-            ),
-            None,
-        )
-    try:
-        extension = load_plugin(
-            candidate.path, candidate.kind, source, build_api(ctx.cwd, _version())
-        )
-    except PluginLoadError as exc:
-        return (
-            _placeholder(candidate, source, "invalid", str(exc)),
-            f"[{candidate.path}] {exc}",
-        )
-    except (OSError, UnicodeError) as exc:
-        return (
-            _placeholder(candidate, source, "invalid", f"unreadable plugin: {exc}"),
-            f"[{candidate.path}] unreadable plugin: {exc}",
-        )
-    return extension, None
-
-
-def _version() -> str:
-    from .. import __version__
-
-    return __version__
+    return tuple(items)
 
 
 def _load_layer(
     level: Level, kind: ExtensionKind, ctx: LoadContext
 ) -> LoadResult[Extension]:
-    provider = f"{level}-{kind}"
-    provider_name = f"{level.title()} {kind}s"
-    candidates = [
-        candidate
-        for candidate in discover_candidates(
-            kind, ctx.cwd, ctx.home, ctx.config_dir, ctx.builtin_dir
-        )
-        if candidate.level == level
-    ]
-    items: list[Extension] = []
-    warnings: list[str] = []
-    for candidate in candidates:
-        extension, warning = _load_candidate(candidate, provider, provider_name, ctx)
-        items.append(extension)
-        if warning:
-            warnings.append(warning)
-    return LoadResult(tuple(items), tuple(warnings))
+    items = [item for item in candidate_items(kind, ctx) if item._source.level == level]
+    return LoadResult(tuple(items))
 
 
 def provider_for(level: Level, kind: ExtensionKind) -> Provider[Extension]:
@@ -130,5 +121,5 @@ def provider_for(level: Level, kind: ExtensionKind) -> Provider[Extension]:
         priority=_PRIORITY[level],
         level=level,
         load=load,
-        description=f"Load {kind}s from the {level} layer",
+        description=f"Discover {kind}s from the {level} layer",
     )

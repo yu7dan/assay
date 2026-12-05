@@ -10,6 +10,7 @@ from assay.discovery.trust import (
     manifest_hash,
     workspace_hash,
 )
+from assay.ext import loader as ext_loader
 from assay.ext.loader import build_report
 
 
@@ -101,7 +102,7 @@ def test_editing_a_trusted_extension_invalidates_trust(tmp_path: Path) -> None:
     plugin = workspace / ".assay" / "adapters" / "example.py"
     write_plugin(plugin, marker)
     config = tmp_path / "config"
-    build_report(workspace, config_dir=config, trust_project=True)
+    build_report(workspace, config_dir=config, trust_always=True)
     marker.unlink()
 
     plugin.write_text(
@@ -114,6 +115,29 @@ def test_editing_a_trusted_extension_invalidates_trust(tmp_path: Path) -> None:
     assert [(entry.name, entry.status.value) for entry in report.entries] == [
         ("example", "untrusted")
     ]
+
+
+def test_import_uses_the_bytes_hashed_for_trust(tmp_path: Path, monkeypatch) -> None:
+    workspace = tmp_path / "workspace"
+    old_marker = tmp_path / "old.txt"
+    new_marker = tmp_path / "new.txt"
+    plugin = workspace / ".assay" / "adapters" / "example.py"
+    write_plugin(plugin, old_marker)
+    config = tmp_path / "config"
+    real_discover = ext_loader.discover_project_entries
+
+    def discover_then_swap(root: Path):
+        manifest = real_discover(root)
+        write_plugin(plugin, new_marker)
+        return manifest
+
+    monkeypatch.setattr("assay.ext.loader.discover_project_entries", discover_then_swap)
+
+    report = build_report(workspace, config_dir=config, trust_project=True)
+
+    assert report.entries[0].status.value == "active"
+    assert old_marker.exists()
+    assert not new_marker.exists()
 
 
 def test_no_extensions_lists_but_does_not_import_user_code(tmp_path: Path) -> None:

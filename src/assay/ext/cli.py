@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..capability.types import ItemStatus
 from .loader import ExtReport, build_report
-from .view import report_view, viewset_json
+from .view import report_view, status_glyph, viewset_json
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -32,7 +32,12 @@ def _parser() -> argparse.ArgumentParser:
     listing.add_argument(
         "--trust-project",
         action="store_true",
-        help="trust this workspace's current project extensions",
+        help="trust this workspace's project extensions for this run only",
+    )
+    listing.add_argument(
+        "--trust-always",
+        action="store_true",
+        help="remember this workspace's current project extensions as trusted",
     )
     listing.add_argument(
         "--no-extensions",
@@ -53,7 +58,12 @@ def _display_path(path: str, root: str) -> str:
 
 
 def _table(report: ExtReport) -> str:
-    trust = "trusted" if report.trusted else "untrusted"
+    if report.trusted and report.trust_persisted:
+        trust = "trusted (remembered)"
+    elif report.trusted:
+        trust = "trusted (this run)"
+    else:
+        trust = "untrusted"
     extensions = (
         "enabled" if report.extensions_enabled else "disabled (--no-extensions)"
     )
@@ -69,6 +79,7 @@ def _table(report: ExtReport) -> str:
 
     rows = [
         (
+            status_glyph(entry.status),
             entry.name,
             entry.kind,
             entry.status.value,
@@ -79,7 +90,16 @@ def _table(report: ExtReport) -> str:
         )
         for entry in report.entries
     ]
-    headers = ("NAME", "KIND", "STATUS", "LEVEL", "PROVIDER", "SOURCE", "REASON")
+    headers = (
+        "GLYPH",
+        "NAME",
+        "KIND",
+        "STATUS",
+        "LEVEL",
+        "PROVIDER",
+        "SOURCE",
+        "REASON",
+    )
     widths = [
         max(len(str(row[index])) for row in [headers, *rows])
         for index in range(len(headers))
@@ -114,9 +134,10 @@ def _table(report: ExtReport) -> str:
         f"{len(report.entries)} {noun}: "
         + ", ".join(f"{count} {name}" for name, count in summary.items())
     )
-    if not report.trusted:
+    if not report.trusted and report.extensions_enabled:
         lines.append(
-            "project extensions stay untrusted until `assay ext list --trust-project`"
+            "project extensions stay untrusted until `--trust-project` (this run) "
+            "or `--trust-always` (remember)"
         )
     for warning in report.warnings:
         lines.append(f"WARN  {warning}")
@@ -127,6 +148,7 @@ def run_list(args: argparse.Namespace) -> int:
     report = build_report(
         Path(args.cwd),
         trust_project=args.trust_project,
+        trust_always=args.trust_always,
         no_extensions=args.no_extensions,
     )
     sys.stdout.write(viewset_json(report_view(report)) if args.json else _table(report))

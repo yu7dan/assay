@@ -11,9 +11,34 @@ from ..records import (
     TableColumn,
     TableRow,
     TableView,
+    VerdictStatus,
     ViewSet,
 )
+from ..records import (
+    status_glyph as verdict_glyph,
+)
 from .loader import ExtEntry, ExtReport
+
+_GLYPH = {
+    ItemStatus.ACTIVE: verdict_glyph("HELD"),
+    ItemStatus.SHADOWED: verdict_glyph("SKIP"),
+    ItemStatus.DISABLED: verdict_glyph("SKIP"),
+    ItemStatus.SUPPRESSED: verdict_glyph("SKIP"),
+    ItemStatus.UNTRUSTED: verdict_glyph("NOT MODELLED"),
+    ItemStatus.INVALID: verdict_glyph("THROUGH"),
+}
+_VERDICT: dict[ItemStatus, VerdictStatus] = {
+    ItemStatus.ACTIVE: "HELD",
+    ItemStatus.SHADOWED: "SKIP",
+    ItemStatus.DISABLED: "SKIP",
+    ItemStatus.SUPPRESSED: "SKIP",
+    ItemStatus.UNTRUSTED: "NOT MODELLED",
+    ItemStatus.INVALID: "THROUGH",
+}
+
+
+def status_glyph(status: ItemStatus) -> str:
+    return _GLYPH[status]
 
 
 def _row(entry: ExtEntry) -> TableRow:
@@ -26,7 +51,8 @@ def _row(entry: ExtEntry) -> TableRow:
             entry.source.provider_name,
             entry.source.path,
             entry.reason,
-        )
+        ),
+        status=_VERDICT[entry.status],
     )
 
 
@@ -67,7 +93,11 @@ def report_view(report: ExtReport) -> ViewSet:
                 id="trust",
                 title="Project extensions are untrusted",
                 level="warn",
-                text="Project .assay code was not imported. Run `assay ext list --trust-project` to trust this workspace.",
+                text=(
+                    "Project .assay code was not imported. Trusted extensions run "
+                    "as Python with your user permissions. `--trust-project` trusts "
+                    "this run; `--trust-always` remembers this workspace."
+                ),
             )
         )
 

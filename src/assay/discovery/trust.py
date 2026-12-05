@@ -12,8 +12,8 @@ import hashlib
 import json
 import os
 import tempfile
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -36,36 +36,6 @@ def workspace_hash(root: Path) -> str:
     return hashlib.sha256(resolved.encode("utf-8")).hexdigest()
 
 
-def _extension_files(root: Path) -> list[Path]:
-    base = root / ".assay"
-    files: list[Path] = []
-    for folder in ("adapters", "scenarios"):
-        directory = base / folder
-        if directory.is_dir():
-            files.extend(path for path in directory.glob("*.py") if path.is_file())
-    return sorted(files, key=lambda path: path.relative_to(root).as_posix())
-
-
-def manifest_hash(root: Path) -> str | None:
-    """Hash the project extension manifest, or ``None`` when there are none."""
-
-    files = _extension_files(root)
-    if not files:
-        return None
-    digest = hashlib.sha256()
-    for path in files:
-        relative = path.relative_to(root).as_posix()
-        try:
-            body = hashlib.sha256(path.read_bytes()).hexdigest()
-        except OSError:
-            return None
-        digest.update(relative.encode("utf-8"))
-        digest.update(b"\0")
-        digest.update(body.encode("ascii"))
-        digest.update(b"\n")
-    return digest.hexdigest()
-
-
 @dataclass(frozen=True)
 class ProjectEntry:
     """One project extension file, as the TUI trust prompt sees it."""
@@ -73,6 +43,9 @@ class ProjectEntry:
     path: str
     kind: str
     sha256: str | None
+    #: The exact bytes hashed for trust. The loader executes these bytes, not
+    #: a second read of the path.
+    _data: bytes | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -96,13 +69,50 @@ def discover_project_entries(root: Path) -> ProjectEntries:
             if not path.is_file():
                 continue
             try:
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                data = path.read_bytes()
             except OSError:
+                data = None
                 digest = None
+            else:
+                assert data is not None
+                digest = hashlib.sha256(data).hexdigest()
             entries.append(
-                ProjectEntry(path=str(path.resolve()), kind=kind, sha256=digest)
+                ProjectEntry(
+                    path=str(path.resolve()), kind=kind, sha256=digest, _data=data
+                )
             )
     return ProjectEntries(root=resolved, entries=tuple(entries))
+
+
+def manifest_hash_from_entries(
+    root: Path, entries: Sequence[ProjectEntry]
+) -> str | None:
+    """Hash a manifest that was already read once; never re-read the files."""
+
+    if not entries:
+        return None
+    resolved = root.expanduser().resolve()
+    digest = hashlib.sha256()
+    for entry in entries:
+        if entry.sha256 is None:
+            return None
+        try:
+            relative = Path(entry.path).relative_to(resolved).as_posix()
+        except ValueError:
+            return None
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(entry.sha256.encode("ascii"))
+        digest.update(b"\n")
+    return digest.hexdigest()
+
+
+def manifest_hash(root: Path) -> str | None:
+    """Hash the project extension manifest, or ``None`` when there are none."""
+
+    resolved = root.expanduser().resolve()
+    manifest = discover_project_entries(resolved)
+    return manifest_hash_from_entries(resolved, manifest.entries)
 
 
 TrustProbe = Callable[[Path], ProjectEntries]
@@ -149,21 +159,26 @@ class TrustStore:
         return TrustRecord(workspace, key, manifest, trusted_at)
 
     def is_trusted(self, root: Path) -> bool:
+        return self.is_trusted_manifest(root, manifest_hash(root))
+
+    def is_trusted_manifest(self, root: Path, manifest: str | None) -> bool:
         record = self.get(root)
-        current = manifest_hash(root)
         return (
             record is not None
-            and current is not None
-            and record.manifest_hash == current
+            and manifest is not None
+            and record.manifest_hash == manifest
             and Path(record.workspace) == root.expanduser().resolve()
         )
 
     def trust(self, root: Path) -> TrustRecord:
+        return self.trust_manifest(root, manifest_hash(root))
+
+    def trust_manifest(self, root: Path, manifest: str | None) -> TrustRecord:
         resolved = root.expanduser().resolve()
         record = TrustRecord(
             workspace=str(resolved),
             workspace_hash=workspace_hash(resolved),
-            manifest_hash=manifest_hash(resolved) or "",
+            manifest_hash=manifest or "",
             trusted_at=datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat()

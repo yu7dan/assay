@@ -1,15 +1,24 @@
-"""Build the extension report used by ``assay ext list``."""
+"""Build the extension report used by ``assay ext list``.
+
+Classification happens before import: untrusted, disabled, and shadowed files
+are never executed. Project files are read once for the trust manifest and the
+same bytes are compiled for the winning candidate.
+"""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
-from ..capability.registry import load_capability
+from .. import __version__
+from ..capability.registry import CapabilityError, evaluate_items, get_capability
 from ..capability.types import (
+    Capability,
     ExtensionKind,
     ItemStatus,
     Level,
@@ -20,10 +29,14 @@ from ..capability.types import (
 from ..discovery.trust import (
     TrustStore,
     default_config_dir,
-    manifest_hash,
+    discover_project_entries,
+    manifest_hash_from_entries,
     workspace_hash,
 )
+from .api import build_api
 from .models import Extension
+from .plugin import PluginLoadError, load_plugin
+from .providers import candidate_items
 from .registry import ensure_extensions_registered
 
 
@@ -64,6 +77,7 @@ class ExtReport:
     workspace_hash: str
     manifest_hash: str | None
     trusted: bool
+    trust_persisted: bool
     extensions_enabled: bool
     entries: tuple[ExtEntry, ...]
     warnings: tuple[str, ...] = ()
@@ -103,18 +117,75 @@ def _truthy(value: str | None) -> bool:
     return value is not None and value.lower() in {"1", "true", "yes", "on"}
 
 
+def _entry(
+    item: Extension,
+    status: ItemStatus,
+    reason: str = "",
+    loaded: Extension | None = None,
+) -> ExtEntry:
+    value = item if loaded is None else loaded
+    return ExtEntry(
+        name=value.name,
+        kind=value.kind,
+        status=status,
+        source=value._source,
+        reason=reason,
+        description=value.description,
+        entry=value.entry,
+    )
+
+
+def _load_candidate(item: Extension, root: Path, warnings: list[str]) -> ExtEntry:
+    if item._source.level == "project":
+        data = item._data
+        if data is None:
+            return _entry(
+                item, ItemStatus.INVALID, "project file was not readable at trust check"
+            )
+    else:
+        try:
+            data = Path(item.path).read_bytes()
+        except OSError as exc:
+            warnings.append(f"[{item.path}] unreadable plugin: {exc}")
+            return _entry(item, ItemStatus.INVALID, f"unreadable plugin: {exc}")
+
+    if item._source.level == "project":
+        actual = hashlib.sha256(data).hexdigest()
+        if item.sha256 is None or actual != item.sha256:
+            return _entry(
+                item,
+                ItemStatus.INVALID,
+                "project file changed after the trust check",
+            )
+
+    try:
+        loaded = load_plugin(
+            Path(item.path),
+            item.kind,
+            item._source,
+            build_api(root, __version__),
+            data,
+            expected_name=item.name,
+        )
+    except PluginLoadError as exc:
+        warnings.append(f"[{item.path}] {exc}")
+        return _entry(item, ItemStatus.INVALID, str(exc))
+    return _entry(item, ItemStatus.ACTIVE, loaded=loaded)
+
+
 def build_report(
     cwd: Path | str | None = None,
     *,
     home: Path | str | None = None,
     config_dir: Path | str | None = None,
     trust_project: bool = False,
+    trust_always: bool = False,
     no_extensions: bool = False,
     disabled: frozenset[str] | None = None,
     environ: Mapping[str, str] | None = None,
     builtin_dir: Path | str | None = None,
 ) -> ExtReport:
-    """Discover and evaluate every extension without running untrusted code."""
+    """Discover and evaluate every extension without running inactive code."""
 
     environment = os.environ if environ is None else environ
     root = Path.cwd() if cwd is None else Path(cwd)
@@ -127,10 +198,14 @@ def build_report(
         no_extensions or _truthy(environment.get("ASSAY_NO_EXTENSIONS"))
     )
 
+    project_manifest = discover_project_entries(root)
+    manifest = manifest_hash_from_entries(root, project_manifest.entries)
     trust_store = TrustStore(user_config / "trust.json")
-    if trust_project and extensions_enabled:
-        trust_store.trust(root)
-    trusted = trust_store.is_trusted(root)
+    persisted = trust_store.is_trusted_manifest(root, manifest)
+    if trust_always and extensions_enabled:
+        trust_store.trust_manifest(root, manifest)
+        persisted = True
+    trusted = persisted or (trust_project and extensions_enabled)
 
     config = read_extension_config(root, user_config)
     disabled_ids = set(config.disabled)
@@ -143,39 +218,37 @@ def build_report(
         config_dir=user_config,
         trusted=trusted,
         extensions_enabled=extensions_enabled,
-        manifest_hash=manifest_hash(root),
+        manifest_hash=manifest,
         builtin_dir=Path(builtin_dir or Path(__file__).parent / "builtin"),
     )
     ensure_extensions_registered()
+    project = {entry.path: entry for entry in project_manifest.entries}
 
     entries: list[ExtEntry] = []
     warnings: list[str] = list(config.warnings)
     for kind in ("adapter", "scenario"):
-        result = load_capability(
-            kind,
-            ctx,
+        capability = get_capability(kind)
+        if capability is None:
+            raise CapabilityError(f'capability "{kind}" was not registered')
+        result = evaluate_items(
+            cast("Capability[Extension]", capability),
+            candidate_items(kind, ctx, project),
             LoadOptions[Extension](disabled=frozenset(disabled_ids)),
         )
         warnings.extend(result.warnings)
         for evaluated in result.entries:
             item = evaluated.item
-            entries.append(
-                ExtEntry(
-                    name=item.name,
-                    kind=item.kind,
-                    status=evaluated.status,
-                    source=evaluated.source,
-                    reason=evaluated.reason,
-                    description=item.description,
-                    entry=item.entry,
-                )
-            )
+            if evaluated.status is ItemStatus.ACTIVE:
+                entries.append(_load_candidate(item, root, warnings))
+            else:
+                entries.append(_entry(item, evaluated.status, evaluated.reason))
 
     return ExtReport(
         workspace=str(root),
         workspace_hash=workspace_hash(root),
-        manifest_hash=ctx.manifest_hash,
+        manifest_hash=manifest,
         trusted=trusted,
+        trust_persisted=persisted,
         extensions_enabled=extensions_enabled,
         entries=tuple(entries),
         warnings=tuple(warnings),

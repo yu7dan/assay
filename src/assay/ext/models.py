@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from ..capability.types import ExtensionKind, SourceMeta
 
-ExtensionState = Literal["ok", "untrusted", "disabled", "invalid"]
+ExtensionState = Literal["candidate", "ok", "untrusted", "disabled", "invalid"]
 
 
 @dataclass(frozen=True)
@@ -23,9 +23,13 @@ class Extension:
     state: ExtensionState = "ok"
     reason: str = ""
     version: str | None = None
+    sha256: str | None = None
+    _data: bytes | None = field(default=None, repr=False, compare=False)
 
 
 def validate_extension(item: Extension) -> str | None:
+    if item.state == "candidate":
+        return None
     if not item.name:
         return "missing name"
     if not item.description:
