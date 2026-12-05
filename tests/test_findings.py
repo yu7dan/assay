@@ -72,8 +72,40 @@ def test_an_invalid_verdict_is_not_counted_as_a_pass():
     the refusal rather than letting the summary read "six of seven held"."""
     text = PAGE.read_text(encoding="utf-8")
     section = text.split("## 3.")[1].split("## 4.")[0]
-    assert "⚠ INVALID | `weight_copying`" in section
+    assert "⚠ NOT MODELLED | `weight_copying`" in section
     assert "is not scored here" in section
+
+
+def test_the_human_table_uses_words_and_the_json_keeps_codes():
+    """The page a person reads says HELD / THROUGH / NOT MODELLED; the data a
+    renderer reads keeps PASS / FAIL / INVALID and carries the mapping beside it,
+    so the third word can exist without a consumer parsing prose."""
+    text = PAGE.read_text(encoding="utf-8")
+    assert "| ✅ HELD |" in text
+    assert "| ❌ THROUGH |" in text
+    assert "| ⚠ NOT MODELLED |" in text
+    assert "| ✅ PASS |" not in text and "| ❌ FAIL |" not in text
+
+    payload = G.payload()
+    assert payload["verdict_language"] == {
+        "PASS": "HELD",
+        "FAIL": "THROUGH",
+        "INVALID": "NOT MODELLED",
+    }
+    codes = {v["status"] for f in payload["findings"] for v in f["verdicts"]}
+    assert codes <= set(payload["verdict_language"]), codes
+
+
+def test_every_finding_payload_carries_its_setup_and_unmodelled_gaps():
+    """The site renders what a run did and did not model beside each finding. The
+    prose lives in `CONTEXT`, so the payload has to carry it rather than the
+    renderer keeping a second copy that can drift."""
+    for finding in G.payload()["findings"]:
+        adapter = finding["adapter"]
+        context = G.CONTEXT[adapter]
+        assert finding["setup"] == context["setup"], adapter
+        assert finding["unmodelled"] == context["unmodelled"], adapter
+        assert finding["setup"], adapter
 
 
 # --- the same facts, as the site reads them -----------------------------------
