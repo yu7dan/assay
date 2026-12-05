@@ -51,6 +51,7 @@ STATUS_GLYPHS: dict[str, str] = {
     "THROUGH": "✗",
     "NOT MODELLED": "?",
     "SKIP": "–",
+    "NOT RUN": "·",
 }
 
 _ENGINE_TO_PRODUCT: dict[str, str] = {
@@ -453,13 +454,13 @@ class BarView:
 @dataclass(frozen=True, slots=True)
 class DiffRow:
     scenario: str
-    base: VerdictStatus
-    head: VerdictStatus
+    base: GateStatus
+    head: GateStatus
     change: DiffChange
 
     def __post_init__(self) -> None:
-        _need(self.base, VERDICT_STATUSES, "diff.base")
-        _need(self.head, VERDICT_STATUSES, "diff.head")
+        _need(self.base, GATE_STATUSES, "diff.base")
+        _need(self.head, GATE_STATUSES, "diff.head")
         _need(self.change, DIFF_CHANGES, "diff.change")
 
 
