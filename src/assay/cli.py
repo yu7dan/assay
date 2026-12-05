@@ -305,6 +305,8 @@ def _build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--head", required=True, help="the PR's adapter .py")
     gate.add_argument("--seed", type=int, default=0)
     gate.add_argument("--sigma", type=float, default=0.12)
+    gate.add_argument("--base-ref", help="the base branch/ref this adapter came from")
+    gate.add_argument("--head-ref", help="the head branch/ref this adapter came from")
     gate.add_argument("--comment", help="write the PR comment markdown to this path")
     gate.add_argument("--json", dest="json_out", help="write the fingerprint and rows to this path")
     gate.add_argument("--no-color", action="store_true")
@@ -574,6 +576,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
     result = gate_mod.compare(
         base, head, seed=args.seed, sigma=args.sigma,
         commit=gate_mod.rule_commit(args.head),
+        base_ref=args.base_ref, head_ref=args.head_ref,
+        base_commit=gate_mod.rule_commit(args.base),
+        head_commit=gate_mod.rule_commit(args.head),
     )
     print(gate_mod.render_table(result, color=not args.no_color))
     if args.comment:
@@ -592,6 +597,10 @@ def cmd_gate(args: argparse.Namespace) -> int:
         }
         Path(args.json_out).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {args.json_out}", file=sys.stderr)
+    if not result.comparable:
+        print("assay: base and head do not contain the same scenario set — not comparable",
+              file=sys.stderr)
+        return 2
     return 1 if result.failed else 0
 
 

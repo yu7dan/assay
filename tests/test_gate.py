@@ -56,3 +56,30 @@ def test_the_comment_names_the_new_through_rows_and_the_fingerprint():
     assert "seed `7`" in text
     assert "rule commit `c0ffee`" in text
     assert result.fingerprint()["head"]["adapter_sha256"] == "a" * 64
+
+
+def test_through_to_invalid_is_a_lost_measurement_not_silence():
+    result = G.compare(side("FAIL"), side("INVALID"), seed=0, sigma=0.12)
+    assert result.rows[0].lost_measurement is True
+    assert result.rows[0].fixed is False
+    assert result.failed is False
+    assert "lost measurement" in G.render_comment(result)
+
+
+def test_different_scenario_sets_are_not_comparable():
+    result = G.compare(side("PASS", "PASS"), side("PASS"), seed=0, sigma=0.12)
+    assert result.comparable is False
+    assert result.failed is False
+    assert "Not comparable" in G.render_comment(result)
+    assert "not comparable" in G.render_table(result)
+
+
+def test_the_fingerprint_identifies_both_sides_and_their_refs():
+    result = G.compare(side("PASS"), side("FAIL"), seed=3, sigma=0.12,
+                       base_ref="main", head_ref="feat/x", base_commit="b" * 40,
+                       head_commit="c" * 40)
+    fp = result.fingerprint()
+    assert fp["base_ref"] == "main" and fp["head_ref"] == "feat/x"
+    assert fp["base"]["commit"] == "b" * 40
+    assert fp["head"]["adapter_sha256"] == "a" * 64
+    assert fp["scenarios"] == ["scen_0"]

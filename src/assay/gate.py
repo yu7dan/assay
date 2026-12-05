@@ -75,6 +75,7 @@ class Row:
     new_through: bool
     fixed: bool
     still_through: bool
+    lost_measurement: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,14 +86,22 @@ class GateResult:
     seed: int
     sigma: float
     rule_commit: str | None
+    base_ref: str | None = None
+    head_ref: str | None = None
+    base_commit: str | None = None
+    head_commit: str | None = None
 
     @property
     def new_through(self) -> tuple[Row, ...]:
         return tuple(row for row in self.rows if row.new_through)
 
     @property
+    def comparable(self) -> bool:
+        return all(row.base != "NOT RUN" and row.head != "NOT RUN" for row in self.rows)
+
+    @property
     def failed(self) -> bool:
-        return bool(self.new_through)
+        return self.comparable and bool(self.new_through)
 
     def fingerprint(self) -> dict:
         return {
@@ -100,38 +109,54 @@ class GateResult:
             "seed": self.seed,
             "sigma": self.sigma,
             "rule_commit": self.rule_commit,
-            "base": {"adapter": self.base.adapter, "adapter_sha256": self.base.sha256},
-            "head": {"adapter": self.head.adapter, "adapter_sha256": self.head.sha256},
+            "base_ref": self.base_ref,
+            "head_ref": self.head_ref,
+            "base": {"adapter": self.base.adapter, "adapter_sha256": self.base.sha256,
+                     "commit": self.base_commit},
+            "head": {"adapter": self.head.adapter, "adapter_sha256": self.head.sha256,
+                     "commit": self.head_commit},
+            "scenarios": [row.scenario for row in self.rows],
         }
 
 
 def compare(base: Side, head: Side, *, seed: int, sigma: float,
-            commit: str | None = None) -> GateResult:
+            commit: str | None = None, base_ref: str | None = None,
+            head_ref: str | None = None, base_commit: str | None = None,
+            head_commit: str | None = None) -> GateResult:
     before = {v.scenario: v for v in base.report.verdicts}
     after = {v.scenario: v for v in head.report.verdicts}
+    names = [v.scenario for v in head.report.verdicts]
+    names += [v.scenario for v in base.report.verdicts if v.scenario not in after]
     rows = []
-    for name in [v.scenario for v in head.report.verdicts]:
+    for name in names:
         b = before.get(name)
-        h = after[name]
+        h = after.get(name)
         b_status = b.status if b is not None else "NOT RUN"
+        h_status = h.status if h is not None else "NOT RUN"
         rows.append(Row(
             scenario=name,
             base=b_status,
-            head=h.status,
-            new_through=(b_status != "FAIL" and h.status == "FAIL"),
-            fixed=(b_status == "FAIL" and h.status == "PASS"),
-            still_through=(b_status == "FAIL" and h.status == "FAIL"),
+            head=h_status,
+            new_through=(b_status != "FAIL" and h_status == "FAIL"),
+            fixed=(b_status == "FAIL" and h_status == "PASS"),
+            still_through=(b_status == "FAIL" and h_status == "FAIL"),
+            lost_measurement=(b_status == "FAIL" and h_status == "INVALID"),
         ))
-    return GateResult(tuple(rows), base, head, seed, sigma, commit)
+    return GateResult(tuple(rows), base, head, seed, sigma, commit,
+                      base_ref=base_ref, head_ref=head_ref,
+                      base_commit=base_commit, head_commit=head_commit)
 
 
 def render_comment(result: GateResult) -> str:
     fp = result.fingerprint()
     lines = ["## assay — rule change gate", ""]
-    if result.failed:
+    if not result.comparable:
+        lines += ["**Not comparable:** the base and head runs do not contain the "
+                  "same scenario set; no verdict is possible.", ""]
+    elif result.failed:
         lines += [
             f"**{len(result.new_through)} scenario(s) newly THROUGH.** "
-            "This change moves a scenario from inside the line to past it.",
+            "Each was not THROUGH on base and is THROUGH on head.",
             "",
         ]
     else:
@@ -146,9 +171,10 @@ def render_comment(result: GateResult) -> str:
     ]
     for row in result.rows:
         change = "new THROUGH" if row.new_through else (
-            "fixed" if row.fixed else ("still THROUGH" if row.still_through else "")
+            "lost measurement" if row.lost_measurement else (
+                "fixed" if row.fixed else ("still THROUGH" if row.still_through else ""))
         )
-        lines.append(f"| `{row.scenario}` | {word(row.base) if row.base != 'NOT RUN' else 'NOT RUN'} | {word(row.head)} | {change} |")
+        lines.append(f"| `{row.scenario}` | {word(row.base) if row.base != 'NOT RUN' else 'NOT RUN'} | {word(row.head) if row.head != 'NOT RUN' else 'NOT RUN'} | {change} |")
     lines += [
         "",
         "Fingerprint: "
@@ -168,11 +194,14 @@ def render_table(result: GateResult, *, color: bool = True) -> str:
     lines = ["", "  scenario             base     head     change", "  " + "-" * 56]
     for row in result.rows:
         change = "new THROUGH" if row.new_through else (
-            "fixed" if row.fixed else ("still THROUGH" if row.still_through else "")
+            "lost measurement" if row.lost_measurement else (
+                "fixed" if row.fixed else ("still THROUGH" if row.still_through else ""))
         )
         lines.append(f"  {row.scenario:<20} {row.base:<8} {row.head:<8} {change}")
     lines.append("")
-    if result.failed:
+    if not result.comparable:
+        lines.append("  scenario sets differ between base and head — not comparable (exit 2).")
+    elif result.failed:
         lines.append(f"  {len(result.new_through)} newly THROUGH — this change fails the gate.")
     else:
         lines.append("  no new THROUGH — the gate passes.")

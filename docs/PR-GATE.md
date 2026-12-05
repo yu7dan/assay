@@ -33,6 +33,10 @@ base branch is shown as `still THROUGH` and does not fail the gate.
 name: assay gate
 on: pull_request
 
+permissions:
+  pull-requests: write
+  contents: read
+
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -45,14 +49,19 @@ jobs:
         with:
           enable-cache: true
 
+      # `assay gate` ships after 0.9.52; install the PR's own ref from git.
+      # Once a release carries `gate`, replace this with the pinned PyPI line.
       - name: Environment
         run: |
           uv venv --python 3.12
-          uv pip install assay-bittensor
+          uv pip install "assay-bittensor @ git+https://github.com/yu7dan/assay@${{ github.event.pull_request.head.sha }}"
 
-      # The adapter as the base branch has it. Change the path.
+      # The adapter as the base branch has it. Pass the ref through the
+      # environment, never interpolated into the shell line.
       - name: Base adapter
-        run: git show origin/${{ github.base_ref }}:path/to/adapter.py > /tmp/base_adapter.py
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git show "origin/$BASE_REF:path/to/adapter.py" > /tmp/base_adapter.py
 
       - name: Gate
         run: |
@@ -64,13 +73,13 @@ jobs:
             --json gate.json
 
       - name: Comment
-        if: always()
+        if: always() && hashFiles('gate.md') != ''
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           path: gate.md
 
       - name: Fingerprint
-        if: always()
+        if: always() && hashFiles('gate.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: assay-gate
