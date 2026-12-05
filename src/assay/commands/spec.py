@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Mapping
+from typing import TYPE_CHECKING, Callable, Mapping, Sequence
 
 from ..records import Record
 
@@ -17,11 +18,20 @@ Run = Callable[["Session", Mapping[str, object]], Record]
 class CommandSpec:
     name: str
     summary: str
-    run: Run
+    run: Run | None = None
     aliases: tuple[str, ...] = ()
     #: Journal-owning commands pass a Session; read-only ones do not need one.
     needs_session: bool = False
     hidden: bool = False
+    #: Legacy CLI command: the same argparse subparser, the existing cmd_*.
+    parser: argparse.ArgumentParser | None = None
+    handler: Callable[[argparse.Namespace], int] | None = None
+    allow_args: bool = True
+
+    def execute(self, argv: Sequence[str]) -> int:
+        if self.parser is None or self.handler is None:
+            raise RuntimeError(f"{self.name} has no CLI parser/handler")
+        return self.handler(self.parser.parse_args(list(argv)))
 
 
 __all__ = ["CommandSpec", "Run"]
