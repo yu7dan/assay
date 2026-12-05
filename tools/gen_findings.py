@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import sys
 from contextlib import redirect_stdout
 from dataclasses import dataclass
@@ -30,7 +31,25 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "FINDINGS.md"
 #: The site cannot read a markdown page into its docs tree, so the same runs are
 #: emitted as data and rendered there. One generator, two surfaces, no retyping.
-SITE_JSON = ROOT.parent / "site" / "lib" / "findings.json"
+def _site_json() -> Path:
+    """Where the site repository keeps this file, if it is cloned beside us.
+
+    The directory is `assay-site` on GitHub and `site` on the machine this was
+    written on, so a hard-coded path is wrong for one of them — it was, and
+    `make findings` silently wrote to a path nobody read. `ASSAY_SITE_JSON`
+    overrides; otherwise the first candidate that exists wins.
+    """
+    override = os.environ.get("ASSAY_SITE_JSON")
+    if override:
+        return Path(override)
+    for candidate in (ROOT.parent / "site" / "lib" / "findings.json",
+                      ROOT.parent / "assay-site" / "lib" / "findings.json"):
+        if candidate.parent.is_dir():
+            return candidate
+    return ROOT.parent / "assay-site" / "lib" / "findings.json"
+
+
+SITE_JSON = _site_json()
 
 
 #: Where each finding was reported upstream, and what came back. A rebuttal is a
@@ -603,7 +622,21 @@ def main(argv: list[str]) -> int:
         return 0
 
     if "--json" in argv:
-        target = Path(argv[argv.index("--json") + 1])
+        index = argv.index("--json")
+        # No argument means "the path this process discovered": a hard-coded
+        # sibling is what this PR exists to remove, and `make findings` used to
+        # pass one, which re-created the wrong directory on the other machine.
+        explicit = index + 1 < len(argv) and not argv[index + 1].startswith("--")
+        target = Path(argv[index + 1]) if explicit else SITE_JSON
+        if not explicit and not target.parent.is_dir():
+            # "site not cloned" must not become "created a fake site directory" —
+            # that is the same silent wrong-write this flag was added to stop.
+            print(
+                f"site not cloned at {target.parent} — clone assay-site or set "
+                "ASSAY_SITE_JSON, or pass an explicit path to --json",
+                file=sys.stderr,
+            )
+            return 1
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(payload(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"wrote {target}")
@@ -616,6 +649,18 @@ def main(argv: list[str]) -> int:
             print(f"{OUT.relative_to(ROOT)} is stale — run `make findings`", file=sys.stderr)
             return 1
         print(f"{OUT.relative_to(ROOT)} matches the tree")
+        override = os.environ.get("ASSAY_SITE_JSON")
+        if override and not SITE_JSON.parent.is_dir():
+            print(f"ASSAY_SITE_JSON points at {SITE_JSON.parent}, which does not exist", file=sys.stderr)
+            return 1
+        if not SITE_JSON.parent.is_dir():
+            print(f"skipped: site not cloned at {SITE_JSON.parent} — the copy it reads was not checked")
+            return 0
+        if not SITE_JSON.is_file():
+            # The site directory exists, so the copy is expected; a missing file is
+            # "not generated", not "not cloned".
+            print(f"{SITE_JSON} is missing — run `make findings`", file=sys.stderr)
+            return 1
         if SITE_JSON.is_file():
             fresh = json.dumps(payload(), indent=2, ensure_ascii=False) + "\n"
             if SITE_JSON.read_text(encoding="utf-8") != fresh:

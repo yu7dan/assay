@@ -1,4 +1,4 @@
-.PHONY: status status-check site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check conflict-check site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -88,7 +88,18 @@ status:
 site-facts:
 	. .venv/bin/activate && python tools/gen_site_facts.py
 
-status-check:
+# A rebase conflicted on the generated pages and the markers were committed. A
+# marker inside a `<!-- gen:... -->` block is invisible to `gen_status --check`
+# (it only rewrites markers it recognises), so the page still "matches the tree"
+# while a reader meets `<<<<<<< HEAD` in prose. This catches it before a push.
+conflict-check:
+	@if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then \
+	  echo "conflict markers are committed — resolve them before pushing" >&2; \
+	  exit 1; \
+	fi
+	@echo "no conflict markers"
+
+status-check: conflict-check
 	. .venv/bin/activate && python tools/gen_status.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
@@ -99,7 +110,7 @@ status-check:
 # that adapter's bytes. A hand-copied verdict is what 0.9.20 and 0.9.22 both were.
 findings:
 	. .venv/bin/activate && python tools/gen_findings.py
-	. .venv/bin/activate && python tools/gen_findings.py --json ../site/lib/findings.json
+	. .venv/bin/activate && python tools/gen_findings.py --json
 
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check

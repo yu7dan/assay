@@ -223,3 +223,25 @@ def test_a_closed_issue_is_not_recorded_as_a_verdict():
     assert "rebutted" in text.lower() or "rebuttal" in text.lower()
     for banned in ("acknowledged the finding", "has been rejected", "已被否决"):
         assert banned not in text
+
+
+def test_the_discovered_path_never_invents_a_site_directory(tmp_path):
+    """The regression this guard exists for: "not cloned" must not become "created".
+
+    Runs the real command with an override that points into a directory that does
+    not exist, then asserts the exit code *and* that no directory appeared.
+    """
+    import os
+    import subprocess
+    import sys as _sys
+
+    ghost = tmp_path / "not-a-repo" / "lib" / "findings.json"
+    env = {**os.environ, "ASSAY_SITE_JSON": str(ghost)}
+    result = subprocess.run(
+        [_sys.executable, str(ROOT / "tools" / "gen_findings.py"), "--json"],
+        cwd=ROOT, capture_output=True, text=True, env=env,
+    )
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert not ghost.parent.exists(), "the guard created the directory it was meant to refuse"
+    assert "site not cloned" in result.stderr or "does not exist" in result.stderr
