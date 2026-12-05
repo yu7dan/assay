@@ -83,16 +83,17 @@ When an earlier read's direction was overturned, it says that too. That is what 
 ## The record
 
 The recorder is scheduled twice a day (06:10 and 18:10 local, UTC+8 = 22:10
-and 10:10 UTC). Until 2026-12-03 it read a 30-subnet panel; since then the
-whole network (132 on 2026-12-04). A missed read is a missing row:
+and 10:10 UTC). Until 2026-12-03 it read a 30-subnet panel; since then it reads
+the whole network. A missed read is a missing row:
 [`/reports`](https://assay-bittensor.vercel.app/reports) prints the last
-successful read, and the raw CSV carries the gap. The window is 5.8 days across
-one panel change (30 → 130 → 132 subnets); a per-subnet direction is not a
-network trend.
+successful read, and the raw CSV carries the gap. The window is short and spans
+the panel's growth from 30 subnets to the whole network (two changes); a
+per-subnet direction is not a network trend. The generated series row above
+states the current counts.
 
 The `766 chain reads` in the status line is a **read count**, not a sample count.
-The sample count is the 68 subnets with a usable payout sample in the latest
-scan; `/reports` prints both the last successful read and the schema.
+The sample count is the `with a usable payout sample` figure in that row;
+`/reports` prints the schema version and the last successful read.
 
 The series is documented as `structure/1` in [`docs/SCHEMA.md`](docs/SCHEMA.md).
 That schema is a definition here and a string in the report, not a column on
@@ -107,13 +108,13 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->747<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
+| **Tests** | <!-- gen:tests -->748<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
 | **Commands** | <!-- gen:commands -->13<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
 | **Conformance** | `btauth/1` golden vectors match byte for byte |
 | **Real subnet findings** | SN34 `sybil_farm` 0.020 → **0.545 THROUGH** after the attack was split in two |
-| **Recorded series** | <!-- gen:series-row -->132 subnets read · 130 with at least three reads · 68 with a usable payout sample · 5.8 days · not enough for a trend conclusion<!-- /gen:series-row --> |
+| **Recorded series** | <!-- gen:series-row -->132 subnets read · 130 with at least three reads · 68 with a usable payout sample on 2026-12-04 · 5.8 days · not enough for a trend conclusion<!-- /gen:series-row --> |
 | **Findings** | [four rules where an adversary got THROUGH](docs/FINDINGS.md), each with the command that reproduces it |
 
 **What is *not* proven:** that any subnet has been made safer by this. There are no real users yet, and no subnet has changed a rule because of a report from this tool. It does not test whether your quality model is good. That is the honest state, and it is on the [status page](docs/STATUS.md) rather than buried here.
@@ -262,7 +263,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->assay 0.9.51 · 747 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.51 · 748 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The record is the commercial offer**: a
@@ -284,7 +285,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->747<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->748<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

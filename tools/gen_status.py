@@ -481,19 +481,35 @@ def build_reports_current() -> str:
     return "\n".join(lines)
 
 
-def usable_payout_sample() -> int | None:
-    """Subnets whose newest scan has a usable payout sample.
+def usable_payout_sample() -> tuple[int, str] | None:
+    """Subnets whose scan has a usable payout sample, and that scan's date.
 
-    This is the `sample_reliable` count the network report prints, taken from the
-    same `data/scan-*.json` that report is rendered from — not typed, and not the
-    series' "at least three reads" (a different question).
+    This is the `sample_reliable` count the network report prints, from the same
+    `data/scan-*.json` that report is rendered from — not typed, and not the
+    series' "at least three reads" (a different question). The scan is chosen to
+    match the series date when one exists, so the README cannot pair one day's
+    window with another day's sample count; if it cannot match, the date travels
+    into the row so the reader sees which read the count came from.
     """
     files = sorted((ROOT / "data").glob("scan-*.json"))
     if not files:
         return None
-    payload = json.loads(files[-1].read_text(encoding="utf-8"))
+    shape = series_shape()
+    series_date = None
+    if shape is not None:
+        stem = shape["csv"].stem  # series-YYYY-MM-DD
+        series_date = stem.split("-", 1)[1] if "-" in stem else None
+    chosen = files[-1]
+    if series_date:
+        same = [path for path in files if path.stem == f"scan-{series_date}"]
+        if same:
+            chosen = same[-1]
+    payload = json.loads(chosen.read_text(encoding="utf-8"))
     rows = payload.get("subnets") or []
-    return sum(1 for row in rows if row.get("sample_reliable"))
+    return (
+        sum(1 for row in rows if row.get("sample_reliable")),
+        chosen.stem.replace("scan-", ""),
+    )
 
 
 def build_readme_series_row() -> str:
@@ -513,7 +529,8 @@ def build_readme_series_row() -> str:
         f"{shape['readable']} with at least three reads",
     ]
     if usable is not None:
-        parts.append(f"{usable} with a usable payout sample")
+        count, date = usable
+        parts.append(f"{count} with a usable payout sample on {date}")
     parts += [f"{shape['days']} days", "not enough for a trend conclusion"]
     return " · ".join(parts)
 

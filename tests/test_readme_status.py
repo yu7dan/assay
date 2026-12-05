@@ -225,17 +225,41 @@ def test_ci_runs_the_check_that_keeps_the_pages_current():
 
 
 def test_the_series_row_counts_both_history_and_the_usable_sample():
-    """Two different questions, two different counts.
+    """Two different questions, two different counts — computed independently.
 
     `130 with at least three reads` is the series' own history threshold;
-    `68 with a usable payout sample` is the newest scan's `sample_reliable`
-    count, the same number the network report prints. The row used to say
-    "enough history" and "not enough for a trend" in one breath; both numbers
-    are generated, neither is typed.
+    `68 with a usable payout sample` is the scan's `sample_reliable` count. The
+    test reads the scan beside the series itself and sums it, so a
+    `usable_payout_sample()` that counted every row — or returned 0 — would fail
+    here rather than agreeing with itself.
     """
-    usable = gen_status.usable_payout_sample()
-    assert usable is not None, "data/scan-*.json is committed"
+    import json
+
+    shape = gen_status.series_shape()
+    series_date = shape["csv"].stem.replace("series-", "")
+    scan = gen_status.ROOT / "data" / f"scan-{series_date}.json"
+    assert scan.is_file(), f"no scan for the series date {series_date}"
+    rows = json.loads(scan.read_text(encoding="utf-8"))["subnets"]
+    expected = sum(1 for row in rows if row.get("sample_reliable"))
+    assert expected > 0
+
     row = gen_status.build_readme_series_row()
     assert "with at least three reads" in row
-    assert f"{usable} with a usable payout sample" in row
+    assert f"{expected} with a usable payout sample on {series_date}" in row
     assert "not enough for a trend conclusion" in row
+
+
+def test_the_usable_sample_is_the_scan_on_the_series_date():
+    """A future export that updates one file and not the other must not pair
+    one day's window with another day's sample count."""
+    shape = gen_status.series_shape()
+    series_date = shape["csv"].stem.replace("series-", "")
+    usable = gen_status.usable_payout_sample()
+    assert usable is not None
+    _count, scan_date = usable
+    scan = gen_status.ROOT / "data" / f"scan-{series_date}.json"
+    if scan.is_file():
+        assert scan_date == series_date
+    else:
+        # No same-day scan: the row still names the date it used.
+        assert f"on {scan_date}" in gen_status.build_readme_series_row()
