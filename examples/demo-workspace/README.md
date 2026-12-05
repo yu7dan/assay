@@ -12,24 +12,35 @@ It contains the SN22 subnet record, the `sn22_paid_volume` rule record, and one
 seven-scenario run. The run's `sybil_farm` row is `0.421875` against its own
 `0.40` line, so it is `THROUGH`.
 
-## Open it
+## Inspect it
 
 From the repository root:
-
-```sh
-cd examples/demo-workspace
-assay
-```
-
-The TUI opens this `.assay` workspace with `subnet 22`, `sn22_paid_volume`, and
-the last run already visible; no network scan is needed.
-
-Headless resume:
 
 ```sh
 assay resume examples/demo-workspace
 assay resume examples/demo-workspace --session "$(ls examples/demo-workspace/.assay/sessions | tail -1)"
 ```
+
+The first command prints the workspace/session plus `SN22 · sn22_paid_volume`
+and `3 record(s)`. The second shows the same state for a named session.
+
+## Open it in the TUI
+
+The TUI does not open a workspace just because `assay` starts in that directory.
+Start it, then open the demo explicitly:
+
+```sh
+cd examples/demo-workspace
+assay
+# at the : prompt
+:open .
+```
+
+On current main, `:open .` does not resume the persisted SN22 session and does
+not populate the rule/last-run panes; it reports
+`v0: no Session or discovery probe is wired; nothing was opened`. Use
+`assay resume examples/demo-workspace` above for the real state. Opening the
+persisted Session and refreshing rule/last run in the TUI lands with #52.
 
 ## Regenerate
 
