@@ -1,0 +1,90 @@
+{
+  "schema_version": "prereg/1",
+  "title": "Pre-registered tests",
+  "scope": "two claims: one about paid-set churn, one about the four reproduced rules; neither is a price, return or token forecast",
+  "disclaimer": "This is a public pre-registered test, not a forecast and not a product. It is not price, return or token advice and is not part of the commercial offer. Results are published in full, including misses and not_evaluable outcomes.",
+  "claims": [
+    {
+      "id": "paid-set-churn-2027-01-05",
+      "registered_at": "2026-12-05T07:28:13Z",
+      "claim": "At least 57 of the 68 subnets that had a usable payout sample on 2026-12-04 change their set of earning UIDs at least once between 2026-12-06 and 2027-01-05.",
+      "metric": "number of those 68 subnets with at least one change in the earning_uids set between adjacent successful reads inside the window (12-hour cadence; a missing read is not interpolated)",
+      "threshold": 57,
+      "comparison": ">=",
+      "window": {
+        "from": "2026-12-06T00:00:00Z",
+        "to": "2027-01-05T00:00:00Z"
+      },
+      "population": "the 68 sample_reliable subnets in data/scan-2026-12-04.json; the record stores UIDs, not hotkeys, so a re-registered UID counts as the same UID",
+      "derivation": "Adjacent reads between 2026-11-29T09:43Z and 2026-12-04T10:32Z show 57 of the 68 changed at least once. 'At least once' cannot be undone, so 57 is a floor, not a rate extrapolation.",
+      "source": {
+        "kind": "dataset",
+        "files": [
+          {
+            "path": "data/scan-2026-12-04.json",
+            "sha256": "12c626a98482f4cfe7ada279acf0c749fb928ad71869d825d79d24bde2410728"
+          },
+          {
+            "path": "reports/series-2026-12-04.csv",
+            "sha256": "fb76c7fe36c2763fe6044204febcfb7473d771b50f5e90c6ff5f9605ecbdebd5"
+          }
+        ]
+      },
+      "decision_rule": {
+        "met": "the 2027 series is readable and at least 57 of the 68 have at least one adjacent-read change inside the window",
+        "not_met": "fewer than 57 have such a change",
+        "not_evaluable": "the 2027 series is missing or has no adjacent successful reads for the window; a subnet whose intermediate reads are missing is not counted, and endpoints alone are not used"
+      },
+      "owner": "yu7dan",
+      "revised": []
+    },
+    {
+      "id": "four-rules-no-source-change-2027-01-05",
+      "registered_at": "2026-12-05T07:28:13Z",
+      "claim": "None of the four reproduced rules has a source or watched-param change between 2026-12-06 and 2027-01-05.",
+      "metric": "number of change entries in docs/evidence/rule-changes.jsonl for the four adapters inside the window",
+      "threshold": 0,
+      "comparison": "==",
+      "window": {
+        "from": "2026-12-06T00:00:00Z",
+        "to": "2027-01-05T00:00:00Z"
+      },
+      "population": "the four adapters in adapters/registry.json",
+      "derivation": "At registration each adapter's source sha256 and commit are fixed in the registry. P1b produces a change entry only between two successful reads; a failed read is a status event, not a change.",
+      "source": {
+        "kind": "rule_changes",
+        "registry": "adapters/registry.json",
+        "jsonl": "docs/evidence/rule-changes.jsonl",
+        "adapters": [
+          {
+            "id": "subnet_template",
+            "adapter_sha256": "7914149affe6036da2dd1126f5c5f4a4b4d6e14362f76cb79fe20e9071e0745a",
+            "source_commit": "539b77c30d60dea236ab1c48a3bde7f495caf516"
+          },
+          {
+            "id": "sn34_generator_pay",
+            "adapter_sha256": "0e1f4b179b0b20bbf5bda86eba7c38e648a8ab86a750248c6eb3b8a0fe66355c",
+            "source_commit": "5fd96727b8f41d8376348f6dd8a11cd5069bce45"
+          },
+          {
+            "id": "sn22_paid_volume",
+            "adapter_sha256": "375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39",
+            "source_commit": "dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff"
+          },
+          {
+            "id": "sn44_score_vision",
+            "adapter_sha256": "d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6",
+            "source_commit": "a21c7dd4028c311288d744978f30c7981ec84870"
+          }
+        ]
+      },
+      "decision_rule": {
+        "met": "zero change entries for the four adapters inside the window",
+        "not_met": "at least one change entry inside the window",
+        "not_evaluable": "any watched source is not ok/archived, an adapter is stale or unverified, or its source commit moved without re-review"
+      },
+      "owner": "yu7dan",
+      "revised": []
+    }
+  ]
+}

@@ -15,6 +15,8 @@ jobs:
         python: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the pre-registration validator reads the registration commit
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -29,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the pre-registration validator reads the registration commit
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -83,6 +87,9 @@ jobs:
       # still checked here.
       - name: Rule changes — the log matches its JSONL
         run: uv run python tools/gen_rule_changes.py --check
+
+      - name: Pre-registration — claims, attestations and results
+        run: uv run python tools/pre_registration.py --check
 
       - name: btauth/1 conformance
         run: uv run assay conformance
