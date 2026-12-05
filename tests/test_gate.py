@@ -63,7 +63,9 @@ def test_through_to_invalid_is_a_lost_measurement_and_fails_the_gate():
     assert result.rows[0].lost_measurement is True
     assert result.rows[0].fixed is False
     assert result.failed is True
-    assert "lost measurement" in G.render_comment(result)
+    comment = G.render_comment(result)
+    assert "lost measurement" in comment
+    assert "No new THROUGH" not in comment
 
 
 def test_a_base_missing_row_is_unknown_not_new_through():

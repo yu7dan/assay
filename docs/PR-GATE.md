@@ -49,31 +49,41 @@ jobs:
         with:
           enable-cache: true
 
-      # `assay gate` ships after 0.9.52; install the PR's own ref from git.
-      # Once a release carries `gate`, replace this with the pinned PyPI line.
+      # `assay gate` ships after 0.9.52. Pin ASSAY_REF to an assay tag or commit
+      # (not the subnet PR's head, which is a different repository). Once a
+      # release carries `gate`, replace this with the pinned PyPI line.
       - name: Environment
+        env:
+          ASSAY_REF: "v0.9.53"   # pin: an assay tag/SHA, never this PR's head
         run: |
           uv venv --python 3.12
-          uv pip install "assay-bittensor @ git+https://github.com/yu7dan/assay@${{ github.event.pull_request.head.sha }}"
+          uv pip install "assay-bittensor @ git+https://github.com/yu7dan/assay@${ASSAY_REF}"
 
       # The adapter as the base branch has it. Pass the ref through the
       # environment, never interpolated into the shell line.
       - name: Base adapter
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: git show "origin/$BASE_REF:path/to/adapter.py" > /tmp/base_adapter.py
+        run: |
+          git show "origin/$BASE_REF:path/to/adapter.py" > /tmp/base_adapter.py
+          echo "BASE_COMMIT=$(git rev-parse "origin/$BASE_REF")" >> "$GITHUB_ENV"
 
       - name: Gate
         run: |
           uv run assay gate \
             --base /tmp/base_adapter.py \
             --head path/to/adapter.py \
+            --base-ref "${{ github.base_ref }}" \
+            --head-ref "${{ github.head_ref }}" \
+            --base-commit "$BASE_COMMIT" \
+            --head-commit "${{ github.event.pull_request.head.sha }}" \
             --seed 0 \
             --comment gate.md \
             --json gate.json
 
+      # Forks get a read-only token; the gate still runs, the comment is skipped.
       - name: Comment
-        if: always() && hashFiles('gate.md') != ''
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('gate.md') != ''
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           path: gate.md
