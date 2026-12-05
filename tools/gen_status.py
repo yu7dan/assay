@@ -20,6 +20,15 @@ screens up, plus a third count in the Develop block. All three come from here no
 
 Only the text between the two marker pairs is touched, so prose can be edited
 freely without being clobbered.
+
+The markers are not the README's private property. `docs/checkpoint-1.md` — the
+record a judge reads before running anything, whose two evidence blocks this
+script already rendered — still printed `129 passing` in its Engineering-standard
+table while pytest collected 731, and `docs/subnets.md` told a reader who skipped
+the chain extra that "all 174 tests still pass". Both sentences are what a reader
+calibrates on, and both had drifted, because the number in them was typed. A
+page now quotes one through the same `<!-- gen:tests -->` marker the README uses
+and this script splices it wherever it appears, under `docs/` or above it.
 """
 
 from __future__ import annotations
@@ -62,13 +71,22 @@ BADGE = re.compile(r"(badge/tests-)(\d+)(%20passing)")
 #: count ("make test # 174 tests") further down, so the README disagreed with
 #: itself twice before a stranger had to. Derived here from the same sources the
 #: rest of this script uses; the judgement rows stay hand-written outside it.
-README_TESTS_OPEN = "<!-- gen:tests -->"
-README_MAKE_TESTS_OPEN = "<!-- gen:make-tests -->"
-README_COMMANDS_OPEN = "<!-- gen:commands -->"
-README_PIN_OPEN = "<!-- gen:pin -->"
 README_SERIES_ROW_OPEN = "<!-- gen:series-row -->"
 README_STATUS_OPEN = "<!-- gen:readme-status -->"
 README_STATUS_CLOSE = "<!-- /gen:readme-status -->"
+#: Every value a page may quote without typing it, by marker name. The README
+#: quotes the suite's size twice — in prose and beside `make test` — and the two
+#: are one number because they are one entry here.
+TYPED = {
+    "tests": lambda: str(test_count()),
+    "make-tests": lambda: str(test_count()),
+    "commands": lambda: str(len(commands())),
+    "pin": lambda: package_version(),
+    # One range, eight pages: the CI matrix is the only thing that has met an
+    # interpreter, so it is the only thing allowed to say which ones work.
+    "python": lambda: python_span(),
+    "python-badge": lambda: python_badge(),
+}
 #: The CI matrix is the evidence for the supported range, so it is the thing
 #: read. `pyproject.toml` only claims `>=3.10`; the matrix is what actually runs.
 CI = ROOT / ".github" / "workflows" / "assay.yml"
@@ -152,25 +170,64 @@ def docs_pages() -> int:
     return len(list((ROOT / "docs").glob("*.md"))) - 1  # STATUS.md is this page
 
 
+def ci_versions() -> list[str]:
+    """Every interpreter the compat job runs, in the matrix's own order."""
+    try:
+        text = CI.read_text()
+    except OSError:
+        return []
+    match = re.search(r"python:\s*\[([^\]]+)\]", text)
+    if not match:
+        return []
+    versions = [v.strip().strip("\"'") for v in match.group(1).split(",")]
+    return [v for v in versions if re.fullmatch(r"\d+\.\d+", v)]
+
+
 def python_range() -> str | None:
     """`3.10–3.13`, read off the CI matrix rather than remembered.
 
     Returns None when the matrix cannot be read, so the row is left out instead
     of asserting a range nothing backs up.
     """
-    try:
-        text = CI.read_text()
-    except OSError:
-        return None
-    match = re.search(r"python:\s*\[([^\]]+)\]", text)
-    if not match:
-        return None
-    versions = [v.strip().strip("\"'") for v in match.group(1).split(",")]
-    versions = [v for v in versions if re.fullmatch(r"\d+\.\d+", v)]
+    versions = ci_versions()
     if not versions:
         return None
     lo, hi = versions[0], versions[-1]
     return lo if lo == hi else f"{lo}–{hi}"
+
+
+def python_span() -> str:
+    """The supported range, or a stop — a marker cannot drop its own sentence.
+
+    Eight strings quoted this range by hand: the README's badge and its test
+    row, the status checklist, and five on the site — one of which said
+    `3.10 – 3.14` while every other said `3.10–3.13`, and no CI job runs 3.14.
+    They all quote this function now. `python_range` still returns None for a
+    page that would rather print no range than a stale one; a marker has no
+    such choice, so an unreadable matrix fails the build that would publish it.
+    """
+    span = python_range()
+    if span is None:
+        raise SystemExit(
+            "cannot read the Python matrix from .github/workflows/assay.yml — "
+            "the supported range has no evidence to print"
+        )
+    return span
+
+
+def python_badge() -> str:
+    """The README's Python badge, listing what the matrix runs.
+
+    It was typed as four versions beside a generated test count; a matrix that
+    gains an interpreter would have left the first badge in the README
+    advertising less than CI proves.
+    """
+    span = python_span()
+    listed = "%20%7C%20".join(ci_versions())
+    return (
+        '<img src="https://img.shields.io/badge/python-'
+        f'{listed}-e44a0a?style=flat" alt="Python {span.replace("–", " to ")}" />'
+    )
 
 
 def _newest_report(pattern: str) -> Path | None:
@@ -424,6 +481,37 @@ def build_reports_current() -> str:
     return "\n".join(lines)
 
 
+def usable_payout_sample() -> tuple[int, str] | None:
+    """Subnets whose scan has a usable payout sample, and that scan's date.
+
+    This is the `sample_reliable` count the network report prints, from the same
+    `data/scan-*.json` that report is rendered from — not typed, and not the
+    series' "at least three reads" (a different question). The scan is chosen to
+    match the series date when one exists, so the README cannot pair one day's
+    window with another day's sample count; if it cannot match, the date travels
+    into the row so the reader sees which read the count came from.
+    """
+    files = sorted((ROOT / "data").glob("scan-*.json"))
+    if not files:
+        return None
+    shape = series_shape()
+    series_date = None
+    if shape is not None:
+        stem = shape["csv"].stem  # series-YYYY-MM-DD
+        series_date = stem.split("-", 1)[1] if "-" in stem else None
+    chosen = files[-1]
+    if series_date:
+        same = [path for path in files if path.stem == f"scan-{series_date}"]
+        if same:
+            chosen = same[-1]
+    payload = json.loads(chosen.read_text(encoding="utf-8"))
+    rows = payload.get("subnets") or []
+    return (
+        sum(1 for row in rows if row.get("sample_reliable")),
+        chosen.stem.replace("scan-", ""),
+    )
+
+
 def build_readme_series_row() -> str:
     """The README's one-line series summary, counted from the committed export.
 
@@ -435,10 +523,16 @@ def build_readme_series_row() -> str:
     shape = series_shape()
     if shape is None:
         return "no export committed"
-    return (
-        f"{shape['subnets']} subnets, {shape['reads']} chain reads, "
-        f"{shape['days']}-day window, blocks {shape['block_first']:,} → {shape['block_last']:,}"
-    )
+    usable = usable_payout_sample()
+    parts = [
+        f"{shape['subnets']} subnets read",
+        f"{shape['readable']} with at least three reads",
+    ]
+    if usable is not None:
+        count, date = usable
+        parts.append(f"{count} with a usable payout sample on {date}")
+    parts += [f"{shape['days']} days", "not enough for a trend conclusion"]
+    return " · ".join(parts)
 
 
 def build_readme_status() -> str:
@@ -450,9 +544,7 @@ def build_readme_status() -> str:
         ("commands", str(len(commands()))),
         ("install it", f'`pip install "assay-bittensor=={version}"`'),
     ]
-    span = python_range()
-    if span:
-        cells.insert(2, ("python", f"{span}, CI on every one"))
+    cells.insert(2, ("python", f"{python_span()}, CI on every one"))
     lines = ["| | |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in cells]
     return "\n".join(lines)
@@ -524,7 +616,7 @@ def build_tiers() -> str:
             row.append(f" {mark} {value:.3f} ")
         lines.append("|" + "|".join(row) + "|")
     broken = {m: sum(1 for s, _ in table[m].values() if s != "PASS") for m in TIER_MECHS}
-    caption = "  ".join(f"`{m}`: {broken[m]} of {len(order)} broke" for m in TIER_MECHS)
+    caption = "  ".join(f"`{m}`: {broken[m]} of {len(order)} THROUGH" for m in TIER_MECHS)
     return "\n".join(lines) + "\n\n" + caption
 
 
@@ -642,6 +734,22 @@ def splice_inline(
     return pattern.sub(lambda _: f"{open_marker}{body}{close_marker}", text, count=1)
 
 
+def typed_marker(name: str) -> tuple[str, str]:
+    """The pair a page wraps a measured value in: `<!-- gen:tests -->731<!-- /gen:tests -->`."""
+    return f"<!-- gen:{name} -->", f"<!-- /gen:{name} -->"
+
+
+def render_inline(text: str) -> str:
+    """Splice every measured inline value this text holds a marker for.
+
+    A page that stops quoting a number is left alone rather than failed: the
+    marker is an invitation, and prose is free to say nothing.
+    """
+    for name, measure in TYPED.items():
+        text = splice_inline(text, *typed_marker(name), measure())
+    return text
+
+
 def render() -> str:
     text = PAGE.read_text()
     text = splice_inline(text, PANEL_OPEN, PANEL_CLOSE, build_panel_note())
@@ -651,15 +759,18 @@ def render() -> str:
     return text
 
 
-def render_loop() -> str:
+def render_loop() -> str | None:
     """docs/LOOP-STATE.md with its standing table derived, prose untouched."""
+    if LIVE_OPEN not in LOOP.read_text():
+        return None
     return splice(LOOP.read_text(), LIVE_OPEN, LIVE_CLOSE, build_live())
 
 
-def render_checkpoint() -> str:
+def render_checkpoint() -> str | None:
     """docs/checkpoint-1.md with both evidence blocks measured, prose untouched."""
-    text = CHECKPOINT.read_text()
-    text = splice(text, CP_RUN_OPEN, CP_RUN_CLOSE, build_cp_run(), CHECKPOINT)
+    if CP_RUN_OPEN not in CHECKPOINT.read_text():
+        return None
+    text = splice(CHECKPOINT.read_text(), CP_RUN_OPEN, CP_RUN_CLOSE, build_cp_run(), CHECKPOINT)
     return splice(text, CP_TIERS_OPEN, CP_TIERS_CLOSE, build_tiers(), CHECKPOINT)
 
 
@@ -676,20 +787,13 @@ def render_readme() -> str:
         text = BADGE.sub(
             lambda m: f"{m.group(1)}{test_count()}{m.group(3)}", text, count=1
         )
-    tests = str(test_count())
     text = splice_inline(
         text,
         README_SERIES_ROW_OPEN,
         README_SERIES_ROW_OPEN.replace("<!-- gen:", "<!-- /gen:"),
         build_readme_series_row(),
     )
-    for open_marker, value in (
-        (README_TESTS_OPEN, tests),
-        (README_MAKE_TESTS_OPEN, tests),
-        (README_COMMANDS_OPEN, str(len(commands()))),
-        (README_PIN_OPEN, package_version()),
-    ):
-        text = splice_inline(text, open_marker, open_marker.replace("<!-- gen:", "<!-- /gen:"), value)
+    text = render_inline(text)
     text = splice_optional(
         text, README_STATUS_OPEN, README_STATUS_CLOSE, build_readme_status()
     )
@@ -708,51 +812,78 @@ def render_reports_readme() -> str | None:
     )
 
 
+#: Every page a generator owns, by path. One table, because `--check` and the
+#: write path have to look at exactly the same set: they were two hand-kept
+#: lists, and a page that joined one of them is a page the other reports clean
+#: over without ever rendering it.
+RENDERERS = {
+    PAGE: render,
+    README: render_readme,
+    LOOP: render_loop,
+    CHECKPOINT: render_checkpoint,
+    REPORTS_README: render_reports_readme,
+}
+
+
+def render_page(path: Path) -> str | None:
+    """One page: its own rules first, then the inline markers every page shares.
+
+    `None` means this page's markers are gone and it is no longer generated.
+    """
+    own = RENDERERS[path]()
+    return None if own is None else render_inline(own)
+
+
+def marker_pages() -> list[Path]:
+    """Pages under `docs/` that quote a measured value and render no blocks.
+
+    Such a page is prose plus a marker, so it gets the same splice as the README
+    and needs no renderer of its own. The pages in `RENDERERS` are excluded: a
+    file with two writers is a file whose halves disagree.
+
+    A *pair* is what counts. Documentation about the mechanism also writes
+    `<!-- gen:tests -->` in a sentence, and a page that merely mentions the
+    marker is not a page that quotes a number.
+    """
+    pairs = [typed_marker(name) for name in TYPED]
+    return [
+        path
+        for path in sorted((ROOT / "docs").glob("*.md"))
+        if path not in RENDERERS
+        and any(
+            open_marker in path.read_text() and close_marker in path.read_text()
+            for open_marker, close_marker in pairs
+        )
+    ]
+
+
 def main(argv: list[str]) -> int:
-    fresh = render()
-    reports_readme = render_reports_readme()
-    readme = render_readme()
-    loop = render_loop() if LIVE_OPEN in LOOP.read_text() else None
-    checkpoint = render_checkpoint() if CP_RUN_OPEN in CHECKPOINT.read_text() else None
+    pages = {path: render_page(path) for path in RENDERERS}
+    pages.update({path: render_inline(path.read_text()) for path in marker_pages()})
+    stale = [
+        (path, want)
+        for path, want in pages.items()
+        if want is not None and path.read_text() != want
+    ]
     if "--check" in argv:
-        stale = [
-            path.relative_to(ROOT)
-            for path, want in (
-                (PAGE, fresh),
-                (README, readme),
-                (LOOP, loop),
-                (CHECKPOINT, checkpoint),
-                (REPORTS_README, reports_readme),
-            )
-            if want is not None and path.read_text() != want
-        ]
         if stale:
             print(
                 "out of date: "
-                + ", ".join(str(p) for p in stale)
+                + ", ".join(str(path.relative_to(ROOT)) for path, _ in stale)
                 + " — run python tools/gen_status.py"
             )
             return 1
         print(
-            "docs/STATUS.md, the README badge and status table, the loop's live "
-            "block and the checkpoint's evidence all match the tree"
+            f"{len(pages)} generated pages match the tree — "
+            + ", ".join(str(path.relative_to(ROOT)) for path in pages)
         )
         return 0
-
-    PAGE.write_text(fresh)
-    print(f"rewrote {PAGE.relative_to(ROOT)}")
-    if loop is not None and loop != LOOP.read_text():
-        LOOP.write_text(loop)
-        print(f"rewrote {LOOP.relative_to(ROOT)} (live block)")
-    if readme != README.read_text():
-        README.write_text(readme)
-        print(f"rewrote {README.relative_to(ROOT)} (test badge)")
-    if checkpoint is not None and checkpoint != CHECKPOINT.read_text():
-        CHECKPOINT.write_text(checkpoint)
-        print(f"rewrote {CHECKPOINT.relative_to(ROOT)} (evidence blocks)")
-    if reports_readme is not None and reports_readme != REPORTS_README.read_text():
-        REPORTS_README.write_text(reports_readme)
-        print(f"rewrote {REPORTS_README.relative_to(ROOT)} (start-here pointer)")
+    if not stale:
+        print(f"{len(pages)} generated pages already match the tree")
+    for path, want in stale:
+        assert want is not None
+        path.write_text(want)
+        print(f"rewrote {path.relative_to(ROOT)}")
     return 0
 
 

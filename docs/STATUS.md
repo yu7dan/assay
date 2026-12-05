@@ -16,10 +16,10 @@ their scoring logic.
 <!-- gen:stats -->
 | | |
 |---|---|
-| Version | v0.9.51 |
-| Tests | 721 passing |
-| Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `init` |
-| Docs pages | 15 |
+| Version | v0.9.52 |
+| Tests | 881 passing |
+| Commands | `run` · `consensus` · `list` · `scan` · `health` · `fidelity` · `check` · `rate` · `history` · `live` · `conformance` · `report` · `export` · `init` |
+| Docs pages | 21 |
 | Panel | 132 of 132 subnets · 766 chain reads since 2026-11-28 · `assay history` |
 <!-- /gen:stats -->
 
@@ -50,7 +50,7 @@ Same suite, same seeds, same evaluator noise — only the policy differs:
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
 | `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
 
-`naive_flat`: 6 of 7 broke  `quality_only`: 5 of 7 broke  `hardened`: 0 of 7 broke
+`naive_flat`: 6 of 7 THROUGH  `quality_only`: 5 of 7 THROUGH  `hardened`: 0 of 7 THROUGH
 <!-- /gen:tiers -->
 
 `quality_only` is the load-bearing row: a competent first-pass mechanism — honest
@@ -146,7 +146,7 @@ byte-for-byte. Correctness there is not a matter of opinion.
 ## Evidence F — a real subnet rule, from one file
 
 `assay check` takes a repository *or a single `.py` file`, imports the module,
-ranks the function that computes weight, and runs all seven adversaries against
+ranks the function that computes weight, and runs six scripted adversaries and an honest baseline against
 it. Four real subnets are reproduced verbatim in `examples/real/`: the official
 template pattern, ranked decay, SN22 (paid volume) and SN34 (generator pay).
 
@@ -209,7 +209,7 @@ the sentence above rather than in this one.
 - [x] composite GitHub Action, self-tested against a passing and a failing mechanism
 - [x] `assay report` for re-rendering saved runs
 - [x] CI gate that fails if a known-bad mechanism ever starts passing
-- [x] Python 3.10–3.13 matrix
+- [x] Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> matrix
 
 ## What's next
 

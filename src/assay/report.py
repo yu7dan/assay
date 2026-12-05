@@ -19,8 +19,24 @@ DIM = "\033[2m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
-STATUS_WIDTH = 7
+STATUS_WIDTH = 12
 NAME_WIDTH = 20
+
+#: The words a person reads. The machine-readable JSON keeps `PASS` / `FAIL` /
+#: `INVALID` in every verdict's `status`; this is the spelling for the table, the
+#: markdown report and the live marker. `NOT MODELLED` is the point of the third
+#: word: the harness refused to score a scenario, which is not the same defect as
+#: a broken run.
+VERDICT_LANGUAGE = {
+    "PASS": "HELD",
+    "FAIL": "THROUGH",
+    "INVALID": "NOT MODELLED",
+    "SKIP": "SKIP",
+}
+
+
+def word(status: str) -> str:
+    return VERDICT_LANGUAGE.get(status, status)
 #: Continuation lines under "      the edit: " — kept as a number next to the
 #: label so the two cannot drift apart.
 EDIT_INDENT = len("      the edit: ")
@@ -99,20 +115,12 @@ def render_table(report: Report, *, color: bool = True) -> str:
 
     for v in report.verdicts:
         status = v.status
-        if status == "PASS":
-            label, colour = "PASS", GREEN
-        elif status == "FAIL":
-            label, colour = "FAIL", RED
-        elif status == "INVALID":
-            # Not a skip: something was measured and it cannot be trusted. Shown
-            # in amber so it is neither mistaken for a pass nor for a failure.
-            label, colour = "INVALID", AMBER
-        else:
-            label, colour = "SKIP", DIM
+        colour = {"PASS": GREEN, "FAIL": RED, "INVALID": AMBER}.get(status, DIM)
+        label = word(status)
         # Pad to the column *before* painting: colour codes count as characters
-        # in a format spec, and "INVALID" is three wider than "PASS". Without
-        # this the value column drifts three places on every INVALID row — the
-        # one status a reader most needs to line up against its threshold.
+        # in a format spec, and "NOT MODELLED" is eight wider than "HELD". Without
+        # this the value column drifts on every INVALID row — the one status a
+        # reader most needs to line up against its threshold.
         badge = p.paint(f"{label:<{STATUS_WIDTH}}", colour)
         name = v.scenario[:NAME_WIDTH]
         # SKIP rows still show their number: informational scenarios exist to be
@@ -136,7 +144,7 @@ def render_table(report: Report, *, color: bool = True) -> str:
         lines.append("")
         lines.append(
             p.paint(
-                f"  {len(invalid)} scenario(s) could not be trusted, so were not passes:",
+                f"  {len(invalid)} scenario(s) were not modelled:",
                 AMBER,
             )
         )
@@ -155,10 +163,18 @@ def render_table(report: Report, *, color: bool = True) -> str:
     fails = report.failures
     if fails:
         lines.append("")
-        lines.append(p.paint(f"  {len(fails)} of {len(report.verdicts)} scenarios broke your mechanism:", RED))
+        lines.append(p.paint(f"  {len(fails)} of {len(report.verdicts)} scenarios measured past the line this project draws:", RED))
+        from .scenarios import titles as _titles
+
+        plain = _titles()
         for v in fails:
             lines.append("")
             lines.append(f"    {p.paint('✗', RED)} {v.scenario}  {p.paint('— ' + v.detail, DIM)}")
+            # The sentence `assay list` prints, repeated here: a FAIL row that
+            # shows only a criterion leaves a first-time reader to guess what the
+            # scenario was testing.
+            if v.scenario in plain:
+                lines.append(f"      {p.paint('what it asks:', DIM)} {plain[v.scenario]}")
             lines.append(f"      required: {v.criterion}   measured: {v.value:.3f}")
             if v.suggestion:
                 # Only present when the report was asked for suggestions. The
@@ -177,14 +193,29 @@ def render_table(report: Report, *, color: bool = True) -> str:
         lines.append("")
         lines.append(
             p.paint(
-                f"  nothing broke it, but {len(invalid)} of {len(report.verdicts)} "
-                "scenario(s) were not answered.",
+                f"  no scenario got through, but {len(invalid)} of {len(report.verdicts)} "
+                "scenario(s) were not modelled.",
                 AMBER,
             )
         )
     else:
         lines.append("")
-        lines.append(p.paint("  all scenarios held.", GREEN))
+        lines.append(p.paint("  all scenarios HELD.", GREEN))
+
+    # A non-zero exit with no explanation reads as "the install is broken" in a
+    # terminal and as "red build" in CI. Both readings are wrong, and the fix is
+    # one sentence plus the command that comes next.
+    code = report.exit_code()
+    lines.append("")
+    if code == 0:
+        lines.append(p.paint("  exit 0 — the tool ran; all seven scenarios HELD.", GREEN))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --diff before.json   # prove it stayed that way", DIM))
+    elif code == 1:
+        lines.append(p.paint("  exit 1 — the tool ran; at least one measured past the line this project draws.", AMBER))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --suggest   # the smallest edit each THROUGH row implies", DIM))
+    else:
+        lines.append(p.paint(f"  exit {code} — nothing was measured; this is the probe's limit, not a verdict.", AMBER))
+        lines.append(p.paint("  next:  assay run <mechanism.py> --help   # what the exit codes mean", DIM))
     lines.append("")
     return "\n".join(lines)
 
@@ -218,10 +249,10 @@ def render_markdown(
     lines.append("|---|---|---|---|")
     for v in report.verdicts:
         mark = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️", "INVALID": "⚠️"}.get(v.status, "?")
-        lines.append(f"| {mark} | `{v.scenario}` | {v.criterion} | `{v.value:.3f}` |")
+        lines.append(f"| {mark} {word(v.status)} | `{v.scenario}` | {v.criterion} | `{v.value:.3f}` |")
     lines.append("")
     if report.failures:
-        lines.append("## What broke")
+        lines.append("## What got through")
         lines.append("")
         for v in report.failures:
             lines.append(f"- **{v.scenario}** — {v.detail}")
@@ -230,7 +261,7 @@ def render_markdown(
                 lines.append(f"  - the edit: {v.suggestion}")
         lines.append("")
     else:
-        lines.append("All scenarios held.")
+        lines.append("All scenarios HELD.")
         lines.append("")
     if comparison is not None:
         lines += comparison.render_markdown()

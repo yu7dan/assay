@@ -15,6 +15,8 @@ jobs:
         python: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the pre-registration validator reads the registration commit
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -29,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the pre-registration validator reads the registration commit
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
@@ -42,6 +46,53 @@ jobs:
 
       - name: Unit tests
         run: uv run python -m pytest -q
+
+      # Every page that quotes a number is generated, and this is where that is
+      # enforced rather than remembered. Two docs pages merged on 2026-12-04 and
+      # `docs/STATUS.md` still said the tree had 16 of them, to nobody's notice:
+      # the check that catches it lived in a Makefile a person has to run. The
+      # site-coupled generators (`gen_site_facts`, `gen_findings`,
+      # `gen_studio_samples`) stay out — they read `../site`, which CI does not
+      # clone, and `make status-check` runs them where the two repos sit beside
+      # each other.
+      - name: Docs — generated pages match the tree
+        run: uv run python tools/gen_status.py --check
+
+      # The provenance page carries the sha256 of every reviewed adapter. It is
+      # generated from the registry and checked here so a changed adapter cannot
+      # leave a page naming bytes that no longer exist.
+      - name: Adapters — the page matches the registry hashes
+        run: uv run python tools/gen_adapters.py --check
+
+      # A rebase conflicted on the generated pages and the markers were committed.
+      # `gen_status --check` cannot see them — it only rewrites markers it
+      # recognises — so the pages "matched the tree" with `<<<<<<< HEAD` in the
+      # prose. This catches the markers themselves, on every tracked file.
+      - name: Guard — no committed conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then
+            echo "::error::conflict markers are committed"
+            exit 1
+          fi
+
+      # The findings page is generated from four real runs. Without the site repo
+      # cloned, `--check` verifies `docs/FINDINGS.md` and prints that the site copy
+      # was skipped — loudly, not silently: a guard that says nothing is a guard
+      # that is not there.
+      - name: Findings — the page matches the runs
+        run: uv run python tools/gen_findings.py --check
+
+      # The rule-change log is derived from its committed JSONL. With no site
+      # checkout the site copy is skipped, loudly; the markdown and CSV are
+      # still checked here.
+      - name: Rule changes — the log matches its JSONL
+        run: uv run python tools/gen_rule_changes.py --check
+
+      - name: Pre-registration — claims, attestations and results
+        run: uv run python tools/pre_registration.py --check
+
+      - name: Pre-registration — the page payload matches the claims
+        run: uv run python tools/gen_prereg.py --check
 
       - name: btauth/1 conformance
         run: uv run assay conformance
@@ -140,4 +191,4 @@ jobs:
           echo "failures=${{ steps.assay.outputs.failures }} passed=${{ steps.assay.outputs.passed }}"
           test "${{ steps.assay.outputs.failures }}" = "6"
           test "${{ steps.assay.outputs.passed }}" = "1"
-          grep -q "What broke" bad-report.md
+          grep -q "What got through" bad-report.md

@@ -1,7 +1,8 @@
 name: assay
 description: >-
-  Run the adversary library against a Bittensor subnet's incentive mechanism.
-  Fails the job when a scenario that used to hold starts breaking.
+  Run six scripted adversaries and an honest baseline against a Bittensor subnet's
+  scoring rule. Fails the job when a scenario that used to hold starts getting
+  through.
 author: yu7dan
 
 branding:
@@ -37,7 +38,7 @@ inputs:
     default: "."
   fail-on-regression:
     description: >-
-      "true" fails the job when any scenario FAILs. "false" reports only.
+      "true" fails the job when any scenario is THROUGH. "false" reports only.
     required: false
     default: "true"
   report-path:
@@ -47,10 +48,10 @@ inputs:
 
 outputs:
   failures:
-    description: Scenarios that broke the mechanism.
+    description: Scenarios that got through the line this project chose.
     value: ${{ steps.run.outputs.failures }}
   passed:
-    description: Scenarios that held.
+    description: Scenarios that stayed inside the line.
     value: ${{ steps.run.outputs.passed }}
   report:
     description: Path to the markdown report.
@@ -74,7 +75,7 @@ runs:
     - name: Run the adversary library
       id: run
       shell: bash
-      # `assay run` exits non-zero when a scenario breaks. That must not abort
+      # `assay run` exits non-zero when a scenario gets through. That must not abort
       # the step: the report and the counts are the point, and the gate is
       # applied deliberately at the end.
       run: |
@@ -101,13 +102,13 @@ runs:
         set -e
 
         {
-          echo "### assay — $FAILED of $((FAILED+PASSED)) scenarios broke the mechanism"
+          echo "### assay — $FAILED of $((FAILED+PASSED)) scenarios measured past the line this project chose"
           echo ""
           cat "${{ inputs.report-path }}"
         } >> "$GITHUB_STEP_SUMMARY"
 
         if [ "${{ inputs.fail-on-regression }}" = "true" ] && [ "$CODE" -ne 0 ]; then
-          echo "::error::$FAILED of $((FAILED+PASSED)) scenarios broke the mechanism. See the job summary."
+          echo "::error::$FAILED of $((FAILED+PASSED)) scenarios measured past the line this project chose. See the job summary."
           exit "$CODE"
         fi
-        echo "assay: $FAILED failed, $PASSED held"
+        echo "assay: $FAILED THROUGH, $PASSED HELD"

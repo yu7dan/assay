@@ -43,7 +43,7 @@ Boring is the feature. Everything below follows from it.
 
 | capability | what it answers |
 |---|---|
-| `assay run` | does my mechanism survive seven scripted adversaries? |
+| `assay run` | does my mechanism survive six scripted adversaries and an honest baseline? |
 | `assay consensus` | what can a hostile validator do to it? |
 | `assay scan` | which subnets look structurally fragile right now? |
 | `assay live` | what does one real subnet look like? |
@@ -51,8 +51,10 @@ Boring is the feature. Everything below follows from it.
 | `assay conformance` | does `btauth/1` match the published vectors? |
 | GitHub Action | run it on every mechanism PR, fail on regression |
 
-**Evidence:** 132 tests, Python 3.10–3.13, on PyPI, reward model verified against
-17 mainnet subnets (median TVD 0.001).
+**Evidence:** the test count on [`STATUS.md`](STATUS.md) — not repeated here, because
+this line said "132 tests" for five releases after the suite had tripled — across
+Python 3.10–3.13, on PyPI, reward model verified against 17 mainnet subnets (median
+TVD 0.001).
 
 **What is not proven:** that any subnet has been made safer by it. No real users
 yet. That is the gap between "works" and "matters".

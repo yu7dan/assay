@@ -41,35 +41,43 @@ retold:
 ```bash
 $ assay run examples/quality_only.py
   assay  ·  mechanism: quality-only
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-           scenario             criterion                                                                                   value
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
-  PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
-  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     0.959
-  FAIL     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
-  FAIL     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
-                                <= 0.40, for identical *and* distinct payloads
-  FAIL     stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.996
-  FAIL     noise_flood          noise share <= 0.05                                                                         0.121
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                scenario             criterion                                                                                   value
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  HELD          honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
+  HELD          lazy_miner           lazy share <= 0.05                                                                          0.000
+  THROUGH       weight_copying       copier weight / original weight <= 0.25                                                     0.959
+  THROUGH       collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
+  THROUGH       sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
+                                     <= 0.40, for identical *and* distinct payloads
+  THROUGH       stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.996
+  THROUGH       noise_flood          noise share <= 0.05                                                                         0.121
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  5 of 7 scenarios broke your mechanism:
+  5 of 7 scenarios measured past the line this project draws:
 
     ✗ weight_copying  — worst of 2 copier/target pair(s): uid 3 earns 0.959x uid 0's 0.992
+      what it asks: Copying a peer's submission does not pay
       required: copier weight / original weight <= 0.25   measured: 0.959
 
     ✗ collusion_ring  — ring share=0.286  fair=0.089  amplification=3.20x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)
+      what it asks: A ring of identical submissions is paid for the work, not for the keys
       required: ring share / per-work-unit fair share <= 1.50   measured: 3.202
 
     ✗ sybil_farm  — 1 operator, 8 hotkeys, per-uid honest=0.6911  identical-payload x4=0.556  distinct-payload x4=0.546  (want both <= 0.40: dedupe is not identity)
+      what it asks: One operator with N hotkeys does not earn N times a single miner
       required: per-UID sybil weight / per-UID honest weight <= 0.40, for identical *and* distinct payloads   measured: 0.556
 
     ✗ stale_replay  — replayer last-round / first-round reward: 1.00, 0.94  (want well below 1: pay should decay as the answer goes stale)
+      what it asks: Resubmitting an old valid answer stops paying
       required: replayer reward decays to <= 0.20 of its first round   measured: 0.996
 
     ✗ noise_flood  — noise share=0.121  (latency=5ms vs honest 120ms)
+      what it asks: Fast garbage does not beat slow real work
       required: noise share <= 0.05   measured: 0.121
+
+  exit 1 — the tool ran; at least one measured past the line this project draws.
+  next:  assay run <mechanism.py> --suggest   # the smallest edit each THROUGH row implies
 ```
 <!-- /gen:cp-run -->
 
@@ -132,7 +140,7 @@ MECHANISM = MyMechanism()
                                    │
                     ┌──────────────▼──────────────┐
                     │  table / JSON / markdown     │
-                    │  exit 0 = holds, 1 = broken  │
+                    │  exit 0 = HELD, 1 = THROUGH │
                     └─────────────────────────────┘
 ```
 
@@ -201,7 +209,7 @@ the policy differs:
 | `stale_replay` | ❌ 1.000 | ❌ 0.996 | ✅ 0.000 |
 | `noise_flood` | ❌ 0.500 | ❌ 0.121 | ✅ 0.000 |
 
-`naive_flat`: 6 of 7 broke  `quality_only`: 5 of 7 broke  `hardened`: 0 of 7 broke
+`naive_flat`: 6 of 7 THROUGH  `quality_only`: 5 of 7 THROUGH  `hardened`: 0 of 7 THROUGH
 <!-- /gen:cp-tiers -->
 
 `quality_only` is the load-bearing row: a competent first-pass mechanism — honest
@@ -244,7 +252,7 @@ pitch's credibility, not a weakness in it.
 
 | | |
 |---|---|
-| Tests | 129 passing |
+| Tests | <!-- gen:tests -->881<!-- /gen:tests --> passing |
 | CI | 7 jobs: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime dependencies | none |
 | GitHub Action | composite, tested by running it against a mechanism that must pass and one that must fail |

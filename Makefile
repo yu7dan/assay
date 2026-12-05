@@ -1,4 +1,4 @@
-.PHONY: status status-check site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check adapters adapters-check conflict-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -78,14 +78,70 @@ video-captures:
 status:
 	. .venv/bin/activate && python tools/gen_status.py
 
-# The site's home-page numbers, written from the newest health + scan snapshot.
-# Refuses to publish a snapshot older than three days: a stale front page is worse
-# than a failed deploy.
+# The site's home-page numbers, the cross-section every page reads, and the three
+# package numbers the site quotes (version, tests, commands — it said 721 while
+# this tree said 736, because a script a person ran had stopped being run).
+# Written from the newest health + scan + registry snapshots and from the same
+# functions STATUS.md is rendered from. Refuses to publish a snapshot older than
+# three days, or a cross-section that would put one day's scan columns under
+# another day's health rows.
 site-facts:
 	. .venv/bin/activate && python tools/gen_site_facts.py
 
-status-check:
+# The provenance page names the adapter bytes behind each reproduced rule. It is
+# written from `adapters/registry.json`, and the generator re-hashes every
+# adapter before writing: a registry hash that no longer matches the file is a
+# refusal, not a page with a fresh digest beside a stale claim.
+adapters:
+	. .venv/bin/activate && python tools/gen_adapters.py
+
+adapters-check:
+	. .venv/bin/activate && python tools/gen_adapters.py --check
+
+# A rebase conflicted on the generated pages and the markers were committed. A
+# marker inside a `<!-- gen:... -->` block is invisible to `gen_status --check`
+# (it only rewrites markers it recognises), so the page still "matches the tree"
+# while a reader meets `<<<<<<< HEAD` in prose. This catches it before a push.
+# The rule-change log's registry is refreshed by a person, not by CI: fetching
+# GitHub in a test would make a green build depend on the network. `--dry-run`
+# prints what a refresh would write; `--confirm-transcription` is the human
+# assertion that each adapter still expresses the fetched source.
+rule-changes-baseline:
+	. .venv/bin/activate && python tools/rule_changes_baseline.py --confirm-transcription
+
+rule-changes-baseline-dry:
+	. .venv/bin/activate && python tools/rule_changes_baseline.py --dry-run
+
+# Publish the rule-change log. `rule-changes` fetches (a person runs it);
+# `rule-changes-check` derives from the committed JSONL and never touches the
+# network, so CI can fail on a stale page.
+rule-changes:
+	. .venv/bin/activate && python tools/gen_rule_changes.py
+
+rule-changes-check:
+	. .venv/bin/activate && python tools/gen_rule_changes.py --check
+
+# Claims committed before their window closed, with a hash and a commit.
+pre-registration-check:
+	. .venv/bin/activate && python tools/pre_registration.py --check
+
+# The site payload for the Pre-registered tests page, derived from prereg/.
+prereg-site:
+	. .venv/bin/activate && python tools/gen_prereg.py
+
+prereg-site-check:
+	. .venv/bin/activate && python tools/gen_prereg.py --check
+
+conflict-check:
+	@if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then \
+	  echo "conflict markers are committed — resolve them before pushing" >&2; \
+	  exit 1; \
+	fi
+	@echo "no conflict markers"
+
+status-check: conflict-check rule-changes-check pre-registration-check prereg-site-check
 	. .venv/bin/activate && python tools/gen_status.py --check
+	. .venv/bin/activate && python tools/gen_adapters.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
 	. .venv/bin/activate && python tools/gen_studio_samples.py --check
@@ -95,7 +151,7 @@ status-check:
 # that adapter's bytes. A hand-copied verdict is what 0.9.20 and 0.9.22 both were.
 findings:
 	. .venv/bin/activate && python tools/gen_findings.py
-	. .venv/bin/activate && python tools/gen_findings.py --json ../site/lib/findings.json
+	. .venv/bin/activate && python tools/gen_findings.py --json
 
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check

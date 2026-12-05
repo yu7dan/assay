@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "assay-bittensor"
-version = "0.9.51"
-description = "Assay your subnet's incentive mechanism — find the gaming vectors before the judges do."
+version = "0.9.52"
+description = "Test a Bittensor subnet's scoring rule with seven scripted adversaries — before the miners do."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -38,6 +38,9 @@ Issues = "https://github.com/yu7dan/assay/issues"
 chain = ["bittensor>=11,<12", "python-socks[asyncio]>=2.4"]
 
 dev = ["pytest>=8"]
+# Optional: `assay report <adapter> --format pdf`. The HTML report and every
+# core command stay dependency-free; this extra supplies the PDF converter.
+pdf = ["weasyprint>=62"]
 
 [project.scripts]
 assay = "assay.cli:main"

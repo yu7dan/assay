@@ -16,13 +16,14 @@ others) instead of living in an email.
 > learn that was to launch the subnet and lose money finding out.
 >
 > So I wrote a harness instead. You describe the scoring rule as one Python adapter;
-> assay runs seven scripted adversaries against it — lazy miners, weight copiers,
-> collusion rings, Sybil farms, stale replays, noise floods, and an honest baseline —
+> assay runs six scripted adversaries against it — lazy miners, weight copiers,
+> collusion rings, Sybil farms, stale replays, noise floods — plus an honest baseline,
 > and reports which ones get through, with the measured ratio against the rule's own
 > threshold.
 >
-> It has found four defects in shipped subnet code, including the template the
-> Bittensor docs point new subnet owners at. That is the part I care about: the
+> It has found four defects in shipped subnet code, including the reference
+> subnet scaffold, archived by its maintainers in July. That is the part I care
+> about: the
 > tool's first useful outputs were about other people's code, not my own.
 >
 > I work alone on it. `assay` is the tool, on PyPI as `assay-bittensor`; as2ay is

@@ -25,10 +25,48 @@ change for that long.
 
 ```
 HOLDER: none
-SINCE:  2026-12-04 23:58
+SINCE:  2026-12-05 05:22
 ```
 
-Scope: released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
+Scope: released 2026-12-05 05:22 — the supported Python range gets one home.
+        It was typed eight times (README badge and test row, the status
+        checklist, five site strings) and one copy had drifted: the site's
+        installation table said `3.10 – 3.14`, which no CI job runs. It now comes
+        out of `python_range()`/`python_span()` in `tools/gen_status.py`, travels
+        into `site/lib/facts.json` as `python`, and the site reads `FACT_PYTHON`;
+        a test sweeps the site for a typed range, and an unreadable matrix fails
+        the page instead of blanking it. Same round: `/reports`' citation
+        `assay / assay` restored to `as2ay / assay` (the 12-04 wordmark sweep
+        collapsed the reading-side name into the tool), and three stale
+        sentences in `docs/LOOP-PROMPT.md` corrected — the panel has been
+        `--full-network` since 0.9.47, four shipped rules have real verdicts,
+        and the site's wordmark is `assay`. 743 tests, `make status-check` green
+        in a clean clone pair; site `866a4a2` + `04e39dc` deployed and read back.
+        No version bump: `src/` did not move.
+
+Scope: released 2026-12-05 04:00 — the guard, not the habit. Inline
+        `<!-- gen:tests -->` / `<!-- gen:pin -->` markers now work on any page
+        under `docs/`, so `docs/checkpoint-1.md` (the submission record) stops
+        printing `129 passing` at 731 collected, `docs/subnets.md` stops
+        promising "all 174 tests", and `docs/PUBLISHING.md` stops naming `0.8.0`
+        at PyPI 0.9.51; `tools/gen_status.py` renders one table of pages for
+        `--check` and for the write path, and the `verify` job runs the check,
+        so `docs/STATUS.md` saying 16 docs pages after two merged is a red
+        build. Same defect across the repo line: `site/lib/facts.json` said 721
+        tests while the tree said 731, because `site/scripts/sync-facts.mjs` was
+        a step a person ran; `tools/gen_site_facts.py` writes and checks it now
+        and the script is deleted. `dfee681`, site `78bb0e6` + `7fd1578`. No
+        version bump: `src/` did not move.
+
+Previous scope, released 2026-12-05 02:12 — the site's cross-section is
+        generated. Every page reads `site/lib/data/health-current.json`, written
+        by `tools/gen_site_facts.py` from the newest health + same-day scan +
+        registry passes; the dated imports, the supply page's 12-02 prose, the
+        typed hero card, the home x-ray's typed list and the board's stale block
+        went with it. `1c2acea`, site `98bbfba` + `8150bcd`. No version bump:
+        `src/` did not move.
+
+Previous scope, released 2026-12-04 23:58 — 0.9.51's sync and the studio's 390 table.
         The 22:05 claim went stale with its work committed (`41e0b57`) and its
         sync unfinished: the site's health panel, `facts.json`, `findings.json`
         and `studio-samples.json` were on disk and in no commit. They are

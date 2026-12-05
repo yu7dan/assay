@@ -1,8 +1,8 @@
 """The mechanism every subnet starts from: RaoFoundation's official template.
 
 This is not a strawman. It is `template/validator/reward.py` from
-`RaoFoundation/bittensor-subnet-template`, the repository the Bittensor docs
-point new subnet owners at, reproduced faithfully:
+`RaoFoundation/bittensor-subnet-template` — the reference scaffold for a new
+subnet, archived on 2026-07-10 and read-only since — reproduced faithfully:
 
     def reward(query: int, response: int) -> float:
         return 1.0 if response == query * 2 else 0

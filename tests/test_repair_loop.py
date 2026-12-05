@@ -85,10 +85,10 @@ def test_four_added_lines_move_two_verdicts_and_break_none(tmp_path):
     _write(adapter, REPAIRED)
     table = _run(adapter, "--diff", str(baseline))
 
-    assert "2 fixed · 0 broken" in table
+    assert "2 fixed · 0 THROUGH" in table
     # The row that must not move: one operator, eight hotkeys, no duplicate payload.
     # Read it out of the diff table, not the failure list above it — both mention
     # the scenario and only the diff prints a before and an after.
     diff = table[table.index("the repair, against"):]
     sybil = [ln for ln in diff.splitlines() if "sybil_farm" in ln]
-    assert sybil and sybil[0].count("FAIL") == 2, sybil
+    assert sybil and sybil[0].count("THROUGH") == 2, sybil

@@ -1,0 +1,15 @@
+{
+  "schema_version": "prereg/1",
+  "attestations": {
+    "paid-set-churn-2027-01-05": {
+      "registration_sha256": "d719024478e3c4ea0e4f17bfb93819a4c99a4efcbddfc5885f0a16d663b5bb09",
+      "registration_commit": "f2e0a9e21c510c4436a6494015fe1fce55a378ce",
+      "registered_at": "2026-12-05T07:28:13Z"
+    },
+    "four-rules-no-source-change-2027-01-05": {
+      "registration_sha256": "5247a6e2d580cee96abdb977028666285effb8c903738a81891810dd3656e035",
+      "registration_commit": "f2e0a9e21c510c4436a6494015fe1fce55a378ce",
+      "registered_at": "2026-12-05T07:28:13Z"
+    }
+  }
+}

@@ -26,7 +26,7 @@ carried them and both were wrong: the first said the film runs 2:41 (it runs
 3:30.73), and the second — written the same day by an assistant who took a
 reviewer's word instead of reading the file — put the gate at 1:40 and `assay
 rate` at 2:40. Frames say otherwise: 1:20 is the `honest_baseline` explanation
-(2.78 suppliers against a floor of 3.5) and 1:50 is `hardened` reporting 7 of 7;
+(2.78 suppliers against a floor of 3.5) and 1:50 is `hardened` reporting all seven scenarios HELD;
 the two `assay rate` scenes sit around 3:00–3:15.
 
 A table of seconds needs a render to keep it true, and the renderer is not in this
@@ -36,11 +36,11 @@ repository. So this lists the scenes in order and leaves the clock to the file.
 |---|---|---|
 | 1 | title | — |
 | 2 | one miner takes the whole reward | synthetic distribution |
-| 3 | seven adversaries, validator side, live chain data | — |
-| 4 | `assay run examples/winner_take_all.py` — one FAIL, six INVALID | real stdout |
+| 3 | six adversaries + honest baseline, validator side, live chain data | — |
+| 4 | `assay run examples/winner_take_all.py` — one THROUGH, six NOT MODELLED | real stdout |
 | 5 | why the baseline failed: 2.78 effective suppliers vs a floor of 3.5 | real stdout |
-| 6 | `assay run examples/hardened.py` — 7 of 7 held | real stdout |
-| 7 | what makes a pass meaningful — FAIL / INVALID / SKIP | — |
+| 6 | `assay run examples/hardened.py` — 7 of 7 HELD | real stdout |
+| 7 | what makes a pass meaningful — THROUGH / NOT MODELLED / SKIP | — |
 | 8 | `assay consensus` — validator-side capture | real stdout |
 | 9 | `assay scan` — live mainnet supply shapes | real stdout |
 | 10 | `assay scan` continued, on the largest subnets | real stdout |
