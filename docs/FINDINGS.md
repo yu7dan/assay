@@ -186,7 +186,7 @@ A one-sided assertion has exactly one flip point: the measured value. Raise the 
 
 ## Where the SN34 number stops being true
 
-The SN34 figure is the one most likely to be quoted as *"this subnet is broken"*, so its gaps belong on the page rather than in a footnote. Four constraints exist in the real deployment and none of them is modelled here:
+The SN34 figure is the one most likely to be misquoted, so its gaps belong on the page rather than in a footnote. Four constraints exist in the real deployment and none of them is modelled here:
 
 - **It is the generator lane only — 16% of emission.** The other 84% is King-of-the-Hill per modality (`KOTH_SPLIT`), a different mechanism with different adversaries. Nothing on this page says how the subnet's whole payout behaves.
 - **Registration and slot cost are not modelled.** Eight hotkeys cost TAO to register. If that cost exceeds the extra weight the farm earns, the ratio stands and the *economics* do not: an attacker who does the arithmetic would not run this farm.
@@ -208,4 +208,4 @@ git clone https://github.com/yu7dan/assay && cd assay
 assay run examples/real/subnet_template.py     # the first row above
 ```
 
-Exit codes: `0` all seven held, `1` something broke, `2` no scoring function found, `3` found but nothing measurable. A refusal is a result.
+Exit codes: `0` all seven held, `1` something got through, `2` no scoring function found, `3` found but nothing measurable. A refusal is a result.

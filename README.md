@@ -100,6 +100,11 @@ That schema is a definition here and a string in the report, not a column on
 every CSV row; `/reports` prints the schema version and the last successful read
 alongside the citation.
 
+The four watched rules and their source states are at
+[Changes in the four reproduced rules](https://assay-bittensor.vercel.app/changes);
+the two claims fixed before their window closed are at
+[Pre-registered tests](https://assay-bittensor.vercel.app/prereg).
+
 ---
 
 ## Evidence, not claims
@@ -170,7 +175,7 @@ Exit codes say **how much was measured**, not only whether something failed:
 | exit | meaning |
 |---|---|
 | `0` | seven scenarios ran and all held |
-| `1` | seven scenarios ran and something broke |
+| `1` | seven scenarios ran and at least one measured past the line |
 | `2` | no scoring function found |
 | `3` | found, and no honest answer — writes a scaffold, or refuses a `--diff` whose baseline was measured on another population |
 | `4` | found, the seven could not run, but the empty-submission probe answered |
@@ -198,7 +203,7 @@ Composite action, uv-cached, writes a markdown report into the job summary. Both
 
 ## The repair loop, in four commands
 
-A verdict that says *"this broke"* is half an answer. The other half is the edit,
+A verdict that says *"this got through"* is half an answer. The other half is the edit,
 and then the measurement that says the edit worked. This loop runs on the scaffold
 `assay init` writes, so it needs no subnet, no node and no account:
 
@@ -239,11 +244,11 @@ Three things to read out of that table, and one to read out of the code:
   0.242" and "the last round has to fall to 0.035"; it does not write the code.
   Anything claiming this tool repairs a mechanism by itself is overstating it.
 - **This is the scaffold, not a real subnet.** The loop measures that the harness
-  can tell a broken rule from a repaired one — that part is on screen. It is not
+  can tell a rule that got through from a repaired one — that part is on screen. It is not
   evidence that any subnet was changed, and no subnet has been changed.
 
 `tests/test_repair_loop.py` runs the whole loop — init-shaped rule, run, edit,
-diff — and fails if `2 fixed · 0 broken` stops being true.
+diff — and fails if `2 fixed · 0 THROUGH` stops being true.
 
 ## It refuses rather than guesses
 
@@ -256,7 +261,7 @@ A scanner that picks wrong and then reports *"all seven scenarios failed"* produ
 
 Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so the ranking cannot regress silently.
 
-**The bar is measured, not chosen.** A harness that substitutes its own constants manufactures defects — this nearly produced a false vulnerability report on SN22, where `MIN_SAMPLES` is 10 and the first run passed 3. Every threshold in a subnet adapter comes from the subnet's own source.
+**The bar is measured, not chosen.** A harness that substitutes its own constants manufactures findings — this nearly produced a false report on SN22, where `MIN_SAMPLES` is 10 and the first run passed 3. Every threshold in a subnet adapter comes from the subnet's own source.
 
 ---
 
