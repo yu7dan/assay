@@ -190,8 +190,8 @@ def _payload_schemas() -> dict[str, Any]:
                         "additionalProperties": False,
                         "properties": {
                             "scenario": {"type": "string"},
-                            "base": verdict,
-                            "head": verdict,
+                            "base": {"enum": ["HELD", "THROUGH", "NOT MODELLED", "SKIP", "NOT RUN"]},
+                            "head": {"enum": ["HELD", "THROUGH", "NOT MODELLED", "SKIP", "NOT RUN"]},
                             "new_through": {"type": "boolean"},
                             "fixed": {"type": "boolean"},
                             "still_through": {"type": "boolean"},
@@ -370,22 +370,27 @@ def from_dict(data: dict[str, Any]) -> Record:
     missing = _REQUIRED - set(data)
     if missing:
         raise ValueError(f"missing record fields: {sorted(missing)}")
+    for key in ("schema_version", "kind", "id", "created_at", "digest"):
+        if not isinstance(data[key], str):
+            raise ValueError(f"{key} must be a string, got {type(data[key]).__name__}")
     if data["schema_version"] != SCHEMA_VERSION:
         raise ValueError(f"schema_version must be {SCHEMA_VERSION!r}")
+    if not data["id"]:
+        raise ValueError("record id must not be empty")
     kind = data["kind"]
     if kind not in _PAYLOAD_BY_KIND:
         raise ValueError(f"unknown record kind: {kind!r}")
     return Record(
         kind=kind,
-        id=str(data["id"]),
-        created_at=str(data["created_at"]),
+        id=data["id"],
+        created_at=data["created_at"],
         payload=_decode(data["payload"], payload_type(kind)),
         provenance=_decode(data["provenance"], Provenance),
         source=_decode(data["source"], SourceMeta | None)
         if data.get("source") is not None
         else None,
-        schema_version=str(data["schema_version"]),
-        digest=str(data["digest"]),
+        schema_version=data["schema_version"],
+        digest=data["digest"],
     )
 
 

@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal, TypeAlias
 
 SCHEMA_VERSION = "record/1"
@@ -25,6 +26,7 @@ ProvenanceStatus: TypeAlias = Literal["ok", "renamed", "drifted", "unverified", 
 SourceLevel: TypeAlias = Literal["builtin", "user", "project", "package"]
 ProviderName: TypeAlias = Literal["builtin", "user", "project", "entry_points"]
 SubnetStatus: TypeAlias = Literal["active", "former", "unknown"]
+GateStatus: TypeAlias = Literal["HELD", "THROUGH", "NOT MODELLED", "SKIP", "NOT RUN"]
 DiffChange: TypeAlias = Literal[
     "new_through", "fixed", "still_through", "lost_measurement", "unchanged"
 ]
@@ -35,6 +37,7 @@ PROVENANCE_STATUSES = ("ok", "renamed", "drifted", "unverified", "stale")
 SOURCE_LEVELS = ("builtin", "user", "project", "package")
 PROVIDERS = ("builtin", "user", "project", "entry_points")
 SUBNET_STATUSES = ("active", "former", "unknown")
+GATE_STATUSES = ("HELD", "THROUGH", "NOT MODELLED", "SKIP", "NOT RUN")
 DIFF_CHANGES = (
     "new_through",
     "fixed",
@@ -83,12 +86,20 @@ def _need(value: object, allowed: tuple[str, ...], field: str) -> None:
 
 
 def _need_time(value: str | None, field: str) -> None:
-    if value is not None and not _RFC3339.match(value):
+    if value is None:
+        return
+    if not isinstance(value, str) or not _RFC3339.match(value):
         raise ValueError(f"{field} must be RFC3339, got {value!r}")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} is not a real date: {value!r}") from exc
+    if parsed.tzinfo is None:
+        raise ValueError(f"{field} must carry a timezone: {value!r}")
 
 
 def _need_hash(value: str | None, field: str) -> None:
-    if value is not None and value and not _HASH.match(value):
+    if value is not None and (not isinstance(value, str) or not _HASH.match(value)):
         raise ValueError(f"{field} must be a sha256 hex digest, got {value!r}")
 
 
@@ -102,6 +113,8 @@ class FileHash:
     def __post_init__(self) -> None:
         _need_hash(self.source, "files_sha256.source")
         _need_hash(self.chain, "files_sha256.chain")
+        if self.match != (self.source == self.chain):
+            raise ValueError("files_sha256.match must agree with the two hashes")
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,16 +225,32 @@ class FindingPayload:
 @dataclass(frozen=True, slots=True)
 class GateRow:
     scenario: str
-    base: VerdictStatus
-    head: VerdictStatus
+    base: GateStatus
+    head: GateStatus
     new_through: bool
     fixed: bool
     still_through: bool
     lost_measurement: bool
 
     def __post_init__(self) -> None:
-        _need(self.base, VERDICT_STATUSES, "gate.row.base")
-        _need(self.head, VERDICT_STATUSES, "gate.row.head")
+        _need(self.base, GATE_STATUSES, "gate.row.base")
+        _need(self.head, GATE_STATUSES, "gate.row.head")
+        expected = {
+            "new_through": self.base not in ("THROUGH", "NOT RUN")
+            and self.head == "THROUGH",
+            "fixed": self.base == "THROUGH" and self.head == "HELD",
+            "still_through": self.base == "THROUGH" and self.head == "THROUGH",
+            "lost_measurement": self.base == "THROUGH"
+            and self.head == "NOT MODELLED",
+        }
+        actual = {
+            "new_through": self.new_through,
+            "fixed": self.fixed,
+            "still_through": self.still_through,
+            "lost_measurement": self.lost_measurement,
+        }
+        if actual != expected:
+            raise ValueError(f"gate row flags do not match base/head: {actual} != {expected}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,6 +279,9 @@ class Fingerprint:
     def __post_init__(self) -> None:
         _need_hash(self.base_adapter_sha256, "fingerprint.base_adapter_sha256")
         _need_hash(self.head_adapter_sha256, "fingerprint.head_adapter_sha256")
+        lines = [line.scenario for line in self.lines]
+        if len(lines) != len(set(lines)) or set(lines) != set(self.scenarios):
+            raise ValueError("fingerprint scenarios and lines must name the same set once")
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,6 +292,18 @@ class GatePayload:
     failed: bool
     comparable: bool
     fingerprint: Fingerprint
+
+    def __post_init__(self) -> None:
+        comparable = all(
+            row.base != "NOT RUN" and row.head != "NOT RUN" for row in self.rows
+        )
+        if self.comparable != comparable:
+            raise ValueError("gate comparable must match whether every row ran")
+        failed = comparable and any(
+            row.new_through or row.lost_measurement for row in self.rows
+        )
+        if self.failed != failed:
+            raise ValueError("gate failed must be new THROUGH or lost measurement")
 
 
 @dataclass(frozen=True, slots=True)
@@ -311,6 +355,10 @@ class TableColumn:
     align: Literal["left", "right"] = "left"
     format: str = ""
 
+    def __post_init__(self) -> None:
+        if self.align not in ("left", "right"):
+            raise ValueError(f"table column align must be left/right, got {self.align!r}")
+
 
 @dataclass(frozen=True, slots=True)
 class TableRow:
@@ -320,10 +368,16 @@ class TableRow:
     links: tuple[Link, ...] = ()
 
     def __post_init__(self) -> None:
-        if self.status is not None:
-            _need(self.status, VERDICT_STATUSES, "table.row.status")
-            if not self.glyph:
-                object.__setattr__(self, "glyph", status_glyph(self.status))
+        if self.status is None:
+            if self.glyph:
+                raise ValueError("a table row without a status cannot carry a glyph")
+            return
+        _need(self.status, VERDICT_STATUSES, "table.row.status")
+        expected = status_glyph(self.status)
+        if self.glyph and self.glyph != expected:
+            raise ValueError(f"table row glyph must be {expected!r} for {self.status}")
+        if not self.glyph:
+            object.__setattr__(self, "glyph", expected)
 
 
 @dataclass(frozen=True, slots=True)
@@ -382,10 +436,16 @@ class BarView:
             raise ValueError("bar domain must be increasing")
         if not low <= self.value <= high:
             raise ValueError("bar value must fall inside its domain")
-        if self.status is not None:
-            _need(self.status, VERDICT_STATUSES, "bar.status")
-            if not self.glyph:
-                object.__setattr__(self, "glyph", status_glyph(self.status))
+        if self.status is None:
+            if self.glyph:
+                raise ValueError("a bar without a status cannot carry a glyph")
+            return
+        _need(self.status, VERDICT_STATUSES, "bar.status")
+        expected = status_glyph(self.status)
+        if self.glyph and self.glyph != expected:
+            raise ValueError(f"bar glyph must be {expected!r} for {self.status}")
+        if not self.glyph:
+            object.__setattr__(self, "glyph", expected)
 
 
 @dataclass(frozen=True, slots=True)
@@ -415,6 +475,10 @@ class NoticeView:
     level: Literal["info", "warn", "error"]
     text: str
     actions: tuple[Link, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.level not in ("info", "warn", "error"):
+            raise ValueError(f"notice level must be info/warn/error, got {self.level!r}")
 
 
 View: TypeAlias = TableView | SourceView | BarView | DiffView | NoticeView
@@ -505,6 +569,8 @@ __all__ = [
     "Fingerprint",
     "GatePayload",
     "GateRow",
+    "GateStatus",
+    "GATE_STATUSES",
     "Kind",
     "LineThreshold",
     "Link",

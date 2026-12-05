@@ -328,3 +328,116 @@ def test_json_is_canonical() -> None:
     text = dumps(_record("run"))
     assert text == dumps(loads(text))
     assert '": ' not in text and '", "' not in text
+
+
+def test_an_empty_hash_is_not_a_hash() -> None:
+    with pytest.raises(ValueError, match="sha256 hex digest"):
+        Provenance(adapter_sha256="")
+    with pytest.raises(ValueError, match="sha256 hex digest"):
+        FileHash(path="x.py", source="", chain="a" * 64, match=False)
+    with pytest.raises(ValueError, match="sha256 hex digest"):
+        Fingerprint(
+            assay_version="0.9.52",
+            seed=0,
+            sigma=0.12,
+            rule_commit=None,
+            base_ref=None,
+            head_ref=None,
+            base_adapter_sha256="",
+            head_adapter_sha256="b" * 64,
+            base_commit=None,
+            head_commit=None,
+            scenarios=(),
+            lines=(),
+            population="synthetic",
+            command="assay gate",
+        )
+
+
+def test_from_dict_does_not_coerce_types() -> None:
+    data = to_dict(_record("run"))
+    data["id"] = 123
+    with pytest.raises(ValueError, match="id must be a string"):
+        loads(json.dumps(data))
+
+
+def test_a_calendar_impossible_time_is_refused() -> None:
+    with pytest.raises(ValueError, match="not a real date"):
+        Provenance(checked_at="2026-99-99T00:00:00Z")
+    with pytest.raises(ValueError, match="not a real date"):
+        Record(
+            kind="run",
+            id="r",
+            created_at="2026-99-99T00:00:00Z",
+            payload=_record("run").payload,
+            provenance=PROV,
+        )
+
+
+def test_notice_level_and_column_align_are_checked_at_runtime() -> None:
+    with pytest.raises(ValueError, match="notice level"):
+        NoticeView(id="n", title="x", level="fatal", text="x")  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="column align"):
+        TableColumn("a", "A", align="center")  # type: ignore[arg-type]
+
+
+def test_a_view_cannot_invent_its_own_glyph() -> None:
+    with pytest.raises(ValueError, match="glyph must be"):
+        TableRow(("x",), status="THROUGH", glyph="✓")
+    with pytest.raises(ValueError, match="glyph must be"):
+        BarView(
+            id="b",
+            title="Bar",
+            label="x",
+            value=0.5,
+            threshold=0.4,
+            status="THROUGH",
+            glyph="✓",
+        )
+    with pytest.raises(ValueError, match="without a status"):
+        TableRow(("x",), glyph="✓")
+
+
+def test_file_hash_match_must_agree_with_the_hashes() -> None:
+    with pytest.raises(ValueError, match="match must agree"):
+        FileHash(path="x.py", source="a" * 64, chain="b" * 64, match=True)
+
+
+def test_gate_rows_must_match_their_base_and_head() -> None:
+    with pytest.raises(ValueError, match="flags do not match"):
+        GateRow("weight_copying", "HELD", "THROUGH", False, False, False, False)
+    with pytest.raises(ValueError, match="flags do not match"):
+        GateRow("weight_copying", "THROUGH", "NOT MODELLED", False, False, False, False)
+
+
+def test_gate_comparable_and_failed_are_not_free_flags() -> None:
+    row = GateRow("weight_copying", "HELD", "THROUGH", True, False, False, False)
+    payload = _record("gate").payload
+    assert isinstance(payload, GatePayload)
+    with pytest.raises(ValueError, match="comparable"):
+        GatePayload("base", "head", (row,), failed=False, comparable=False, fingerprint=payload.fingerprint)
+    with pytest.raises(ValueError, match="failed must be"):
+        GatePayload("base", "head", (row,), failed=False, comparable=True, fingerprint=payload.fingerprint)
+
+
+def test_fingerprint_scenarios_and_lines_must_agree() -> None:
+    payload = _record("gate").payload
+    assert isinstance(payload, GatePayload)
+    fp = payload.fingerprint
+    with pytest.raises(ValueError, match="same set"):
+        Fingerprint(
+            assay_version=fp.assay_version,
+            seed=fp.seed,
+            sigma=fp.sigma,
+            rule_commit=fp.rule_commit,
+            base_ref=fp.base_ref,
+            head_ref=fp.head_ref,
+            base_adapter_sha256=fp.base_adapter_sha256,
+            head_adapter_sha256=fp.head_adapter_sha256,
+            base_commit=fp.base_commit,
+            head_commit=fp.head_commit,
+            scenarios=fp.scenarios,
+            lines=fp.lines[:1],
+            population=fp.population,
+            command=fp.command,
+        )
