@@ -48,7 +48,7 @@
     },
     {
       "id": "sn34_generator_pay",
-      "label": "SN34 · BitMind",
+      "label": "SN34 · BitMind (archived)",
       "netuid": 34,
       "adapter": "examples/real/sn34_generator_pay.py",
       "adapter_sha256": "0e1f4b179b0b20bbf5bda86eba7c38e648a8ab86a750248c6eb3b8a0fe66355c",
@@ -81,6 +81,15 @@
         "checked_at": "2026-12-05T07:15:07Z",
         "last_success_at": "2026-12-05T07:15:07Z",
         "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 34,
+        "chain_name": "Yugos",
+        "chain_repo": "https://github.com/BitMind-AI/yugos",
+        "chain_commit": "1644773cc7619e630de45a85ee1262ccd737aaca",
+        "status": "drifted",
+        "detail": "on 2026-12-04 the chain github_repo for netuid 34 was BitMind-AI/yugos; this adapter reproduces the BitMind-AI/bitmind-subnet generator rule at 5fd96727, a different codebase (no rewards.py/KOTH_SPLIT), so the finding describes the archived BitMind rule, not current SN34",
+        "checked": "2026-12-05"
       }
     },
     {

@@ -11,7 +11,7 @@ Three words are used below, and the difference is the point: **HELD** is a scena
 | finding | adapter | what got through |
 |---|---|---|
 | [1. The archived template: three of seven assertions do not hold (our limits)](#1-the-archived-template-three-of-seven-assertions-do-not-hold-our-limits) | `subnet_template.py` | 3 of 7 |
-| [2. SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)](#2-sn34-s-generator-lane-one-operator-s-four-distinct-payload-hotkeys-reach-0-545-of-the-strongest-honest-miner-our-limit-0-40) | `sn34_generator_pay.py` | 1 of 7 |
+| [2. The archived BitMind generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)](#2-the-archived-bitmind-generator-lane-one-operator-s-four-distinct-payload-hotkeys-reach-0-545-of-the-strongest-honest-miner-our-limit-0-40) | `sn34_generator_pay.py` | 1 of 7 |
 | [3. SN22: one of seven assertions does not hold, and one is not scored (our limits)](#3-sn22-one-of-seven-assertions-does-not-hold-and-one-is-not-scored-our-limits) | `sn22_paid_volume.py` | 1 of 7 |
 | [4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)](#4-sn44-a-stale-replay-reaches-6-the-strongest-honest-miner-measured-our-limit-0-20) | `sn44_score_vision.py` | 2 of 7 |
 
@@ -53,11 +53,11 @@ The criterion and its limit are ours, not the subnet's.
 - `sybil_farm` — 3 honest miners, 4 cloned-payload hotkeys, 4 distinct-payload hotkeys; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
 - `stale_replay` — 3 honest miners, 2 replayers; 6 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
 
-## 2. SN34's generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)
+## 2. The archived BitMind generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)
 
-*Source rule:* `BitMind-AI/bitmind-subnet (SN34), generator lane`
+*Source rule:* `BitMind-AI/bitmind-subnet (archived generator lane); SN34 on chain now points to BitMind-AI/yugos`
 
-The rule multiplies a pass rate by a volume curve and by a model-price multiplier: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03). The adapter holds that multiplier constant across UIDs, so this row is about pass_rate and volume, not about price — whether the price term is itself gameable is a separate question this page does not answer.
+This is the BitMind generator rule at commit 5fd96727, not the rule netuid 34 pointed at on 2026-12-04: the chain's github_repo for SN34 is BitMind-AI/yugos, a different codebase (its scoring modules are not this reward function), so this row measures the archived BitMind rule and does not describe current SN34. Within that rule: pass_rate × (min(v,10) + log2(v-9)) × sqrt(price / 0.03); the adapter holds the price multiplier constant across UIDs, so this row is about pass_rate and volume, not about price.
 
 ```
 assay run examples/real/sn34_generator_pay.py

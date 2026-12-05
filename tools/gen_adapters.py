@@ -84,6 +84,11 @@ def render(payload: Mapping, *, root: Path = ROOT, verify: bool = True) -> str:
             )
         source = adapter.get("source") or {}
         label = adapter.get("id") or adapter.get("label") or ""
+        provenance = adapter.get("provenance") or {}
+        if provenance:
+            chain = f"{provenance.get('status', '—')}: {provenance.get('chain_repo', '')}".strip(": ")
+        else:
+            chain = "—"
         rows.append(
             "| "
             + " | ".join(
@@ -93,6 +98,7 @@ def render(payload: Mapping, *, root: Path = ROOT, verify: bool = True) -> str:
                     f"`{recorded}`",
                     f"`{_cell(source.get('commit'))}`",
                     _cell(adapter.get("reviewed_at")),
+                    _cell(chain),
                 )
             )
             + " |"
@@ -110,8 +116,8 @@ def render(payload: Mapping, *, root: Path = ROOT, verify: bool = True) -> str:
         "\n"
         f"Schema `{schema}` · {watched} watched of {panel} subnets · as of {as_of}.\n"
         "\n"
-        "| netuid | adapter | sha256 | source commit | reviewed_at |\n"
-        "|---|---|---|---|---|\n"
+        "| netuid | adapter | sha256 | source commit | reviewed_at | chain |\n"
+        "|---|---|---|---|---|---|\n"
         + "\n".join(rows)
         + "\n"
         "\n"

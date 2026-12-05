@@ -238,14 +238,22 @@ def test_the_series_row_counts_both_history_and_the_usable_sample():
     shape = gen_status.series_shape()
     series_date = shape["csv"].stem.replace("series-", "")
     scan = gen_status.ROOT / "data" / f"scan-{series_date}.json"
-    assert scan.is_file(), f"no scan for the series date {series_date}"
+    if scan.is_file():
+        chosen_date = series_date
+    else:
+        # The generator falls back to the newest scan when the series has no
+        # same-day scan; the row must then name the date it used.
+        scans = sorted((gen_status.ROOT / "data").glob("scan-*.json"))
+        assert scans, "data/ has no scan at all"
+        scan = scans[-1]
+        chosen_date = scan.stem.replace("scan-", "")
     rows = json.loads(scan.read_text(encoding="utf-8"))["subnets"]
     expected = sum(1 for row in rows if row.get("sample_reliable"))
     assert expected > 0
 
     row = gen_status.build_readme_series_row()
     assert "with at least three reads" in row
-    assert f"{expected} with a usable payout sample on {series_date}" in row
+    assert f"{expected} with a usable payout sample on {chosen_date}" in row
     assert "not enough for a trend conclusion" in row
 
 
