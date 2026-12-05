@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import hashlib
 import json
 import os
 import pathlib
@@ -66,7 +67,12 @@ def site_json_path() -> pathlib.Path | None:
     """Where the site's copy lives, if it is cloned beside us (#22's rule)."""
     override = os.environ.get("ASSAY_SITE_JSON")
     if override:
-        return pathlib.Path(override)
+        path = pathlib.Path(override)
+        if not path.parent.is_dir():
+            raise FileNotFoundError(
+                f"ASSAY_SITE_JSON points into a directory that does not exist: {path.parent}"
+            )
+        return path
     for name in ("site", "assay-site"):
         candidate = ROOT.parent / name / "lib" / "rule-changes.json"
         if candidate.parent.is_dir():
@@ -131,8 +137,12 @@ def _key(row: dict) -> tuple:
         return ("status", row["adapter_id"], row.get("observed_at"),
                 (row.get("source") or {}).get("sha256"), (row.get("source") or {}).get("state"))
     change = row.get("change") or {}
+    params = hashlib.sha256(
+        json.dumps([change.get("params_before"), change.get("params_after")],
+                   sort_keys=True, ensure_ascii=False, default=str).encode()
+    ).hexdigest()
     return ("change", row["adapter"]["id"], row.get("observed_at"),
-            change.get("source_after"), change.get("kind"), change.get("params_changed"))
+            change.get("source_after"), change.get("kind"), change.get("params_changed"), params)
 
 
 def _data_rows(report: dict) -> list[dict]:
@@ -178,6 +188,8 @@ def load_jsonl(path: pathlib.Path = JSONL) -> dict:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     meta = next(row for row in rows if row.get("kind") == "meta")
     data = [row for row in rows if row.get("kind") in ("status", "change")]
+    for row in data:
+        R.validate_entry(row)
     return {
         "schema_version": meta["schema_version"],
         "coverage": meta["coverage"],
@@ -226,9 +238,15 @@ def _change_words(change: dict) -> str:
     return "source changed; watched params unchanged"
 
 
+def _latest_success_date(report: dict) -> str:
+    stamps = [event.get("last_success_at") or "" for event in report.get("status", [])]
+    latest = max(stamps, default="")
+    return (latest[:10] if latest else report["coverage"].get("as_of", "the latest read"))
+
+
 def render_markdown(report: dict) -> str:
     coverage = report["coverage"]
-    date = coverage.get("as_of", "the latest read")
+    date = _latest_success_date(report)
     lines = [f"# {TITLE}", ""]
     lines.append(
         f"**Coverage:** {coverage['watched']} watched of {coverage['panel']} subnets. "
@@ -345,7 +363,7 @@ def site_payload(report: dict) -> dict:
             None
             if report.get("coverage_incomplete") or report["entries"]
             else EMPTY.format(
-                date=report["coverage"].get("as_of", "the latest read"),
+                date=_latest_success_date(report),
                 rest=report["coverage"]["panel"] - report["coverage"]["watched"],
             )
         ),
@@ -400,7 +418,11 @@ def check() -> int:
         problems.append(f"{MARKDOWN} is stale — run `make rule-changes`")
     if CSV.read_text(encoding="utf-8") != render_csv(report):
         problems.append(f"{CSV} is stale — run `make rule-changes`")
-    target = site_json_path()
+    try:
+        target = site_json_path()
+    except FileNotFoundError as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 1
     if target is None or not target.exists():
         print("skipped: site not cloned at ../site or ../assay-site")
     elif target.read_text(encoding="utf-8") != json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n":

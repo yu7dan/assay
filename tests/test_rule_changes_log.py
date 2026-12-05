@@ -175,16 +175,8 @@ def test_write_advances_the_registry_so_the_change_is_reported_once(registry, tm
     assert again["entries"] == []
 
 
-def test_payload_without_a_site_sibling_is_skipped(monkeypatch, tmp_path):
+def test_a_bad_site_override_is_an_error_not_a_skip(monkeypatch, tmp_path):
+    """A mistyped override must not look like "no site cloned"."""
     monkeypatch.setenv("ASSAY_SITE_JSON", str(tmp_path / "missing" / "rule-changes.json"))
-    report = build(json.loads((ROOT / "adapters" / "registry.json").read_text()), same_as_baseline)
-    G.write_all(
-        report,
-        jsonl=tmp_path / "rule-changes.jsonl",
-        markdown=tmp_path / "CHANGES.md",
-        csv_path=tmp_path / "rule-changes.csv",
-        site_json=None,
-        registry_path=tmp_path / "registry.json",
-        advance=False,
-    )
-    assert not (tmp_path / "missing" / "rule-changes.json").exists()
+    with pytest.raises(FileNotFoundError):
+        G.site_json_path()
