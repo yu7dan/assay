@@ -39,7 +39,7 @@ uvx --from assay-bittensor assay run subnet_template.py
 Control group, same binary:
 curl -O https://raw.githubusercontent.com/yu7dan/assay/main/examples/hardened.py
 uvx --from assay-bittensor assay run hardened.py
--> 7 of 7 held
+-> all seven scenarios HELD
 
 Completion stops at 90: the ecosystem and contract-address fields do not apply to
 an off-chain tool, and no X account exists. Nothing on this page is blank by

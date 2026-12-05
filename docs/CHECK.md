@@ -56,9 +56,9 @@ why.
 | 3 | a function was found but could not be reproduced | edit `assay_adapter.py`, which exit 3 writes for you |
 
 **Exit 3 is the important one.** It means the scanner found something plausible
-and then discovered it could not call it correctly. Reporting "your mechanism
-failed seven of seven" at that point would be the most misleading output this
-tool could produce, so it refuses instead.
+and then discovered it could not call it correctly. Reporting that all seven
+scenarios measured past the line at that point would be the most misleading
+output this tool could produce, so it refuses instead.
 
 Real reasons a scan ends at exit 3, from actually running it:
 
