@@ -61,8 +61,20 @@ class AssayTui(App[None]):
         background: $boost;
         color: $text-muted;
     }
+    #pane-tabs {
+        height: 1;
+        padding: 0 1;
+        display: none;
+        background: $boost;
+        color: $text-muted;
+    }
     #body {
         height: 1fr;
+    }
+    #compact-source {
+        display: none;
+        height: 1fr;
+        padding: 1 2;
     }
     #navigator {
         width: 30;
@@ -206,12 +218,14 @@ class AssayTui(App[None]):
     # ---------------------------------------------------------------- layout
     def compose(self) -> ComposeResult:
         yield HeaderWidget(id="app-header")
+        yield Static("", id="pane-tabs")
         with Horizontal(id="body"):
             yield NavigatorWidget(id="navigator")
             with Vertical(id="rule-pane"):
                 yield SourceWidget(id="source")
                 yield TableWidget(id="table")
                 yield BarWidget(id="bar")
+        yield SourceWidget(id="compact-source")
         with VerticalScroll(id="detail"):
             yield SourceWidget(id="detail-source")
             yield NoticeWidget(id="detail-notice")
@@ -242,22 +256,28 @@ class AssayTui(App[None]):
             detail = self.query_one("#detail", VerticalScroll)
             source = self.query_one("#source", SourceWidget)
             detail_source = self.query_one("#detail-source", SourceWidget)
+            compact_source = self.query_one("#compact-source", SourceWidget)
+            tabs = self.query_one("#pane-tabs", Static)
         except Exception:
             return
         notice = self.query_one("#detail-notice", NoticeWidget)
         if self.compact:
-            body.styles.display = "block" if self.pane != "detail" else "none"
+            tabs.styles.display = "block"
+            body.styles.display = "block" if self.pane in {"navigator", "rule"} else "none"
             detail.styles.display = "block" if self.pane == "detail" else "none"
+            compact_source.styles.display = "block" if self.pane == "source" else "none"
             navigator.styles.display = "block" if self.pane == "navigator" else "none"
             rule.styles.display = "block" if self.pane == "rule" else "none"
             source.styles.display = "none"
-            detail_source.styles.display = "block" if self.pane == "detail" else "none"
+            detail_source.styles.display = "none"
             notice.styles.display = "none"
         else:
+            tabs.styles.display = "none"
             body.styles.display = "block"
             detail.styles.display = "block"
             navigator.styles.display = "block"
             rule.styles.display = "block"
+            compact_source.styles.display = "none"
             source.styles.display = "block"
             detail_source.styles.display = "none"
             notice.styles.display = "block"
@@ -302,6 +322,7 @@ class AssayTui(App[None]):
         if not self.is_mounted:
             return
         self._render_header()
+        self._render_tabs()
         self._render_navigator()
         self._render_rule()
         self._render_detail()
@@ -327,6 +348,19 @@ class AssayTui(App[None]):
         if self.read_only:
             text += " · read-only"
         self.query_one("#app-header", HeaderWidget).update(text)
+
+    def _render_tabs(self) -> None:
+        if not self.compact:
+            return
+        labels = [("rule", "rule"), ("source", "source"), ("detail", "detail")]
+        if self.pane == "navigator":
+            labels.insert(0, ("navigator", "nav"))
+        body = Text()
+        for index, (key, label) in enumerate(labels):
+            if index:
+                body.append(" · ")
+            body.append(label, style="reverse" if self.pane == key else "")
+        self.query_one("#pane-tabs", Static).update(body)
 
     def _render_navigator(self) -> None:
         # The tag is display-only; the navigator keeps every subnet.
@@ -388,15 +422,17 @@ class AssayTui(App[None]):
 
     def _render_detail(self) -> None:
         detail_source = self.query_one("#detail-source", SourceWidget)
+        compact_source = self.query_one("#compact-source", SourceWidget)
         notice = self.query_one("#detail-notice", NoticeWidget)
         diff = self.query_one("#detail-diff", DiffWidget)
         meta = self.query_one("#detail-meta", Static)
 
         source_view = self._view(SourceView)
         if source_view is not None and self.compact:
-            detail_source.update_view(source_view, no_color=self.no_color)
+            compact_source.update_view(source_view, no_color=self.no_color)
         else:
-            detail_source.update("")
+            compact_source.update("")
+        detail_source.update("")
 
         notice_view = self._view(NoticeView)
         diff_view = self._view(DiffView)
@@ -429,6 +465,8 @@ class AssayTui(App[None]):
         lines.append("adapter 375f4e5f…\n")
         if self._last_record is not None:
             lines.append(f"run     {self._last_record.id} · record saved\n")
+        elif self.session is not None and self.session.last_run is not None:
+            lines.append(f"run     {self.session.last_run.rule_id} · last run · {len(self.session.last_run.verdicts)} rows\n")
         else:
             lines.append("run     none yet\n")
         lines.append("not modelled  weight_copying (no payload assignment)\n")
@@ -455,7 +493,7 @@ class AssayTui(App[None]):
         if self.read_only:
             trust = "read-only workspace; no journal"
         text = f"{mode} · {pane} · {trust}"
-        if self._last_record is not None:
+        if self._last_record is not None or (self.session is not None and self.session.last_run is not None):
             text += " · last run 7 rows"
         else:
             text += " · no run"
@@ -508,7 +546,7 @@ class AssayTui(App[None]):
             return
 
     def action_cycle_pane(self) -> None:
-        order = ["navigator", "rule", "detail"]
+        order = ["navigator", "rule", "source", "detail"]
         self.pane = order[(order.index(self.pane) + 1) % len(order)]
         self._render_all()
 

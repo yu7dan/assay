@@ -77,6 +77,10 @@ def test_80_is_one_pane_and_tab_cycles() -> None:
             assert app.pane == "rule"
             assert app.query_one("#rule-pane").styles.display == "block"
             assert app.query_one("#navigator").styles.display == "none"
+            assert "source" in _text(app.query_one("#pane-tabs"))
+            await pilot.press("tab")
+            assert app.pane == "source"
+            assert app.query_one("#compact-source").styles.display == "block"
             await pilot.press("tab")
             assert app.pane == "detail"
             assert app.query_one("#detail").styles.display == "block"
@@ -111,6 +115,8 @@ def test_line_moves_but_measured_does_not() -> None:
             await pilot.pause()
             before = views_for_line(app.line)
             before_measured = before.views[1].rows[4].cells[2]  # type: ignore[union-attr]
+            await pilot.press("tab")
+            assert app.pane == "source"
             await pilot.press("tab")
             assert app.pane == "detail"
             await pilot.press("tab")
@@ -289,8 +295,10 @@ def test_compact_detail_carries_source_and_not_modelled() -> None:
         async with app.run_test(size=(80, 24)) as pilot:
             await pilot.pause()
             await pilot.press("tab")
+            assert app.pane == "source"
+            assert "weights.py" in _text(app.query_one("#compact-source"))
+            await pilot.press("tab")
             assert app.pane == "detail"
-            assert "weights.py" in _text(app.query_one("#detail-source"))
             assert "weight_copying" in _text(app.query_one("#detail-meta"))
 
     _run(check())
