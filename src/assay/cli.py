@@ -14,7 +14,14 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, conformance, diff as diff_mod, report as report_mod, runner
+from . import (
+    __version__,
+    conformance,
+    deliverables,
+    diff as diff_mod,
+    report as report_mod,
+    runner,
+)
 from .mechanism import load_mechanism
 from .scenarios import ALL_SCENARIOS
 
@@ -291,12 +298,37 @@ def _build_parser() -> argparse.ArgumentParser:
     conf.add_argument("--no-color", action="store_true")
 
     rep = sub.add_parser(
-        "report", help="re-render a saved JSON report as a table or markdown"
+        "report",
+        help="run an adapter into an HTML/PDF report, or re-render a saved JSON report",
     )
-    rep.add_argument("path", help="path to a JSON report written by `assay run -f json`")
-    rep.add_argument("--format", "-f", choices=["table", "markdown", "json"], default="markdown")
+    rep.add_argument(
+        "path",
+        help="adapter .py for html/pdf/table/markdown/json, or a JSON report "
+        "written by `assay run -f json`",
+    )
+    rep.add_argument(
+        "--format",
+        "-f",
+        choices=["table", "markdown", "json", "html", "pdf"],
+        default="markdown",
+    )
+    rep.add_argument("--seed", type=int, default=0, help="seed for an adapter run")
+    rep.add_argument(
+        "--sigma", type=float, default=0.12, help="evaluator noise for an adapter run"
+    )
     rep.add_argument("--out", "-o", help="write to this file instead of stdout")
     rep.add_argument("--no-color", action="store_true")
+
+    exp = sub.add_parser(
+        "export",
+        help="export recorded reads as structure/1 CSV or JSONL, with SHA256SUMS",
+    )
+    exp.add_argument("--since", required=True, metavar="YYYY-MM-DD", help="first UTC day, inclusive")
+    exp.add_argument("--until", required=True, metavar="YYYY-MM-DD", help="last UTC day, inclusive")
+    exp.add_argument("--netuid", type=int, help="export this subnet only")
+    exp.add_argument("--format", "-f", choices=["csv", "jsonl"], required=True)
+    exp.add_argument("--out", "-o", required=True, metavar="DIR", help="directory to write the export into")
+    exp.add_argument("--store", help="override the recorded-history directory")
 
     init = sub.add_parser("init", help="scaffold a mechanism adapter")
     init.add_argument("path", help="where to write the adapter (e.g. assay_my_subnet.py)")
@@ -1568,12 +1600,118 @@ def cmd_live(args: argparse.Namespace) -> int:
     return 0
 
 
+def _report_from_adapter(args: argparse.Namespace) -> int:
+    """Run an adapter and write the report the format asks for.
+
+    The HTML and PDF paths run the whole library here rather than reading a
+    saved JSON file: the report names the adapter's sha256, the suite version and
+    the line it was judged against, and those belong to the bytes that ran.
+    """
+    import datetime as _dt
+
+    path = Path(args.path)
+    if args.format == "pdf" and not args.out:
+        print(
+            "assay: --format pdf writes binary output; name it with --out FILE",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        digest = deliverables.sha256_file(path)
+    except OSError as exc:
+        print(f"assay: no such adapter: {path} ({exc})", file=sys.stderr)
+        return 2
+    try:
+        load_mechanism(path)
+    except Exception as exc:
+        print(f"assay: cannot load mechanism: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        scenarios = runner.ordered_scenarios(None, ALL_SCENARIOS)
+    except KeyError as exc:  # pragma: no cover - the full library has no unknown names
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+
+    rep = runner.run_all(
+        scenarios,
+        lambda: load_mechanism(path),
+        seed=args.seed,
+        eval_sigma=args.sigma,
+    )
+    warnings = runner.sanity_check(rep)
+    now = _dt.datetime.now(_dt.timezone.utc)
+    generated_utc = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    if args.format in ("html", "pdf"):
+        text = deliverables.render_html_report(
+            rep,
+            adapter=str(path),
+            adapter_sha256=digest,
+            source=deliverables.adapter_source(path),
+            generated_utc=generated_utc,
+            population=(
+                "synthetic — each scenario builds its miners from the seed; "
+                "no chain read"
+            ),
+            reproduction=deliverables.reproduction_command(
+                str(path),
+                fmt=args.format,
+                out=args.out,
+                seed=args.seed,
+                sigma=args.sigma,
+            ),
+            warnings=warnings,
+        )
+    elif args.format == "json":
+        text = report_mod.render_json(rep, warnings)
+    elif args.format == "markdown":
+        text = report_mod.render_markdown(rep, warnings)
+    else:
+        text = report_mod.render_table(rep, color=not args.no_color)
+        if warnings:
+            text += "\n" + "\n".join(f"  ⚠️  {w}" for w in warnings) + "\n"
+
+    if args.format == "pdf":
+        try:
+            payload = deliverables.render_pdf(text)
+        except deliverables.PdfUnavailable as exc:
+            print(f"assay: {exc}", file=sys.stderr)
+            return 2
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(payload)
+        print(f"wrote {out}", file=sys.stderr)
+    elif args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out}", file=sys.stderr)
+    else:
+        print(text)
+    return rep.exit_code()
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     import json
 
     from .types import Report as ProbeReport
 
     path = Path(args.path)
+    # A saved report is a JSON file; anything else is an adapter to run. The
+    # suffix is the dispatch because a JSON report and a mechanism are both
+    # files a caller points at, and the existing command's callers all name
+    # their saved reports `.json`.
+    if not str(path).endswith(".json"):
+        return _report_from_adapter(args)
+    if args.format in ("html", "pdf"):
+        print(
+            "assay: HTML/PDF reports are generated from an adapter, not from a "
+            "saved JSON report — point the command at the adapter .py",
+            file=sys.stderr,
+        )
+        return 2
+
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -1603,6 +1741,33 @@ def cmd_report(args: argparse.Namespace) -> int:
     else:
         print(text)
     return rep.exit_code()
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    try:
+        result = deliverables.export_readings(
+            since=args.since,
+            until=args.until,
+            netuid=args.netuid,
+            fmt=args.format,
+            out_dir=args.out,
+            store=Path(args.store).expanduser() if args.store else None,
+        )
+    except deliverables.DeliverableError as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+    print(
+        f"wrote {result.path} ({result.rows} rows) and {result.sums} "
+        f"(sha256 {result.sha256[:16]}…)",
+        file=sys.stderr,
+    )
+    if result.rows == 0:
+        print(
+            "  note: no recorded read falls in this window — missing reads are "
+            "absent rows, not zeros.",
+            file=sys.stderr,
+        )
+    return 0
 
 
 def cmd_init(args: argparse.Namespace) -> int:
@@ -1900,6 +2065,7 @@ def main(argv: list[str] | None = None) -> int:
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,
         "report": cmd_report,
+        "export": cmd_export,
         "init": cmd_init,
     }
     return handlers[args.command](args)
