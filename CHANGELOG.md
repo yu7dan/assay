@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### A NOT MODELLED run no longer says something measured past the line
+
+When a run had no THROUGH row but at least one NOT MODELLED row, the exit line
+still said "at least one measured past the line this project draws" — turning a
+refusal into a penetration. Exit code 1 is kept; the sentence now says
+"not all seven scenarios were scored; N were not modelled; none measured past
+the line this project draws". The exit table, `--help` and FINDINGS use the same
+two-sided wording.
+
 ## 0.9.52 — 2026-12-05
 
 ### The command line says what the site says
