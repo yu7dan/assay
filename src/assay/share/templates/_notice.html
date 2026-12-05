@@ -1,0 +1,7 @@
+<section class="share-note is-{{ view.level }}">
+  <h2 class="share-h2">{{ view.title }}</h2>
+  <p>{{ view.text }}</p>
+  {% if view.actions %}
+  <p class="share-links">{% for link in view.actions %}<a href="{{ link.href|safe_url }}" rel="noreferrer">{{ link.label }}</a>{% endfor %}</p>
+  {% endif %}
+</section>

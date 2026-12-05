@@ -16,7 +16,11 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Topic :: Software Development :: Testing",
 ]
-dependencies = []
+# Jinja2 is the one runtime dependency, and it arrived with `assay share`: an
+# HTML page whose escaping is a template engine's job should not also be a
+# hand-rolled escaper's job. It is imported only inside the share command, so
+# `assay --version` and every measurement command do not pay for the import.
+dependencies = ["jinja2>=3.1"]
 
 # PyPI renders these as the sidebar links. Without them the project page is a
 # dead end: someone who finds the package cannot reach the repo, the docs, or
@@ -38,8 +42,9 @@ Issues = "https://github.com/yu7dan/assay/issues"
 chain = ["bittensor>=11,<12", "python-socks[asyncio]>=2.4"]
 
 dev = ["pytest>=8", "jsonschema>=4"]
-# Optional: `assay report <adapter> --format pdf`. The HTML report and every
-# core command stay dependency-free; this extra supplies the PDF converter.
+# Optional: `assay report <adapter> --format pdf`. The hand-written HTML report
+# and every measurement command stay free of this extra; it supplies the PDF
+# converter only.
 pdf = ["weasyprint>=62"]
 
 [project.scripts]
@@ -51,7 +56,7 @@ packages = ["src/assay"]
 # The sdist is a source archive, not a website bundle. Left alone, hatchling
 # swept the whole tree in: a 8.9 MB demo film, the favicons, the rendered
 # terminal SVGs, the .venv and every __pycache__. The published sdist was 8.9 MB
-# for a package with no dependencies and ~5k lines of Python. Someone on a slow
+# for a package that is mostly stdlib and ~5k lines of Python. Someone on a slow
 # link paid for a video they will never open.
 [tool.hatch.build.targets.sdist]
 exclude = [

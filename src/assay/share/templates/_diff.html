@@ -1,0 +1,4 @@
+<section class="share-card">
+  <h2 class="share-h2">{{ view.title }}</h2>
+  <pre class="share-diff">{% for row in view.rows %}<span class="share-diff-line is-{{ row.change }}">{{ row.scenario }}: {{ row.base }} &rarr; {{ row.head }} ({{ row.change|replace("_", " ") }})</span>{% endfor %}</pre>
+</section>

@@ -1,0 +1,21 @@
+<header class="share-head">
+  <p class="share-crumb">{{ page.eyebrow }}</p>
+  <h1 class="share-h1">{{ page.headline }}</h1>
+  {% if page.lede %}
+  <p class="share-lede">{{ page.lede }}</p>
+  {% endif %}
+</header>
+{% for view in page.views.views %}
+{% if view is bar %}
+{% include "_bar.html" %}
+{% elif view is table %}
+{% include "_table.html" %}
+{% elif view is source %}
+{% include "_source.html" %}
+{% elif view is diff %}
+{% include "_diff.html" %}
+{% elif view is notice %}
+{% include "_notice.html" %}
+{% endif %}
+{% endfor %}
+{% include "_provenance.html" %}

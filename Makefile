@@ -1,4 +1,4 @@
-.PHONY: status status-check adapters adapters-check conflict-check provenance-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check adapters adapters-check conflict-check provenance-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check share share-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -149,6 +149,7 @@ status-check: conflict-check provenance-check rule-changes-check pre-registratio
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
 	. .venv/bin/activate && python tools/gen_studio_samples.py --check
+	. .venv/bin/activate && python tools/gen_share.py --check
 
 # The findings page is generated from runs, never typed: every measured value on
 # it comes out of `assay run -f json` for the adapter beside it, and every hash is
@@ -159,6 +160,17 @@ findings:
 
 findings-check:
 	. .venv/bin/activate && python tools/gen_findings.py --check
+
+# The share page is a `Record` rendered through one template engine, and the
+# record is a run. `share-check` re-runs the adapter and re-renders, so a page
+# that no longer matches the run fails here instead of on the site. The HTML is
+# committed: it is the artefact the site copies, and a diff of it is a diff of
+# what a reader will see.
+share:
+	. .venv/bin/activate && python tools/gen_share.py
+
+share-check:
+	. .venv/bin/activate && python tools/gen_share.py --check
 
 # The Audit Studio's six terminal samples (`conformance`, `health`, `init`,
 # `report`, `fidelity`, `diff`) are the output of the commands themselves, written

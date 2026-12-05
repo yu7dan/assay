@@ -1,0 +1,21 @@
+<section class="share-card" aria-label="{{ view.label }}">
+  <div class="share-row">
+    <strong class="share-mono">{{ view.title }} · {{ view.label }}</strong>
+    {% if view.status %}
+    <span class="share-status is-{{ view.status|tone }}">{{ view.glyph }} {{ view.status }}</span>
+    {% endif %}
+  </div>
+  {% if view.status %}
+  <div class="share-bar" role="img" aria-label="{{ view.label }}: measured {{ view.value|measured }}, line {{ view.threshold|line }}, {{ view.status }}">
+  {% else %}
+  <div class="share-bar" role="img" aria-label="{{ view.label }}: measured {{ view.value|measured }}, line {{ view.threshold|line }}">
+  {% endif %}
+    <span class="share-bar-fill is-{{ view.status|tone }}" style="width: {{ view.value|percent(view.domain) }}%"></span>
+    <span class="share-bar-line" style="left: {{ view.threshold|percent(view.domain) }}%"></span>
+  </div>
+  <div class="share-bar-labels">
+    <span>measured <b>{{ view.value|measured }}</b></span>
+    <span>line <b>{{ view.threshold|line }}</b></span>
+  </div>
+  <p class="share-fine">The line is this project&rsquo;s choice. The measured value and the NOT MODELLED row do not move.</p>
+</section>

@@ -155,7 +155,7 @@ MECHANISM = MyMechanism()
 - **A baseline guards against vacuous passes.** Every attack assertion is
   satisfiable by a mechanism that pays nobody, so `honest_baseline` runs first and
   a failure there invalidates the whole report.
-- **Zero runtime dependencies.** `bittensor` is an optional extra.
+- **One runtime dependency**, `jinja2`, for the share renderer; `bittensor` is an optional extra.
 
 ## Bittensor integration plan
 
@@ -252,9 +252,9 @@ pitch's credibility, not a weakness in it.
 
 | | |
 |---|---|
-| Tests | <!-- gen:tests -->999<!-- /gen:tests --> passing |
+| Tests | <!-- gen:tests -->1057<!-- /gen:tests --> passing |
 | CI | 7 jobs: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
-| Runtime dependencies | none |
+| Runtime dependencies | one (`jinja2`, the share renderer); `bittensor` optional |
 | GitHub Action | composite, tested by running it against a mechanism that must pass and one that must fail |
 | Falsifiable claim | `assay conformance` checks a pinned ed25519 signature published in the Bittensor docs |
 

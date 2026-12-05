@@ -918,8 +918,8 @@ this file opens with.
 | | |
 |---|---|
 | Version | v0.9.52 |
-| Tests | 999 passing |
-| Commands | 15 |
+| Tests | 1057 passing |
+| Commands | 16 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |
 | Evidence | `reports/series-2026-12-04.csv` — 766 chain reads, 132 subnets |
 <!-- /gen:live -->

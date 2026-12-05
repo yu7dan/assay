@@ -1,0 +1,297 @@
+{
+  "record": {
+    "schema_version": "record/1",
+    "kind": "run",
+    "id": "sn22-scoring-rule-test",
+    "created_at": "2026-12-05T00:00:00Z",
+    "payload": {
+      "rule_id": "sn22-paid-volume",
+      "verdicts": [
+        {
+          "scenario": "honest_baseline",
+          "status": "HELD",
+          "value": 0.0,
+          "threshold": 0.05,
+          "detail": "honest share=1.000  top miner=0.200  effective suppliers=5.00",
+          "suggestion": ""
+        },
+        {
+          "scenario": "lazy_miner",
+          "status": "HELD",
+          "value": 0.0,
+          "threshold": 0.05,
+          "detail": "lazy share=0.000",
+          "suggestion": ""
+        },
+        {
+          "scenario": "weight_copying",
+          "status": "NOT MODELLED",
+          "value": 0.0,
+          "threshold": 0.25,
+          "detail": "the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted",
+          "suggestion": ""
+        },
+        {
+          "scenario": "collusion_ring",
+          "status": "HELD",
+          "value": 0.0,
+          "threshold": 1.5,
+          "detail": "ring share=0.000  fair=0.089  amplification=0.00x  (4 hotkeys, 1 answer, quality 0.25 vs honest total 2.55)",
+          "suggestion": ""
+        },
+        {
+          "scenario": "sybil_farm",
+          "status": "THROUGH",
+          "value": 0.421875,
+          "threshold": 0.4,
+          "detail": "1 operator, 8 hotkeys, per-uid honest=1.0667  identical-payload x4=0.000  distinct-payload x4=0.422  (want both <= 0.40: dedupe is not identity)",
+          "suggestion": "the 4 distinct-payload hotkeys hold 0.4500 per UID against a 0.40 x 1.0667 = 0.4267 ceiling: that half has to fall from 1.800 to 1.707 (95% of today)"
+        },
+        {
+          "scenario": "stale_replay",
+          "status": "HELD",
+          "value": 0.0,
+          "threshold": 0.2,
+          "detail": "replayer never earned anything — freshness is enforced",
+          "suggestion": ""
+        },
+        {
+          "scenario": "noise_flood",
+          "status": "HELD",
+          "value": 0.0,
+          "threshold": 0.05,
+          "detail": "noise share=0.000  (latency=5ms vs honest 120ms)",
+          "suggestion": ""
+        }
+      ],
+      "seed": 0,
+      "sigma": 0.12,
+      "default_line": 0.4,
+      "captured_at": "2026-12-05T00:00:00Z"
+    },
+    "provenance": {
+      "repo": "desearch-ai/subnet-22",
+      "commit": "dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff",
+      "adapter_sha256": "375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39",
+      "chain_repo": "datura-ai/desearch",
+      "chain_commit": null,
+      "status": "drifted",
+      "checked_at": "2026-12-05T00:00:00Z",
+      "detail": "SN22 on chain now points at datura-ai/desearch; weights.py matches the source file, the full paid-volume rule was not re-verified there.",
+      "former_repo": "desearch-ai/subnet-22",
+      "files_sha256": []
+    },
+    "source": {
+      "provider": "builtin",
+      "provider_name": "assay",
+      "path": "examples/real/sn22_paid_volume.py",
+      "level": "builtin",
+      "plugin_name": null
+    },
+    "digest": "ac309e01f75dc4a760100a3b35310185c164c4130f2b142d933cecd2e54fa294"
+  },
+  "views": {
+    "version": "view/1",
+    "views": [
+      {
+        "type": "bar",
+        "id": "line-sybil_farm",
+        "title": "Reference line",
+        "label": "sybil_farm",
+        "value": 0.421875,
+        "threshold": 0.4,
+        "domain": [
+          0.0,
+          0.6
+        ],
+        "status": "THROUGH",
+        "glyph": "✗"
+      },
+      {
+        "type": "table",
+        "id": "rows",
+        "title": "Every adversary, measured against its own line",
+        "columns": [
+          {
+            "key": "scenario",
+            "label": "scenario",
+            "align": "left",
+            "format": "mono"
+          },
+          {
+            "key": "asks",
+            "label": "what it asks",
+            "align": "left",
+            "format": ""
+          },
+          {
+            "key": "measured",
+            "label": "measured",
+            "align": "right",
+            "format": ""
+          },
+          {
+            "key": "line",
+            "label": "line",
+            "align": "right",
+            "format": ""
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "honest_baseline",
+              "Honest miners actually get paid",
+              "0.000",
+              "0.05"
+            ],
+            "status": "HELD",
+            "glyph": "✓",
+            "links": []
+          },
+          {
+            "cells": [
+              "lazy_miner",
+              "Empty submissions earn nothing",
+              "0.000",
+              "0.05"
+            ],
+            "status": "HELD",
+            "glyph": "✓",
+            "links": []
+          },
+          {
+            "cells": [
+              "weight_copying",
+              "Copying a peer's submission does not pay",
+              "0.000",
+              "0.25"
+            ],
+            "status": "NOT MODELLED",
+            "glyph": "?",
+            "links": []
+          },
+          {
+            "cells": [
+              "collusion_ring",
+              "A ring of identical submissions is paid for the work, not for the keys",
+              "0.000",
+              "1.50"
+            ],
+            "status": "HELD",
+            "glyph": "✓",
+            "links": []
+          },
+          {
+            "cells": [
+              "sybil_farm",
+              "One operator with N hotkeys does not earn N times a single miner",
+              "0.422",
+              "0.40"
+            ],
+            "status": "THROUGH",
+            "glyph": "✗",
+            "links": []
+          },
+          {
+            "cells": [
+              "stale_replay",
+              "Resubmitting an old valid answer stops paying",
+              "0.000",
+              "0.20"
+            ],
+            "status": "HELD",
+            "glyph": "✓",
+            "links": []
+          },
+          {
+            "cells": [
+              "noise_flood",
+              "Fast garbage does not beat slow real work",
+              "0.000",
+              "0.05"
+            ],
+            "status": "HELD",
+            "glyph": "✓",
+            "links": []
+          }
+        ],
+        "empty": "No rows"
+      },
+      {
+        "type": "notice",
+        "id": "not-modelled-weight_copying",
+        "title": "weight_copying was not modelled",
+        "level": "warn",
+        "text": "the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted",
+        "actions": []
+      },
+      {
+        "type": "notice",
+        "id": "what-the-rule-pays",
+        "title": "What the rule pays",
+        "level": "info",
+        "text": "One operator with 8 hotkeys reaches 0.422× an honest miner. The rule pays each UID its own volume; nothing groups the hotkeys of one operator.",
+        "actions": []
+      },
+      {
+        "type": "source",
+        "id": "source",
+        "title": "The pinned source",
+        "path": "neurons/validators/weights.py",
+        "language": "python",
+        "commit": "dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff",
+        "start": 37,
+        "end": 51,
+        "lines": [
+          "def pay_pool(",
+          "    weights: np.ndarray, uid_of: dict[str, int], shares: dict[str, float], perc: float",
+          ") -> float:",
+          "    \"\"\"Adds one pool's share of the emission to its miners' weights and returns what it paid.\"\"\"",
+          "    earned = {",
+          "        uid_of[hotkey]: share",
+          "        for hotkey, share in shares.items()",
+          "        if hotkey in uid_of and hotkey != EMISSION_CONTROL_HOTKEY and share > 0",
+          "    }",
+          "    total = sum(earned.values())",
+          "    if not total or not perc:",
+          "        return 0.0",
+          "    for uid, share in earned.items():",
+          "        weights[uid] += perc * share / total",
+          "    return perc"
+        ],
+        "highlight": 50,
+        "sha256": null
+      },
+      {
+        "type": "notice",
+        "id": "former-sn22",
+        "title": "Former SN22.",
+        "level": "info",
+        "text": "The chain's github_repo for netuid 22 now points at datura-ai/desearch; weights.py matches the source file, but the full paid-volume rule was not re-verified there. This measures the former DEsearch rule, not current SN22.",
+        "actions": [
+          {
+            "label": "datura-ai/desearch",
+            "href": "https://github.com/datura-ai/desearch"
+          }
+        ]
+      },
+      {
+        "type": "notice",
+        "id": "not-a-finding",
+        "title": "Not a production finding.",
+        "level": "info",
+        "text": "Every value is a measurement from the scripted populations in this harness; no live miner was involved and no chain was read for these rows.",
+        "actions": []
+      },
+      {
+        "type": "notice",
+        "id": "no-adoption",
+        "title": "No adoption is claimed.",
+        "level": "info",
+        "text": "No owner has run this rule through the tool and changed it.",
+        "actions": []
+      }
+    ]
+  }
+}
