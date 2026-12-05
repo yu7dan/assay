@@ -65,7 +65,7 @@ def _fake_run(_session: Session, name: str, kwargs: dict[str, object]) -> Record
 
 
 def test_open_journals_workspace_and_resume_replays_it(tmp_path: Path) -> None:
-    session = Session.open(tmp_path)
+    session = Session.open(tmp_path, journal=True)
     first = session.session_id
     session.close()
 
@@ -78,6 +78,7 @@ def test_open_journals_workspace_and_resume_replays_it(tmp_path: Path) -> None:
 def test_selections_become_state_through_records(tmp_path: Path) -> None:
     session = Session.open(
         tmp_path,
+        journal=True,
         subnet_resolver=lambda _netuid: _subnet(),
         rule_resolver=lambda _rule_id: _rule(),
     )
@@ -99,7 +100,10 @@ def test_selections_become_state_through_records(tmp_path: Path) -> None:
 
 def test_a_run_is_journaled_and_becomes_last_run(tmp_path: Path) -> None:
     session = Session.open(
-        tmp_path, runner=_fake_run, rule_resolver=lambda _rule_id: _rule()
+        tmp_path,
+        journal=True,
+        runner=_fake_run,
+        rule_resolver=lambda _rule_id: _rule(),
     )
     session.select_rule(_rule().rule_id)
     record = session.run("rule test", seed=0)
@@ -114,11 +118,11 @@ def test_a_run_is_journaled_and_becomes_last_run(tmp_path: Path) -> None:
 
 
 def test_a_second_writer_is_refused_until_the_first_closes(tmp_path: Path) -> None:
-    first = Session.open(tmp_path)
+    first = Session.open(tmp_path, journal=True)
     with pytest.raises(SessionLocked, match="another assay writer"):
-        Session.open(tmp_path)
+        Session.open(tmp_path, journal=True)
     first.close()
-    second = Session.open(tmp_path)
+    second = Session.open(tmp_path, journal=True)
     second.close()
 
 
@@ -126,13 +130,13 @@ def test_a_stale_lock_is_recovered(tmp_path: Path) -> None:
     lock = tmp_path / ".assay" / "lock"
     lock.parent.mkdir(parents=True)
     lock.write_text("999999999")
-    session = Session.open(tmp_path)
+    session = Session.open(tmp_path, journal=True)
     assert session.events
     session.close()
 
 
 def test_a_torn_journal_tail_is_truncated_and_recovered(tmp_path: Path) -> None:
-    session = Session.open(tmp_path)
+    session = Session.open(tmp_path, journal=True)
     path = session.journal_path
     with path.open("a", encoding="utf-8") as handle:
         handle.write('{"type":"run_finished"')
@@ -143,7 +147,7 @@ def test_a_torn_journal_tail_is_truncated_and_recovered(tmp_path: Path) -> None:
 
 
 def test_a_complete_but_invalid_journal_line_is_refused(tmp_path: Path) -> None:
-    session = Session.open(tmp_path)
+    session = Session.open(tmp_path, journal=True)
     with session.journal_path.open("a", encoding="utf-8") as handle:
         handle.write("not json\n")
     with pytest.raises(JournalError, match="not JSON"):
@@ -257,7 +261,7 @@ def test_run_goes_through_the_command_table(tmp_path: Path) -> None:
         )
 
     register(CommandSpec(name="demo finding", summary="demo", run=handler))
-    session = Session.open(tmp_path)
+    session = Session.open(tmp_path, journal=True)
     record = session.run("demo finding")
     assert record.id == "finding-1"
     assert session.store.read("finding-1") == record
@@ -267,6 +271,7 @@ def test_run_goes_through_the_command_table(tmp_path: Path) -> None:
 def test_the_facade_is_the_documented_session_surface(tmp_path: Path) -> None:
     session = Session.open(
         tmp_path,
+        journal=True,
         subnet_resolver=lambda _netuid: _subnet(),
         rule_resolver=lambda _rule_id: _rule(),
     )
@@ -282,7 +287,7 @@ def test_the_facade_is_the_documented_session_surface(tmp_path: Path) -> None:
     assert {record.kind for record in session.records} == {"subnet", "rule"}
     session.close()
 
-    second = Session.open(tmp_path)
+    second = Session.open(tmp_path, journal=True)
     assert second.session_id != first
     second.resume(first)
     assert second.session_id == first
