@@ -54,6 +54,12 @@ jobs:
       - name: Docs — generated pages match the tree
         run: uv run python tools/gen_status.py --check
 
+      # The provenance page carries the sha256 of every reviewed adapter. It is
+      # generated from the registry and checked here so a changed adapter cannot
+      # leave a page naming bytes that no longer exist.
+      - name: Adapters — the page matches the registry hashes
+        run: uv run python tools/gen_adapters.py --check
+
       # A rebase conflicted on the generated pages and the markers were committed.
       # `gen_status --check` cannot see them — it only rewrites markers it
       # recognises — so the pages "matched the tree" with `<<<<<<< HEAD` in the

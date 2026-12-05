@@ -1,4 +1,4 @@
-.PHONY: status status-check conflict-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check adapters adapters-check conflict-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -88,6 +88,16 @@ status:
 site-facts:
 	. .venv/bin/activate && python tools/gen_site_facts.py
 
+# The provenance page names the adapter bytes behind each reproduced rule. It is
+# written from `adapters/registry.json`, and the generator re-hashes every
+# adapter before writing: a registry hash that no longer matches the file is a
+# refusal, not a page with a fresh digest beside a stale claim.
+adapters:
+	. .venv/bin/activate && python tools/gen_adapters.py
+
+adapters-check:
+	. .venv/bin/activate && python tools/gen_adapters.py --check
+
 # A rebase conflicted on the generated pages and the markers were committed. A
 # marker inside a `<!-- gen:... -->` block is invisible to `gen_status --check`
 # (it only rewrites markers it recognises), so the page still "matches the tree"
@@ -120,6 +130,7 @@ conflict-check:
 
 status-check: conflict-check rule-changes-check
 	. .venv/bin/activate && python tools/gen_status.py --check
+	. .venv/bin/activate && python tools/gen_adapters.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check
 	. .venv/bin/activate && python tools/gen_studio_samples.py --check
