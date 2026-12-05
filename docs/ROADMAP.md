@@ -43,7 +43,7 @@ Boring is the feature. Everything below follows from it.
 
 | capability | what it answers |
 |---|---|
-| `assay run` | does my mechanism survive seven scripted adversaries? |
+| `assay run` | does my mechanism survive six scripted adversaries and an honest baseline? |
 | `assay consensus` | what can a hostile validator do to it? |
 | `assay scan` | which subnets look structurally fragile right now? |
 | `assay live` | what does one real subnet look like? |

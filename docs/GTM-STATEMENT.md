@@ -7,7 +7,7 @@ asks: who pays, what they buy, why it is cheap, and where this actually stands.
 ## The statement (paste as-is)
 
 > Bittensor subnets pay miners by a scoring rule their owner writes in code, and that
-> rule is the subnet's entire economy. `assay` runs seven scripted adversaries against
+> rule is the subnet's entire economy. `assay` runs six scripted adversaries against
 > a rule — lazy miners, weight copiers, collusion rings, Sybil farms, stale replays,
 > noise floods, and an honest baseline — and reports which ones get through, with the
 > measured ratio against the rule's own limit. The customer is a subnet owner about to
@@ -22,7 +22,7 @@ asks: who pays, what they buy, why it is cheap, and where this actually stands.
 | clause | source |
 |---|---|
 | "a subnet pays miners by a scoring rule its owner writes in code" | `README.md` opening; `docs/PRODUCT.md` |
-| the seven adversaries, by name | `README.md`, `docs/LOOP-PROMPT.md` |
+| the six adversaries and the baseline, by name | `README.md`, `docs/LOOP-PROMPT.md` |
 | "the measured ratio against the rule's own limit" | every row of `docs/FINDINGS.md` |
 | the customer | `docs/ROADMAP.md` Stage 4 — the only one of the three directions whose precondition is already met (`docs/PRODUCT.md` requires a track record for the other two) |
 | audit before launch, hosted check afterwards | `docs/ROADMAP.md` Stage 4 |

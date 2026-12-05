@@ -30,7 +30,7 @@ v0.9.51 — the distance to the flip point
 **Release description** (the listing's tagline, 125 characters max — this is 105):
 
 ```
-Run seven scripted adversaries against a Bittensor subnet's scoring rule; fail the build on a regression.
+Run six scripted adversaries and an honest baseline against a Bittensor subnet's scoring rule; fail the build on a regression.
 ```
 
 **Categories**: primary `Code quality`, secondary `Testing`.

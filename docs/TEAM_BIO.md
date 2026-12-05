@@ -16,7 +16,7 @@ others) instead of living in an email.
 > learn that was to launch the subnet and lose money finding out.
 >
 > So I wrote a harness instead. You describe the scoring rule as one Python adapter;
-> assay runs seven scripted adversaries against it — lazy miners, weight copiers,
+> assay runs six scripted adversaries and an honest baseline against it — lazy miners, weight copiers,
 > collusion rings, Sybil farms, stale replays, noise floods, and an honest baseline —
 > and reports which ones get through, with the measured ratio against the rule's own
 > threshold.

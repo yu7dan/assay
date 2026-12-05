@@ -146,7 +146,7 @@ byte-for-byte. Correctness there is not a matter of opinion.
 ## Evidence F — a real subnet rule, from one file
 
 `assay check` takes a repository *or a single `.py` file`, imports the module,
-ranks the function that computes weight, and runs all seven adversaries against
+ranks the function that computes weight, and runs six scripted adversaries and an honest baseline against
 it. Four real subnets are reproduced verbatim in `examples/real/`: the official
 template pattern, ranked decay, SN22 (paid volume) and SN34 (generator pay).
 

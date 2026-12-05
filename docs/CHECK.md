@@ -57,7 +57,7 @@ why.
 
 **Exit 3 is the important one.** It means the scanner found something plausible
 and then discovered it could not call it correctly. Reporting "your mechanism
-failed seven of seven" at that point would be the most misleading output this
+measured past the line on all seven scenarios" at that point would be the most misleading output this
 tool could produce, so it refuses instead.
 
 Real reasons a scan ends at exit 3, from actually running it:

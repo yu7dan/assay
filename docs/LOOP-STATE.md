@@ -895,7 +895,7 @@ scaffold, three edits later `assay run` prints all seven verdicts.)
 ## What this project is
 
 `assay` tests Bittensor subnet incentive mechanisms. You write your reward rules
-as a Python adapter; assay runs seven scripted adversaries against them and exits
+as a Python adapter; assay runs six scripted adversaries and an honest baseline against them and exits
 non-zero when one breaks. Plus a validator-side suite, live subnet scanning, and
 observation history.
 
