@@ -345,3 +345,20 @@ def test_the_baseline_refuses_to_write_ok_without_a_commit(registry, monkeypatch
     monkeypatch.setattr(B, "_head", lambda repo: None)
     result = B.refresh(copy.deepcopy(registry), confirm=True, dry_run=True)
     assert all(a["source"]["state"] == "fetch_failed" for a in result["adapters"])
+
+
+def test_an_unarchive_is_a_resume_event(registry):
+    """archived → ok means monitoring resumes; it is not a silent read."""
+    first = registry["adapters"][0]["id"]
+    previous = {first: R.Fetch(state="archived", checked_at="2026-12-01T00:00:00Z",
+                               last_success_at="2026-12-01T00:00:00Z")}
+
+    def fetch_one(a):
+        return ok(sha=a["transcribed_from_source_sha256"])
+
+    report = R.collect(registry, fetch_one, previous=previous)
+    event = [e for e in report["status"] if e["adapter_id"] == first][0]
+    assert event["message"].startswith("resumed:")
+    assert "monitoring resumes" in event["message"]
+    assert report["coverage_incomplete"] is False
+    assert report["global_clear"] is True

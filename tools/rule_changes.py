@@ -391,6 +391,8 @@ def collect(
                 line_version=line_version,
             )
         )
+        was = previous.get(adapter["id"])
+        resumed = was is not None and was.state == "archived"
         events.append({
             "schema_version": SCHEMA_VERSION,
             "kind": "status",
@@ -411,7 +413,11 @@ def collect(
             "coverage": coverage_block(registry),
             "disclaimer": registry["disclaimer"],
             "line_owner": registry["line_owner"],
-            "message": "read: source is ok",
+            "message": (
+                "resumed: source is ok after archived; monitoring resumes"
+                if resumed
+                else "read: source is ok"
+            ),
         })
     for event in events:
         validate_entry(event)

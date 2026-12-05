@@ -81,8 +81,11 @@ little:
   watched, and a failed read is a status event, never a silent pass.
 - **A source is in one of ten states**: `ok`, `fetch_failed`, `rate_limited`,
   `archived`, `private`, `deleted`, `moved`, `default_branch_changed`,
-  `parse_failed`, `adapter_stale`. Only `ok` can produce a change entry; any
-  other state marks coverage incomplete.
+  `parse_failed`, `adapter_stale`. `ok` and `archived` are *known*: `archived` is
+  read-only and only an unarchive changes it, so it is reported separately and
+  does not make coverage incomplete. The other eight are failed reads and do.
+  Only `ok` can produce a change entry. An `archived → ok` transition is a
+  `resumed` status event; monitoring resumes.
 - **An entry needs two successful reads.** The first successful read is a
   baseline. A failure between them is a status event.
 - **The adapter is a consumer, not the source of truth.** If
@@ -93,9 +96,17 @@ little:
   only allowed outcome words are `HELD`, `THROUGH` and `NOT MODELLED`.
 
 Entry fields: `schema_version`, `adapter{id,sha256,transcribed_from_sha256,
-extractor,version}`, `source{url,repo,ref,commit,sha256,state}`,
-`change{kind:source|param|adapter|tool, field, before, after, source_location}`,
-`rerun{suite_version,seed,adapter_sha256,before/after status,measured,threshold,
-line_version,line_owner,comparable}`, `coverage`, `not_modelled`,
-`disclaimer`. The log is append-only; a correction is a `revised` entry with the
+extractor,version,state: ok|stale|unverified}`, `source{url,repo,ref,commit,
+sha256,state}`, `change{kind:source|param|adapter|tool, source_changed,
+params_changed, source_before, source_after, params_before, params_after,
+source_location}`, `rerun`, `coverage{watched,panel,selection_rule,as_of,list}`,
+`not_modelled`, `disclaimer`. In a change entry `source.state` is always `ok`;
+adapter health lives in `adapter.state` (`stale` and `unverified` are not source
+failures).
+
+`rerun` has two shapes. P1a writes `{status: "not run", reason, suite_version,
+line_version, line_owner, comparable}` and **may not** carry `seed`,
+`adapter_sha256`, before/after statuses, `measured` or `threshold`. P1b fills
+those only for a rerun that actually happened (`status: "measured"`). A
+`comparable: false` rerun may never carry a delta. The log is append-only; a correction is a `revised` entry with the
 old value and the reason.
