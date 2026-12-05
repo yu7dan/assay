@@ -38,6 +38,9 @@ Issues = "https://github.com/yu7dan/assay/issues"
 chain = ["bittensor>=11,<12", "python-socks[asyncio]>=2.4"]
 
 dev = ["pytest>=8"]
+# Optional: `assay report <adapter> --format pdf`. The HTML report and every
+# core command stay dependency-free; this extra supplies the PDF converter.
+pdf = ["weasyprint>=62"]
 
 [project.scripts]
 assay = "assay.cli:main"
