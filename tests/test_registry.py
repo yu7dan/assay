@@ -1,0 +1,112 @@
+"""One registry: the CLI parser, the existing handlers, and rule test."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from assay import cli
+from assay.commands import names, require
+from assay.records import Provenance, RulePayload, SubnetPayload
+from assay.session import Session
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_all_product_names_are_registered() -> None:
+    table = set(names())
+    for name in (
+        "open",
+        "init",
+        "scan",
+        "rule",
+        "rule test",
+        "gate",
+        "provenance",
+        "report",
+        "share",
+        "ext",
+        "run",
+        "check",
+        "history",
+    ):
+        assert name in table, name
+
+
+def test_each_legacy_spec_uses_the_cli_parser_and_handler() -> None:
+    for name in ("run", "scan", "gate", "report", "open", "resume"):
+        spec = require(name)
+        assert spec.parser is not None
+        assert spec.handler is not None
+        assert spec.parser.prog.endswith(name)
+
+
+def test_help_is_the_same_bytes_as_the_cli(monkeypatch) -> None:
+    env = {**os.environ, "COLUMNS": "80", "NO_COLOR": "1"}
+    for name in ("run", "scan", "gate", "open"):
+        proc = subprocess.run(
+            [sys.executable, "-m", "assay", name, "--help"],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=ROOT,
+        )
+        assert proc.returncode == 0
+        assert proc.stdout == require(name).parser.format_help()
+
+
+def test_rule_test_runs_through_the_registry(capsys) -> None:
+    code = require("rule test").execute(["examples/hardened.py", "--json"])
+    out = capsys.readouterr().out
+    assert code == 0
+    payload = json.loads(out)
+    assert payload["summary"]["total"] == 7
+
+
+def test_a_dotted_rule_and_default_resolution(tmp_path: Path) -> None:
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=22,
+            source_path="weights.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        rule_resolver=rule_for,
+        subnet_resolver=lambda _n: SubnetPayload(netuid=22, name="SN22"),
+    )
+    session.select_subnet(22)
+    session.select_rule("sn22.v2_rule")
+    assert session.rule is not None and session.rule.rule_id == "sn22.v2_rule"
+    session.close()
+
+
+def test_ensure_rule_selects_the_registry_adapter_after_a_subnet(tmp_path: Path) -> None:
+    from assay.commands import ensure_rule
+
+    def rule_for(rule_id: str) -> RulePayload:
+        return RulePayload(
+            rule_id=rule_id,
+            netuid=22,
+            source_path="weights.py",
+            source_commit=None,
+            adapter_sha256="a" * 64,
+        )
+
+    session = Session.open(
+        tmp_path,
+        journal=True,
+        subnet_resolver=lambda _n: SubnetPayload(netuid=22, name="SN22"),
+        rule_resolver=rule_for,
+    )
+    session.select_subnet(22)
+    rule = ensure_rule(session)
+    assert rule is not None and rule.rule_id == "sn22_paid_volume"  # type: ignore[union-attr]
+    session.close()

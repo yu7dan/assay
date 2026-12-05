@@ -40,15 +40,55 @@ def names() -> tuple[str, ...]:
 def dispatch(
     session: "Session", name: str, **kwargs: object
 ) -> Record:  # noqa: F821
-    return require(name).run(session, kwargs)
+    spec = require(name)
+    if spec.run is None:
+        raise UnknownCommand(f"{name} is a CLI-only command")
+    record = spec.run(session, kwargs)
+    if record is None:
+        raise UnknownCommand(f"{name} did not return a Record")
+    return record
 
 
 __all__ = [
     "CommandSpec",
     "UnknownCommand",
+    "default_rule_id",
+    "ensure_rule",
     "dispatch",
     "get",
     "names",
     "register",
     "require",
 ]
+
+
+def default_rule_id(netuid: int) -> str | None:
+    """The adapter id the repo's registry lists for this subnet, if any."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "adapters" / "registry.json"
+    try:
+        registry = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    for adapter in registry.get("adapters", []):
+        if adapter.get("netuid") == netuid and adapter.get("id"):
+            return str(adapter["id"])
+    return None
+
+
+def ensure_rule(session: "Session") -> object | None:  # noqa: F821
+    """After `select_subnet`, make sure a rule is selected before `run`."""
+    if session.rule is not None:
+        return session.rule
+    subnet = session.subnet
+    if subnet is None:
+        return None
+    rule_id = default_rule_id(subnet.netuid)
+    if rule_id is None:
+        return None
+    try:
+        return session.select_rule(rule_id)
+    except Exception:
+        return None

@@ -58,7 +58,7 @@ MECHANISM = MyMechanism()
 '''
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="assay",
         description="Assay a Bittensor subnet's incentive mechanism against a library of adversaries.",
@@ -365,6 +365,22 @@ def _build_parser() -> argparse.ArgumentParser:
 
     init = sub.add_parser("init", help="scaffold a mechanism adapter")
     init.add_argument("path", help="where to write the adapter (e.g. assay_my_subnet.py)")
+
+    rule_p = sub.add_parser("rule", help="rule-level commands")
+    rule_sub = rule_p.add_subparsers(dest="rule_command", required=True)
+    rule_test = rule_sub.add_parser("test", help="run the suite against a mechanism")
+    rule_test.add_argument("mechanism", help="path to a .py file exposing a Mechanism")
+    rule_test.add_argument("--json", action="store_true", help="machine-readable report")
+    rule_test.add_argument("--seed", type=int, default=0)
+    rule_test.add_argument("--sigma", type=float, default=0.12)
+    rule_test.add_argument("--no-color", action="store_true")
+
+    open_p = sub.add_parser("open", help="open a workspace and start its .assay journal")
+    open_p.add_argument("path", nargs="?", default=".", help="workspace root (default: .)")
+
+    resume_p = sub.add_parser("resume", help="replay a workspace's session journal")
+    resume_p.add_argument("path", nargs="?", default=".", help="workspace root (default: .)")
+    resume_p.add_argument("--session", dest="session_id", help="a specific session id")
 
     return p
 
@@ -2153,13 +2169,145 @@ def cmd_share(args: argparse.Namespace) -> int:
     return 0
 
 
+def _entry_tui_class(AssayTui: type) -> type:
+    """Bind the shell to a real writable Session when a workspace opens."""
+
+    class EntryTui(AssayTui):  # type: ignore[misc,valid-type]
+        def _load_workspace(self, path: str) -> None:
+            old = getattr(self, "session", None)
+            if old is not None:
+                old.close()
+            from .session import Session, SessionError
+
+            try:
+                self.session = Session.open(Path(path), journal=True)
+            except (SessionError, OSError) as exc:
+                self.session = None
+                sentence = getattr(exc, "sentence", str(exc))
+                self.notice("open", sentence)
+                return
+            self.subnets = [
+                record.payload
+                for record in self.session.records
+                if record.kind == "subnet"
+            ]
+            super()._load_workspace(path)
+
+        def _trust_result(self, result: str | None) -> None:
+            super()._trust_result(result)
+            if self.workspace_path:
+                self._load_workspace(self.workspace_path)
+
+        def on_unmount(self) -> None:
+            session = getattr(self, "session", None)
+            if session is not None:
+                session.close()
+            super().on_unmount()
+
+    return EntryTui
+
+
+def cmd_rule(args: argparse.Namespace) -> int:
+    if args.rule_command != "test":
+        print(f"assay: unknown rule command: {args.rule_command}", file=sys.stderr)
+        return 2
+    run_args = argparse.Namespace(
+        mechanism=args.mechanism,
+        scenario=None,
+        format="json" if args.json else "table",
+        out=None,
+        seed=args.seed,
+        sigma=args.sigma,
+        no_color=args.no_color,
+        netuid=None,
+        network="finney",
+        honest_count=32,
+        no_adversaries=False,
+        snapshot=None,
+        cached=False,
+        suggest=False,
+        diff=None,
+    )
+    return cmd_run(run_args)
+
+
+def cmd_open(args: argparse.Namespace) -> int:
+    from .session import Session, SessionError
+
+    path = Path(args.path).expanduser()
+    if not path.exists() or not path.is_dir():
+        print(f"assay: not a workspace directory: {path}", file=sys.stderr)
+        return 2
+    try:
+        session = Session.open(path, journal=True)
+    except SessionError as exc:
+        print(f"assay: {exc.sentence}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"assay: cannot open {path}: {exc}", file=sys.stderr)
+        return 2
+    print(f"opened {path} · session {session.session_id}")
+    session.close()
+    return 0
+
+
+def cmd_resume(args: argparse.Namespace) -> int:
+    from .session import Session, SessionError
+
+    path = Path(args.path).expanduser()
+    session = None
+    try:
+        session = Session.reopen(path)
+        if args.session_id:
+            session.resume(args.session_id)
+    except (SessionError, OSError) as exc:
+        if session is not None:
+            session.close()
+        sentence = getattr(exc, "sentence", str(exc))
+        print(f"assay: {sentence}", file=sys.stderr)
+        return 2
+    state = session.state
+    subnet = f"SN{state.subnet.netuid}" if state.subnet else "no subnet"
+    rule = state.rule.rule_id if state.rule else "no rule"
+    last = state.last_run.captured_at if state.last_run else "no run"
+    print(
+        f"workspace {state.workspace.root} · session {state.workspace.session_id}\n"
+        f"{subnet} · {rule} · {last} · {len(state.records)} record(s)"
+    )
+    session.close()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args_in = list(sys.argv[1:] if argv is None else argv)
     if args_in[:1] == ["ext"]:
         from .ext.cli import main as ext_main
 
         return ext_main(args_in[1:])
-    parser = _build_parser()
+    if args_in[:2] == ["--mode", "rpc"]:
+        from .rpc import serve
+
+        return serve()
+    if not args_in:
+        if sys.stdin.isatty() and sys.stdout.isatty():
+            try:
+                from .tui import AssayTui
+            except ImportError:
+                print(
+                    "assay: the interactive shell needs the tui extra; "
+                    "pip install 'assay[tui]'",
+                    file=sys.stderr,
+                )
+                return 2
+            EntryTui = _entry_tui_class(AssayTui)
+            EntryTui().run()
+            return 0
+        print(
+            "assay: no command and no TTY — run `assay --help`",
+            file=sys.stderr,
+        )
+        return 2
+    parser = build_parser()
     args = parser.parse_args(args_in)
     handlers = {
         "run": cmd_run,
@@ -2178,6 +2326,9 @@ def main(argv: list[str] | None = None) -> int:
         "export": cmd_export,
         "share": cmd_share,
         "init": cmd_init,
+        "rule": cmd_rule,
+        "open": cmd_open,
+        "resume": cmd_resume,
     }
     return handlers[args.command](args)
 
