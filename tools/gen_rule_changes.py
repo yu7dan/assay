@@ -410,22 +410,32 @@ def load_jsonl_after_write(report: dict, jsonl: pathlib.Path) -> dict:
     return load_jsonl(jsonl)
 
 
-def check() -> int:
+_UNSET = object()
+
+
+def check(*, jsonl: pathlib.Path = JSONL, markdown: pathlib.Path = MARKDOWN,
+          csv_path: pathlib.Path = CSV, site_json=_UNSET) -> int:
     """Derive from the committed JSONL; compare. No network."""
-    report = load_jsonl()
+    report = load_jsonl(jsonl)
     problems = []
-    if MARKDOWN.read_text(encoding="utf-8") != render_markdown(report):
-        problems.append(f"{MARKDOWN} is stale — run `make rule-changes`")
-    if CSV.read_text(encoding="utf-8") != render_csv(report):
-        problems.append(f"{CSV} is stale — run `make rule-changes`")
-    try:
-        target = site_json_path()
-    except FileNotFoundError as exc:
-        print(f"assay: {exc}", file=sys.stderr)
-        return 1
-    if target is None or not target.exists():
+    if markdown.read_text(encoding="utf-8") != render_markdown(report):
+        problems.append(f"{markdown} is stale — run `make rule-changes`")
+    if csv_path.read_text(encoding="utf-8") != render_csv(report):
+        problems.append(f"{csv_path} is stale — run `make rule-changes`")
+    target = site_json
+    if target is _UNSET:
+        try:
+            target = site_json_path()
+        except FileNotFoundError as exc:
+            print(f"assay: {exc}", file=sys.stderr)
+            return 1
+    if target is None:
         print("skipped: site not cloned at ../site or ../assay-site")
-    elif target.read_text(encoding="utf-8") != json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n":
+    elif not pathlib.Path(target).exists():
+        # A clone whose payload was deleted is not "no clone"; that is a stale
+        # checkout, and failing closed is the whole point of the log.
+        problems.append(f"{target} is missing — run `make rule-changes`")
+    elif pathlib.Path(target).read_text(encoding="utf-8") != json.dumps(site_payload(report), indent=2, ensure_ascii=False) + "\n":
         problems.append(f"{target} is stale — run `make rule-changes`")
     if problems:
         print("\n".join(problems), file=sys.stderr)

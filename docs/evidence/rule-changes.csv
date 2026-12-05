@@ -11,3 +11,7 @@ status,subnet_template,2026-12-05T07:09:20Z,archived,,,,,,,,,archived: read-only
 status,sn34_generator_pay,2026-12-05T07:09:27Z,ok,,,,,,,,,read: source is ok
 status,sn22_paid_volume,2026-12-05T07:09:30Z,ok,,,,,,,,,read: source is ok
 status,sn44_score_vision,2026-12-05T07:09:33Z,ok,,,,,,,,,read: source is ok
+status,subnet_template,2026-12-05T07:15:03Z,archived,,,,,,,,,archived: read-only; last successful read 2026-12-05T07:15:03Z; no change entry
+status,sn34_generator_pay,2026-12-05T07:15:07Z,ok,,,,,,,,,read: source is ok
+status,sn22_paid_volume,2026-12-05T07:15:10Z,ok,,,,,,,,,read: source is ok
+status,sn44_score_vision,2026-12-05T07:15:12Z,ok,,,,,,,,,read: source is ok

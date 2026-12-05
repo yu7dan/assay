@@ -180,3 +180,26 @@ def test_a_bad_site_override_is_an_error_not_a_skip(monkeypatch, tmp_path):
     monkeypatch.setenv("ASSAY_SITE_JSON", str(tmp_path / "missing" / "rule-changes.json"))
     with pytest.raises(FileNotFoundError):
         G.site_json_path()
+
+
+def test_check_refuses_a_deleted_site_payload(registry, tmp_path):
+    report = build(registry, same_as_baseline)
+    jsonl = tmp_path / "rule-changes.jsonl"
+    markdown = tmp_path / "CHANGES.md"
+    csv_path = tmp_path / "rule-changes.csv"
+    site = tmp_path / "rule-changes.json"
+    G.write_all(report, jsonl=jsonl, markdown=markdown, csv_path=csv_path,
+                site_json=site, registry_path=tmp_path / "registry.json", advance=False)
+    site.unlink()
+    assert G.check(jsonl=jsonl, markdown=markdown, csv_path=csv_path, site_json=site) == 1
+
+
+def test_check_skips_when_no_site_is_cloned(registry, tmp_path):
+    report = build(registry, same_as_baseline)
+    jsonl = tmp_path / "rule-changes.jsonl"
+    markdown = tmp_path / "CHANGES.md"
+    csv_path = tmp_path / "rule-changes.csv"
+    G.write_all(report, jsonl=jsonl, markdown=markdown, csv_path=csv_path,
+                site_json=tmp_path / "rule-changes.json",
+                registry_path=tmp_path / "registry.json", advance=False)
+    assert G.check(jsonl=jsonl, markdown=markdown, csv_path=csv_path, site_json=None) == 0
