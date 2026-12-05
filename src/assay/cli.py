@@ -2107,8 +2107,13 @@ def cmd_health(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    args_in = list(sys.argv[1:] if argv is None else argv)
+    if args_in[:1] == ["ext"]:
+        from .ext.cli import main as ext_main
+
+        return ext_main(args_in[1:])
     parser = _build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(args_in)
     handlers = {
         "run": cmd_run,
         "consensus": cmd_consensus,
