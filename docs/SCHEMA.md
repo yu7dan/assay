@@ -52,9 +52,10 @@ These fields are computed from the newest series file, not stored and not typed:
 ## The cadence promise
 
 The recorder reads the network every **12 hours**. The series is append-only:
-a scheduled read that failed is a *missing row*. The page shows the gap and the
-last successful read time; it never fills a missing point by interpolation, and
-no derived field above is computed across a gap as if the read had happened.
+a scheduled read that failed is a *missing row*. The page shows the last
+successful read time, and the raw CSV carries the missing row; nothing fills a
+missing point by interpolation, and no derived field above is computed across a
+gap as if the read had happened.
 
 ## Versioning
 
