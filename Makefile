@@ -1,4 +1,4 @@
-.PHONY: status status-check adapters adapters-check conflict-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check adapters adapters-check conflict-check prereg-site prereg-site-check pre-registration-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -125,6 +125,13 @@ rule-changes-check:
 pre-registration-check:
 	. .venv/bin/activate && python tools/pre_registration.py --check
 
+# The site payload for the Pre-registered tests page, derived from prereg/.
+prereg-site:
+	. .venv/bin/activate && python tools/gen_prereg.py
+
+prereg-site-check:
+	. .venv/bin/activate && python tools/gen_prereg.py --check
+
 conflict-check:
 	@if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then \
 	  echo "conflict markers are committed — resolve them before pushing" >&2; \
@@ -132,7 +139,7 @@ conflict-check:
 	fi
 	@echo "no conflict markers"
 
-status-check: conflict-check rule-changes-check pre-registration-check
+status-check: conflict-check rule-changes-check pre-registration-check prereg-site-check
 	. .venv/bin/activate && python tools/gen_status.py --check
 	. .venv/bin/activate && python tools/gen_adapters.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
