@@ -297,6 +297,22 @@ def _build_parser() -> argparse.ArgumentParser:
     conf.add_argument("--format", "-f", choices=["table", "json"], default="table")
     conf.add_argument("--no-color", action="store_true")
 
+    gate = sub.add_parser(
+        "gate",
+        help="compare a PR's base and head adapters; fail only on a newly THROUGH scenario",
+    )
+    gate.add_argument("--base", required=True, help="the base branch's adapter .py")
+    gate.add_argument("--head", required=True, help="the PR's adapter .py")
+    gate.add_argument("--seed", type=int, default=0)
+    gate.add_argument("--sigma", type=float, default=0.12)
+    gate.add_argument("--base-ref", help="the base branch/ref this adapter came from")
+    gate.add_argument("--head-ref", help="the head branch/ref this adapter came from")
+    gate.add_argument("--base-commit", help="the base commit (when the adapter is outside a checkout)")
+    gate.add_argument("--head-commit", help="the head commit (when the adapter is outside a checkout)")
+    gate.add_argument("--comment", help="write the PR comment markdown to this path")
+    gate.add_argument("--json", dest="json_out", help="write the fingerprint and rows to this path")
+    gate.add_argument("--no-color", action="store_true")
+
     rep = sub.add_parser(
         "report",
         help="run an adapter into an HTML/PDF report, or re-render a saved JSON report",
@@ -548,6 +564,46 @@ def cmd_consensus(args: argparse.Namespace) -> int:
 def cmd_list(_args: argparse.Namespace) -> int:
     print(report_mod.render_list(cls() for cls in ALL_SCENARIOS))
     return 0
+
+
+def cmd_gate(args: argparse.Namespace) -> int:
+    from . import gate as gate_mod
+
+    try:
+        base = gate_mod.run_side(args.base, seed=args.seed, sigma=args.sigma)
+        head = gate_mod.run_side(args.head, seed=args.seed, sigma=args.sigma)
+    except Exception as exc:  # noqa: BLE001 — a load failure is a sentence, not a stack
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+    result = gate_mod.compare(
+        base, head, seed=args.seed, sigma=args.sigma,
+        commit=gate_mod.rule_commit(args.head),
+        base_ref=args.base_ref, head_ref=args.head_ref,
+        base_commit=args.base_commit or gate_mod.rule_commit(args.base),
+        head_commit=args.head_commit or gate_mod.rule_commit(args.head),
+    )
+    print(gate_mod.render_table(result, color=not args.no_color))
+    if args.comment:
+        Path(args.comment).write_text(gate_mod.render_comment(result), encoding="utf-8")
+        print(f"wrote {args.comment}", file=sys.stderr)
+    if args.json_out:
+        payload = {
+            "fingerprint": result.fingerprint(),
+            "failed": result.failed,
+            "rows": [
+                {"scenario": row.scenario, "base": row.base, "head": row.head,
+                 "new_through": row.new_through, "fixed": row.fixed,
+                 "still_through": row.still_through}
+                for row in result.rows
+            ],
+        }
+        Path(args.json_out).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(f"wrote {args.json_out}", file=sys.stderr)
+    if not result.comparable:
+        print("assay: base and head do not contain the same scenario set — not comparable",
+              file=sys.stderr)
+        return 2
+    return 1 if result.failed else 0
 
 
 def cmd_conformance(args: argparse.Namespace) -> int:
@@ -2065,6 +2121,7 @@ def main(argv: list[str] | None = None) -> int:
         "health": cmd_health,
         "fidelity": cmd_fidelity,
         "conformance": cmd_conformance,
+        "gate": cmd_gate,
         "report": cmd_report,
         "export": cmd_export,
         "init": cmd_init,
