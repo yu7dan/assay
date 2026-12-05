@@ -7,6 +7,7 @@ ids, so the same subnet/rule can be measured again without rewriting history.
 
 from __future__ import annotations
 
+import re
 import shutil
 import tempfile
 import uuid
@@ -53,6 +54,14 @@ def _record_id() -> str:
     return uuid.uuid4().hex
 
 
+_SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _check_session_id(session_id: str) -> None:
+    if not _SESSION_ID.fullmatch(session_id):
+        raise SessionError(f"unsafe session id: {session_id!r}")
+
+
 def _journal_default() -> bool:
     import os
 
@@ -91,6 +100,7 @@ class Session:
     ) -> None:
         self.root = Path(root)
         self.session_id = session_id or _mint_session_id()
+        _check_session_id(self.session_id)
         self.ephemeral = ephemeral
         self._runner = runner
         self._subnet_resolver = subnet_resolver
@@ -102,12 +112,20 @@ class Session:
         if journal:
             self._lock = WorkspaceLock(self.root)
             self._lock.acquire()
-            self._journal = Journal(self.journal_path)
-            self._repair()
-        if _append_open:
-            if self._journal is None:
-                raise SessionError("cannot open a read-only session")
-            self._append("workspace_opened", root=str(self.root), session_id=self.session_id)
+            try:
+                self._journal = Journal(self.journal_path)
+                self._repair()
+                if _append_open:
+                    self._append(
+                        "workspace_opened",
+                        root=str(self.root),
+                        session_id=self.session_id,
+                    )
+            except BaseException:
+                self._lock.release()
+                self._lock = None
+                self._journal = None
+                raise
 
     @property
     def journal_path(self) -> Path:
@@ -130,9 +148,11 @@ class Session:
             record_id = event.data.get("record_id")
             if record_id is None:
                 continue
-            record = self.store.read(str(record_id))
             expected = event.data.get("record_sha256")
-            if expected is not None and record.digest != expected:
+            if not isinstance(expected, str):
+                raise RecordError(f"record {record_id} has no journal digest")
+            record = self.store.read(str(record_id))
+            if record.digest != expected:
                 raise RecordError(
                     f"record {record_id} does not match its journal digest"
                 )
@@ -215,15 +235,20 @@ class Session:
         )
 
     def resume(self, session_id: str) -> None:
+        self._require_open()
         if self._journal is None:
             raise SessionError("read-only session cannot resume; open a journal first")
+        _check_session_id(session_id)
         path = self.root / ".assay" / "sessions" / session_id / "events.jsonl"
         if not path.exists():
             raise SessionError(f"no such session: {session_id}")
+        journal = Journal(path)
+        events, torn = journal.read()
+        self._validate(events)
         self.session_id = session_id
-        if self._journal is not None:
-            self._journal = Journal(self.journal_path)
-            self._repair()
+        self._journal = journal
+        if torn:
+            self.warnings.append(f"journal.torn_line: {path}")
 
     @property
     def workspace(self) -> Workspace:
@@ -280,7 +305,13 @@ class Session:
     def records(self) -> list[Record]:
         return list(self.state.records)
 
+    def _require_open(self) -> None:
+        if self._closed:
+            raise SessionError("session is closed")
+
     def _require_journal(self) -> Journal:
+        if self._closed:
+            raise SessionError("session is closed")
         if self._journal is None:
             raise SessionError("this session is read-only; no journal to write")
         return self._journal
@@ -299,6 +330,7 @@ class Session:
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
     ) -> SubnetPayload:
+        self._require_open()
         self._require_journal()
         if self._subnet_resolver is None:
             current = self.state.subnet
@@ -330,6 +362,7 @@ class Session:
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
     ) -> RulePayload:
+        self._require_open()
         self._require_journal()
         if self._rule_resolver is None:
             current = self.state.rule

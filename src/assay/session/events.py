@@ -70,11 +70,14 @@ def decode(raw: dict[str, object]) -> Event:
     expected = _DATA_KEYS[kind]
     if set(data) != expected:
         raise ValueError(f"{kind} needs exactly {sorted(expected)}, got {sorted(data)}")
-    sha = data.get("record_sha256")
-    if sha is not None and (
-        not isinstance(sha, str) or len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha)
-    ):
-        raise ValueError("event record_sha256 must be a sha256 hex digest")
+    if kind != "workspace_opened":
+        sha = data.get("record_sha256")
+        if (
+            not isinstance(sha, str)
+            or len(sha) != 64
+            or any(c not in "0123456789abcdef" for c in sha)
+        ):
+            raise ValueError("event record_sha256 must be a sha256 hex digest")
     return Event(seq=seq, at=at, type=kind, data=dict(data))  # type: ignore[arg-type]
 
 

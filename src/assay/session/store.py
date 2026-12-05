@@ -29,7 +29,7 @@ class RecordStore:
         if path.exists():
             return self._existing(path, record)
         path.parent.mkdir(parents=True, exist_ok=True)
-        text = dumps(record)
+        text = dumps(record) + "\n"
         handle, temporary = tempfile.mkstemp(
             dir=path.parent, prefix=f".{record.id}.", suffix=".tmp"
         )

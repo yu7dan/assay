@@ -383,3 +383,57 @@ def test_selecting_the_same_payload_reuses_the_record(tmp_path: Path) -> None:
     assert len(events) == 2
     assert {event.data["record_id"] for event in events} == {records[0].id}
     session.close()
+
+
+def test_session_ids_cannot_traverse_paths(tmp_path: Path) -> None:
+    session = _open(tmp_path)
+    with pytest.raises(SessionError, match="unsafe session id"):
+        session.resume("../../outside")
+    with pytest.raises(SessionError, match="unsafe session id"):
+        Session(tmp_path, session_id="../escape", journal=True)
+    session.close()
+
+
+def test_a_failed_reopen_releases_the_lock(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet())
+    session.select_subnet(22)
+    record_id = session.records[0].id
+    session.close()
+    (tmp_path / ".assay" / "records" / f"{record_id}.json").unlink()
+
+    with pytest.raises(RecordError):
+        Session.reopen(tmp_path)
+    # The lock must have been released even though reopen failed.
+    again = _open(tmp_path)
+    again.close()
+
+
+def test_a_record_event_without_a_real_sha256_is_refused(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet())
+    session.select_subnet(22)
+    session.close()
+
+    path = session.journal_path
+    lines = path.read_text().splitlines()
+    payload = json.loads(lines[-1])
+    payload["data"]["record_sha256"] = None
+    path.write_text("\n".join(lines[:-1] + [json.dumps(payload)]) + "\n")
+    with pytest.raises(JournalError, match="record_sha256"):
+        Session.reopen(tmp_path)
+
+
+def test_close_refuses_later_writes(tmp_path: Path) -> None:
+    session = _open(tmp_path, subnet_resolver=lambda _n: _subnet())
+    session.close()
+    with pytest.raises(SessionError, match="session is closed"):
+        session.select_subnet(22)
+    with pytest.raises(SessionError, match="session is closed"):
+        session.run("rule test")
+    with pytest.raises(SessionError, match="session is closed"):
+        session.resume(session.session_id)
+
+
+def test_a_record_file_ends_with_a_newline(tmp_path: Path) -> None:
+    store = RecordStore(tmp_path)
+    path = store.write(_record())
+    assert path.read_bytes().endswith(b"\n")
