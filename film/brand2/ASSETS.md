@@ -28,13 +28,11 @@ crops of the same two pages. They belong to `out/assay-brand-sample.mp4`, the
 
 ## The one number the film states
 
-`3 of 7` — the official Bittensor subnet template loses three of the seven
-adversaries. Source: the live findings page
-(https://assay-bittensor.vercel.app/docs/evidence/findings, "1. The template every
-subnet starts from fails three of seven", source rule
-`RaoFoundation/bittensor-subnet-template`) and `docs/FINDINGS.md` §1 in this
-repository. It is attributed on screen, in the same shot, to the official
-Bittensor subnet template.
+`3 of 7` — three of seven scenarios measured past a line this project draws.
+Source: this repository's own findings (`docs/FINDINGS.md` §1) and the live
+findings page (https://assay-bittensor.vercel.app/docs/evidence/findings). The
+caption says exactly that, on screen, in the same shot: it names no one and
+characterises nothing beyond the measurement.
 
 That is the only number this film's own typography states. It is also the only
 claim: the film does not say that anything was made safer, that anything was

@@ -131,9 +131,10 @@ on the repository's own asset and not on a rendering of it.
 - Real material only where the film shows the product: two captures of the
   deployed site and the repository's own logo, in the site's own fonts and
   colours. Nothing staged, no mock-up, no stock, no generated imagery.
-- One number stated by the film's own typography: `3 of 7`, attributed on screen,
-  in the same shot, to the official Bittensor subnet template. The numbers that
-  appear inside the site captures are the live site's own and are left alone.
+- One number stated by the film's own typography: `3 of 7`, described on screen,
+  in the same shot, as scenarios measured past a line this project draws. The
+  numbers that appear inside the site captures are the live site's own and are
+  left alone.
 - The object under test is called the **scoring rule**; the wordmark is **assay**.
 - No claim that anything was made safer, adopted, or runs in production.
 - The vibe-motion skills are installed locally and used as tools; none of their
