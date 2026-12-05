@@ -63,3 +63,39 @@ gap as if the read had happened.
 `structure/2`, with a migration note here and the derived fields listed above
 re-derived against the new shape. Adding a field that existing consumers ignore
 does not move the version.
+
+## The rule-change log — `rulechanges/1`
+
+`adapters/registry.json` says which rules are watched and what was transcribed
+from where. `tools/rule_changes.py` defines the machine; no page is written yet.
+
+It answers one question — did a published scoring rule assay reproduces change,
+and what did the harness measure afterwards — and it is allowed to say very
+little:
+
+- **It watches four rules**, not the network. `coverage` carries
+  `{watched: 4, panel: 132, selection_rule, as_of, list}` in the registry, the
+  JSON and (later) the page. The selection rule is readability and reproduction,
+  not a ranking.
+- **"No entry" does not mean "unchanged".** The other 128 subnets are not
+  watched, and a failed read is a status event, never a silent pass.
+- **A source is in one of ten states**: `ok`, `fetch_failed`, `rate_limited`,
+  `archived`, `private`, `deleted`, `moved`, `default_branch_changed`,
+  `parse_failed`, `adapter_stale`. Only `ok` can produce a change entry; any
+  other state marks coverage incomplete.
+- **An entry needs two successful reads.** The first successful read is a
+  baseline. A failure between them is a status event.
+- **The adapter is a consumer, not the source of truth.** If
+  `source.sha256 != adapter.transcribed_from_source_sha256`, the row is
+  `adapter_stale` and `rerun.comparable` is false; no delta may be shown.
+- **A moved row is a measurement.** `rerun` carries `suite_version`, `seed`,
+  `line_version`, `line_owner: this project`, and the before/after status. The
+  only allowed outcome words are `HELD`, `THROUGH` and `NOT MODELLED`.
+
+Entry fields: `schema_version`, `adapter{id,sha256,transcribed_from_sha256,
+extractor,version}`, `source{url,repo,ref,commit,sha256,state}`,
+`change{kind:source|param|adapter|tool, field, before, after, source_location}`,
+`rerun{suite_version,seed,adapter_sha256,before/after status,measured,threshold,
+line_version,line_owner,comparable}`, `coverage`, `not_modelled`,
+`disclaimer`. The log is append-only; a correction is a `revised` entry with the
+old value and the reason.
