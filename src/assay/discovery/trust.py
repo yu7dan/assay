@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -63,6 +64,48 @@ def manifest_hash(root: Path) -> str | None:
         digest.update(body.encode("ascii"))
         digest.update(b"\n")
     return digest.hexdigest()
+
+
+@dataclass(frozen=True)
+class ProjectEntry:
+    """One project extension file, as the TUI trust prompt sees it."""
+
+    path: str
+    kind: str
+    sha256: str | None
+
+
+@dataclass(frozen=True)
+class ProjectEntries:
+    """The project extension manifest without importing any of it."""
+
+    root: Path
+    entries: tuple[ProjectEntry, ...]
+
+
+def discover_project_entries(root: Path) -> ProjectEntries:
+    """Scan the project extension directories; never execute a file."""
+
+    resolved = root.expanduser().resolve()
+    entries: list[ProjectEntry] = []
+    for kind in ("adapter", "scenario"):
+        directory = resolved / ".assay" / f"{kind}s"
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.glob("*.py")):
+            if not path.is_file():
+                continue
+            try:
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            except OSError:
+                digest = None
+            entries.append(
+                ProjectEntry(path=str(path.resolve()), kind=kind, sha256=digest)
+            )
+    return ProjectEntries(root=resolved, entries=tuple(entries))
+
+
+TrustProbe = Callable[[Path], ProjectEntries]
 
 
 @dataclass(frozen=True)

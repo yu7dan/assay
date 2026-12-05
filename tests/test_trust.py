@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
-from assay.discovery.trust import TrustStore, manifest_hash, workspace_hash
+from assay.discovery.trust import (
+    TrustStore,
+    discover_project_entries,
+    manifest_hash,
+    workspace_hash,
+)
 from assay.ext.loader import build_report
 
 
@@ -62,6 +68,31 @@ def test_untrusted_project_code_is_not_imported(tmp_path: Path) -> None:
     assert [(entry.name, entry.status.value) for entry in report.entries] == [
         ("example", "active")
     ]
+
+
+def test_discover_project_entries_lists_hashes_without_executing(
+    tmp_path: Path,
+) -> None:
+    workspace = tmp_path / "workspace"
+    marker = tmp_path / "executed.txt"
+    adapter = workspace / ".assay" / "adapters" / "example.py"
+    scenario = workspace / ".assay" / "scenarios" / "probe.py"
+    write_plugin(adapter, marker)
+    write_plugin(scenario, marker, name="probe")
+
+    manifest = discover_project_entries(workspace)
+
+    assert not marker.exists()
+    assert manifest.root == workspace.resolve()
+    assert [(Path(entry.path).name, entry.kind) for entry in manifest.entries] == [
+        ("example.py", "adapter"),
+        ("probe.py", "scenario"),
+    ]
+    assert [entry.sha256 for entry in manifest.entries] == [
+        hashlib.sha256(adapter.read_bytes()).hexdigest(),
+        hashlib.sha256(scenario.read_bytes()).hexdigest(),
+    ]
+    assert all(Path(entry.path).is_absolute() for entry in manifest.entries)
 
 
 def test_editing_a_trusted_extension_invalidates_trust(tmp_path: Path) -> None:

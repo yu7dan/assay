@@ -7,19 +7,27 @@ absolute-path hash and extension manifest hash are remembered as trusted.
 
 from .layers import Candidate, discover_candidates
 from .trust import (
+    ProjectEntries,
+    ProjectEntry,
+    TrustProbe,
     TrustRecord,
     TrustStore,
     default_config_dir,
+    discover_project_entries,
     manifest_hash,
     workspace_hash,
 )
 
 __all__ = [
     "Candidate",
+    "ProjectEntries",
+    "ProjectEntry",
+    "TrustProbe",
     "TrustRecord",
     "TrustStore",
     "default_config_dir",
     "discover_candidates",
+    "discover_project_entries",
     "manifest_hash",
     "workspace_hash",
 ]
