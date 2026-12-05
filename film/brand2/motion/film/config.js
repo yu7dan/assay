@@ -133,7 +133,7 @@ export const COPY = Object.freeze({
     { from: 316, to: 470, text: "assay runs the adversaries against it" },
   ],
   number: "3 of 7",
-  attribution: "scenarios broken by the official Bittensor subnet template",
+  attribution: "scenarios measured past a line this project draws",
   proofLabel: "the live site",
   wordmark: "assay",
   tagline: "Test the scoring rule before the miners do.",
