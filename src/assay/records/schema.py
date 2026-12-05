@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import types
 from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
@@ -373,6 +374,8 @@ def from_dict(data: dict[str, Any]) -> Record:
     for key in ("schema_version", "kind", "id", "created_at", "digest"):
         if not isinstance(data[key], str):
             raise ValueError(f"{key} must be a string, got {type(data[key]).__name__}")
+    if not re.fullmatch(_HASH, data["digest"]):
+        raise ValueError("digest must be a sha256 hex digest")
     if data["schema_version"] != SCHEMA_VERSION:
         raise ValueError(f"schema_version must be {SCHEMA_VERSION!r}")
     if not data["id"]:

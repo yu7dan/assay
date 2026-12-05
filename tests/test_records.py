@@ -441,3 +441,33 @@ def test_fingerprint_scenarios_and_lines_must_agree() -> None:
             population=fp.population,
             command=fp.command,
         )
+
+
+def test_a_loaded_record_must_already_carry_a_real_digest() -> None:
+    data = to_dict(_record("run"))
+    data["digest"] = ""
+    with pytest.raises(ValueError, match="digest must be a sha256 hex digest"):
+        loads(json.dumps(data))
+
+
+def test_fingerprint_scenarios_must_not_repeat() -> None:
+    payload = _record("gate").payload
+    assert isinstance(payload, GatePayload)
+    fp = payload.fingerprint
+    with pytest.raises(ValueError, match="must not repeat"):
+        Fingerprint(
+            assay_version=fp.assay_version,
+            seed=fp.seed,
+            sigma=fp.sigma,
+            rule_commit=fp.rule_commit,
+            base_ref=fp.base_ref,
+            head_ref=fp.head_ref,
+            base_adapter_sha256=fp.base_adapter_sha256,
+            head_adapter_sha256=fp.head_adapter_sha256,
+            base_commit=fp.base_commit,
+            head_commit=fp.head_commit,
+            scenarios=("weight_copying", "weight_copying"),
+            lines=(LineThreshold("weight_copying", 0.40),),
+            population=fp.population,
+            command=fp.command,
+        )

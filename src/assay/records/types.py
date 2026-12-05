@@ -279,6 +279,8 @@ class Fingerprint:
     def __post_init__(self) -> None:
         _need_hash(self.base_adapter_sha256, "fingerprint.base_adapter_sha256")
         _need_hash(self.head_adapter_sha256, "fingerprint.head_adapter_sha256")
+        if len(self.scenarios) != len(set(self.scenarios)):
+            raise ValueError("fingerprint scenarios must not repeat")
         lines = [line.scenario for line in self.lines]
         if len(lines) != len(set(lines)) or set(lines) != set(self.scenarios):
             raise ValueError("fingerprint scenarios and lines must name the same set once")
