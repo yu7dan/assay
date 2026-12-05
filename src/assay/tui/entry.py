@@ -16,7 +16,11 @@ from pathlib import Path
 from typing import Sequence
 
 from assay.commands import registry
-from assay.discovery import discover_project_entries
+from assay.discovery import (
+    discover_project_entries,
+    manifest_hash_from_entries,
+)
+from assay.discovery.trust import TrustStore, default_config_dir
 from assay.ext.loader import build_report
 from assay.records import RunPayload
 from assay.session import Session
@@ -27,25 +31,55 @@ from .commands import default_commands
 from .contracts import CommandSpec
 
 
+APP_COMMANDS = {
+    "open": lambda app, args: app.command_open(args),
+    "init": lambda app, args: app.notice("init", "init is a CLI scaffold; run `assay init`"),
+    "help": lambda app, args: app.action_help(),
+    "quit": lambda app, args: app.action_quit_app(),
+    "read-only": lambda app, args: app.set_read_only(True),
+    "no-color": lambda app, args: app.toggle_no_color(),
+}
+
+
 def _registry_handler(name: str):
     def handler(app: "EntryTui", args: str) -> None:
-        if app.session is None:
-            app.notice("command", f"{name}: no workspace open")
+        if name in APP_COMMANDS:
+            APP_COMMANDS[name](app, args)
             return
-        if args.strip():
-            app.notice("command", f"{name}: arguments are not wired in the TUI yet")
+        spec = registry.get(name)
+        if spec is None:
+            app.notice("command", f"unknown command: {name}")
+            return
+        if spec.run is not None:
+            if app.session is None:
+                app.notice("command", f"{name}: no workspace open")
+                return
+            try:
+                record = app.session.run(name)
+            except Exception as exc:
+                app.notice("command", f"{name}: {exc}")
+                return
+            app._last_record = record  # type: ignore[attr-defined]
+            if isinstance(record.payload, RunPayload):
+                app._run_payload = record.payload  # type: ignore[attr-defined]
+            app._apply_views(views_for(record))  # type: ignore[attr-defined]
+            app.mode = "rule"
+            app._render_all()  # type: ignore[attr-defined]
+            return
+        if not args.strip():
+            app.notice("CLI-only", f"CLI-only: assay {name}")
+            return
+        if spec.parser is None or spec.handler is None:
+            app.notice("CLI-only", f"CLI-only: assay {name}")
             return
         try:
-            record = app.session.run(name)
-        except Exception as exc:  # the session/registry owns the sentence
+            code = spec.execute(args.split())
+        except SystemExit as exc:
+            code = int(exc.code or 0) if isinstance(exc.code, int) else 2
+        except Exception as exc:
             app.notice("command", f"{name}: {exc}")
             return
-        app._last_record = record  # type: ignore[attr-defined]
-        if isinstance(record.payload, RunPayload):
-            app._run_payload = record.payload  # type: ignore[attr-defined]
-        app._apply_views(views_for(record))  # type: ignore[attr-defined]
-        app.mode = "rule"
-        app._render_all()  # type: ignore[attr-defined]
+        app.notice(name, f"assay {name}: exit {code}")
 
     return handler
 
@@ -55,17 +89,35 @@ def command_provider() -> Sequence[CommandSpec]:
     if not registry.names():
         return default_commands()
     specs: list[CommandSpec] = []
+    seen: set[str] = set()
     for name in registry.names():
         spec = registry.require(name)
+        seen.add(spec.name)
         specs.append(
             CommandSpec(
                 name=spec.name,
                 summary=spec.summary,
                 handler=_registry_handler(spec.name),
                 aliases=spec.aliases,
-                allow_args=True,
+                allow_args=spec.parser is not None or spec.name in APP_COMMANDS,
             )
         )
+    app_only = {
+        "help": "show keys and states",
+        "quit": "leave the session",
+        "read-only": "show the read-only workspace state",
+        "no-color": "toggle text+symbol rendering",
+    }
+    for name, summary in app_only.items():
+        if name not in seen:
+            specs.append(
+                CommandSpec(
+                    name=name,
+                    summary=summary,
+                    handler=_registry_handler(name),
+                    allow_args=False,
+                )
+            )
     return tuple(specs)
 
 
@@ -81,6 +133,21 @@ class EntryTui(AssayTui):
 
     def _load_workspace(self, path: str) -> None:
         self._open_workspace(path, trust=None)
+
+    def command_open(self, path: str) -> None:
+        text = path.strip()
+        if not text:
+            self.notice("open", "open needs a path")
+            return
+        root = Path(text).expanduser()
+        entries = discover_project_entries(root)
+        if entries.entries:
+            store = TrustStore(default_config_dir() / "trust.json")
+            manifest = manifest_hash_from_entries(entries.root, entries.entries)
+            if store.is_trusted_manifest(entries.root, manifest):
+                self._open_workspace(str(root), trust="persisted")
+                return
+        super().command_open(text)
 
     def _trust_result(self, result: str | None) -> None:
         self.trust_decision = result or "no"
@@ -100,9 +167,17 @@ class EntryTui(AssayTui):
                     trust_project=True,
                     trust_always=trust == "trust_always",
                 )
+            elif trust == "persisted":
+                build_report(root)
             session = Session.open(root, journal=True)
         except Exception as exc:
             self.session = None
+            self.views = None
+            self.subnets = []
+            self.selected_subnet = None
+            self._rule = None
+            self._last_record = None
+            self._run_payload = None
             self.workspace_path = str(root)
             self.mode = "empty"
             self.pane = "navigator"

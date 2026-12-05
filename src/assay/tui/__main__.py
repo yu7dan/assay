@@ -1,9 +1,5 @@
-from .app import AssayTui
-
-
-def main() -> None:
-    AssayTui().run()
+from .entry import run_entry
 
 
 if __name__ == "__main__":
-    main()
+    run_entry()

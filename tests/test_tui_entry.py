@@ -116,6 +116,7 @@ def test_palette_provider_uses_the_real_registry_when_non_empty(monkeypatch) -> 
     try:
         specs = command_provider()
         assert any(spec.name == "fake_command" and spec.summary == "fake summary" for spec in specs)
+        assert any(spec.name == "rule test" and spec.allow_args for spec in specs)
         assert all("no session is wired" not in spec.summary for spec in specs)
     finally:
         registry._SPECS.pop("fake_command", None)
@@ -164,3 +165,54 @@ def test_unmount_releases_the_lock(tmp_path) -> None:
 
     _run(first())
     _run(second())
+
+
+def test_palette_open_is_an_app_command_and_opens_a_real_session(tmp_path) -> None:
+    workspace = tmp_path / "plain"
+    workspace.mkdir()
+
+    async def check() -> None:
+        app = EntryTui()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.action_open_palette()
+            await pilot.pause()
+            palette = app.screen
+            palette.query_one("#palette-input").value = f"open {workspace}"  # type: ignore[attr-defined]
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.session is not None
+            assert app.session.root == workspace.resolve()
+            assert "no workspace open" not in app._notice.text if app._notice else True
+
+    _run(check())
+
+
+def test_trust_always_reopen_skips_the_prompt(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    marker = workspace / "ran.txt"
+    _plugin(workspace, marker)
+
+    async def check() -> None:
+        first = EntryTui()
+        async with first.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            first.command_open(str(workspace))
+            await pilot.pause()
+            await pilot.press("a")
+            await pilot.pause()
+            assert first.trust_decision == "trust_always"
+
+        marker.unlink()
+        second = EntryTui()
+        async with second.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            second.command_open(str(workspace))
+            await pilot.pause()
+            assert second.screen.__class__.__name__ != "TrustScreen"
+            assert second.session is not None
+            assert marker.exists()
+
+    _run(check())
