@@ -1,8 +1,10 @@
-"""JSON encoding and the published JSON Schema for `Record`.
+"""Strict `record/1` encoding and its published JSON Schema.
 
-Serialization is explicit about the payload type: decoding a `run` envelope as a
-`subnet` one fails instead of silently producing a record whose fields do not
-match its kind.
+Strict means three things, and each has a test:
+- `kind` is bound to the payload shape, in Python and in the JSON Schema;
+- unknown fields are refused, not dropped;
+- a decoded record must reproduce its `digest`, and `dumps` validates before it
+  writes.
 """
 
 from __future__ import annotations
@@ -10,65 +12,87 @@ from __future__ import annotations
 import dataclasses
 import json
 import types
-from typing import Any, Union, get_args, get_origin, get_type_hints
+from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
 from .types import (
-    Kind,
-    Payload,
+    SCHEMA_VERSION,
     Provenance,
     Record,
     SourceMeta,
     _PAYLOAD_BY_KIND,
+    payload_type,
+    record_body,
 )
 
-SCHEMA_VERSION = "record/1"
+_TOP_KEYS = {
+    "schema_version",
+    "kind",
+    "id",
+    "created_at",
+    "payload",
+    "provenance",
+    "source",
+    "digest",
+}
+_REQUIRED = {"schema_version", "kind", "id", "created_at", "payload", "provenance", "digest"}
 
-SCHEMA: dict[str, Any] = {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://assay.dev/schema/record/1.json",
-    "title": "assay record",
-    "type": "object",
-    "required": ["kind", "id", "created_at", "payload", "provenance"],
-    "additionalProperties": False,
-    "properties": {
-        "kind": {"enum": list(_PAYLOAD_BY_KIND)},
-        "id": {"type": "string", "minLength": 1},
-        "created_at": {"type": "string", "minLength": 1},
-        "provenance": {"$ref": "#/$defs/provenance"},
-        "source": {"anyOf": [{"$ref": "#/$defs/source"}, {"type": "null"}]},
-        "payload": {
-            "oneOf": [
-                {"$ref": f"#/$defs/{kind}"} for kind in _PAYLOAD_BY_KIND
-            ]
-        },
-    },
-    "$defs": {
-        "provenance": {
-            "type": "object",
-            "required": ["status"],
-            "additionalProperties": False,
-            "properties": {
-                "repo": {"type": ["string", "null"]},
-                "commit": {"type": ["string", "null"]},
-                "adapter_sha256": {"type": ["string", "null"]},
-                "chain_repo": {"type": ["string", "null"]},
-                "chain_commit": {"type": ["string", "null"]},
-                "status": {"enum": ["ok", "renamed", "drifted", "unverified", "stale"]},
-                "checked_at": {"type": ["string", "null"]},
+_RFC3339 = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$"
+_HASH = r"^[0-9a-f]{64}$"
+
+
+def _provenance_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "required": ["status"],
+        "additionalProperties": False,
+        "properties": {
+            "repo": {"type": ["string", "null"]},
+            "commit": {"type": ["string", "null"]},
+            "adapter_sha256": {"type": ["string", "null"], "pattern": _HASH},
+            "chain_repo": {"type": ["string", "null"]},
+            "chain_commit": {"type": ["string", "null"]},
+            "status": {
+                "enum": ["ok", "renamed", "drifted", "unverified", "stale"]
+            },
+            "checked_at": {"type": ["string", "null"], "format": "date-time", "pattern": _RFC3339},
+            "detail": {"type": "string"},
+            "former_repo": {"type": ["string", "null"]},
+            "files_sha256": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["path", "source", "chain", "match"],
+                    "additionalProperties": False,
+                    "properties": {
+                        "path": {"type": "string"},
+                        "source": {"type": "string", "pattern": _HASH},
+                        "chain": {"type": "string", "pattern": _HASH},
+                        "match": {"type": "boolean"},
+                    },
+                },
             },
         },
-        "source": {
-            "type": "object",
-            "required": ["provider", "provider_name", "level"],
-            "additionalProperties": False,
-            "properties": {
-                "provider": {"type": "string"},
-                "provider_name": {"type": "string"},
-                "path": {"type": ["string", "null"]},
-                "level": {"enum": ["user", "project", "native"]},
-                "plugin_name": {"type": ["string", "null"]},
-            },
+    }
+
+
+def _source_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "required": ["provider", "provider_name", "level"],
+        "additionalProperties": False,
+        "properties": {
+            "provider": {"enum": ["builtin", "user", "project", "entry_points"]},
+            "provider_name": {"type": "string"},
+            "path": {"type": ["string", "null"]},
+            "level": {"enum": ["builtin", "user", "project", "package"]},
+            "plugin_name": {"type": ["string", "null"]},
         },
+    }
+
+
+def _payload_schemas() -> dict[str, Any]:
+    verdict = {"enum": ["HELD", "THROUGH", "NOT MODELLED", "SKIP"]}
+    return {
         "subnet": {
             "type": "object",
             "required": ["netuid", "name", "status"],
@@ -78,7 +102,7 @@ SCHEMA: dict[str, Any] = {
                 "name": {"type": "string"},
                 "chain_repo": {"type": ["string", "null"]},
                 "chain_commit": {"type": ["string", "null"]},
-                "status": {"type": "string"},
+                "status": {"enum": ["active", "former", "unknown"]},
             },
         },
         "rule": {
@@ -90,12 +114,12 @@ SCHEMA: dict[str, Any] = {
                 "netuid": {"type": "integer"},
                 "source_path": {"type": "string"},
                 "source_commit": {"type": ["string", "null"]},
-                "adapter_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "adapter_sha256": {"type": "string", "pattern": _HASH},
             },
         },
         "run": {
             "type": "object",
-            "required": ["rule_id", "verdicts", "seed", "sigma", "line", "captured_at"],
+            "required": ["rule_id", "verdicts", "seed", "sigma", "default_line", "captured_at"],
             "additionalProperties": False,
             "properties": {
                 "rule_id": {"type": "string"},
@@ -103,21 +127,22 @@ SCHEMA: dict[str, Any] = {
                     "type": "array",
                     "items": {
                         "type": "object",
-                        "required": ["scenario", "status", "value", "threshold", "detail"],
+                        "required": ["scenario", "status", "value", "threshold", "detail", "suggestion"],
                         "additionalProperties": False,
                         "properties": {
                             "scenario": {"type": "string"},
-                            "status": {"enum": ["PASS", "FAIL", "INVALID", "SKIP"]},
+                            "status": verdict,
                             "value": {"type": "number"},
                             "threshold": {"type": "number"},
                             "detail": {"type": "string"},
+                            "suggestion": {"type": "string"},
                         },
                     },
                 },
                 "seed": {"type": "integer"},
                 "sigma": {"type": "number"},
-                "line": {"type": "number"},
-                "captured_at": {"type": "string"},
+                "default_line": {"type": "number"},
+                "captured_at": {"type": "string", "format": "date-time", "pattern": _RFC3339},
             },
         },
         "finding": {
@@ -136,7 +161,7 @@ SCHEMA: dict[str, Any] = {
                         "properties": {
                             "label": {"type": "string"},
                             "value": {"type": "string"},
-                            "status": {"enum": ["PASS", "FAIL", "INVALID", "SKIP"]},
+                            "status": verdict,
                         },
                     },
                 },
@@ -144,7 +169,7 @@ SCHEMA: dict[str, Any] = {
         },
         "gate": {
             "type": "object",
-            "required": ["base_run", "head_run", "rows", "failed", "fingerprint"],
+            "required": ["base_run", "head_run", "rows", "failed", "comparable", "fingerprint"],
             "additionalProperties": False,
             "properties": {
                 "base_run": {"type": "string"},
@@ -165,8 +190,8 @@ SCHEMA: dict[str, Any] = {
                         "additionalProperties": False,
                         "properties": {
                             "scenario": {"type": "string"},
-                            "base": {"type": "string"},
-                            "head": {"type": "string"},
+                            "base": verdict,
+                            "head": verdict,
                             "new_through": {"type": "boolean"},
                             "fixed": {"type": "boolean"},
                             "still_through": {"type": "boolean"},
@@ -175,6 +200,7 @@ SCHEMA: dict[str, Any] = {
                     },
                 },
                 "failed": {"type": "boolean"},
+                "comparable": {"type": "boolean"},
                 "fingerprint": {
                     "type": "object",
                     "required": [
@@ -186,7 +212,10 @@ SCHEMA: dict[str, Any] = {
                         "head_ref",
                         "base_adapter_sha256",
                         "head_adapter_sha256",
+                        "base_commit",
+                        "head_commit",
                         "scenarios",
+                        "lines",
                         "population",
                         "command",
                     ],
@@ -198,9 +227,23 @@ SCHEMA: dict[str, Any] = {
                         "rule_commit": {"type": ["string", "null"]},
                         "base_ref": {"type": ["string", "null"]},
                         "head_ref": {"type": ["string", "null"]},
-                        "base_adapter_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-                        "head_adapter_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "base_adapter_sha256": {"type": "string", "pattern": _HASH},
+                        "head_adapter_sha256": {"type": "string", "pattern": _HASH},
+                        "base_commit": {"type": ["string", "null"]},
+                        "head_commit": {"type": ["string", "null"]},
                         "scenarios": {"type": "array", "items": {"type": "string"}},
+                        "lines": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": ["scenario", "threshold"],
+                                "additionalProperties": False,
+                                "properties": {
+                                    "scenario": {"type": "string"},
+                                    "threshold": {"type": "number"},
+                                },
+                            },
+                        },
                         "population": {"type": "string"},
                         "command": {"type": "string"},
                     },
@@ -214,28 +257,49 @@ SCHEMA: dict[str, Any] = {
             "properties": {
                 "records": {"type": "array", "items": {"type": "string"}},
                 "formats": {"type": "array", "items": {"type": "string"}},
-                "generated_at": {"type": "string"},
+                "generated_at": {"type": "string", "format": "date-time", "pattern": _RFC3339},
             },
         },
+    }
+
+
+SCHEMA: dict[str, Any] = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://assay.dev/schema/record/1.json",
+    "title": "assay record",
+    "type": "object",
+    "required": sorted(_REQUIRED),
+    "additionalProperties": False,
+    "properties": {
+        "schema_version": {"const": SCHEMA_VERSION},
+        "kind": {"enum": list(_PAYLOAD_BY_KIND)},
+        "id": {"type": "string", "minLength": 1},
+        "created_at": {"type": "string", "format": "date-time", "pattern": _RFC3339},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "source": {"anyOf": [{"$ref": "#/$defs/source"}, {"type": "null"}]},
+        "digest": {"type": "string", "pattern": _HASH},
+        "payload": {"oneOf": [{"$ref": f"#/$defs/{kind}"} for kind in _PAYLOAD_BY_KIND]},
     },
-}
-
-
-def _encode(value: Any) -> Any:
-    if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        return {
-            field.name: _encode(getattr(value, field.name))
-            for field in dataclasses.fields(value)
+    "allOf": [
+        {
+            "if": {"properties": {"kind": {"const": kind}}, "required": ["kind"]},
+            "then": {"properties": {"payload": {"$ref": f"#/$defs/{kind}"}}},
         }
-    if isinstance(value, (tuple, list)):
-        return [_encode(item) for item in value]
-    return value
+        for kind in _PAYLOAD_BY_KIND
+    ],
+    "$defs": {"provenance": _provenance_schema(), "source": _source_schema(), **_payload_schemas()},
+}
 
 
 def _decode(value: Any, hint: Any) -> Any:
     if hint is None or hint is Any:
         return value
     origin = get_origin(hint)
+    if origin is Literal:
+        allowed = get_args(hint)
+        if value not in allowed:
+            raise ValueError(f"expected one of {allowed}, got {value!r}")
+        return value
     if origin is Union or origin is types.UnionType:
         options = [arg for arg in get_args(hint) if arg is not type(None)]
         if value is None and type(None) in get_args(hint):
@@ -258,12 +322,20 @@ def _decode(value: Any, hint: Any) -> Any:
     if dataclasses.is_dataclass(hint):
         if not isinstance(value, dict):
             raise ValueError(f"expected an object for {hint.__name__}")
-        keywords: dict[str, Any] = {}
+        fields = dataclasses.fields(hint)
+        names = {field.name for field in fields}
+        unknown = set(value) - names
+        if unknown:
+            raise ValueError(f"unknown fields for {hint.__name__}: {sorted(unknown)}")
         hints = get_type_hints(hint)
-        for field in dataclasses.fields(hint):
+        keywords: dict[str, Any] = {}
+        for field in fields:
             if field.name in value:
                 keywords[field.name] = _decode(value[field.name], hints[field.name])
-            elif field.default is dataclasses.MISSING and field.default_factory is dataclasses.MISSING:
+            elif (
+                field.default is dataclasses.MISSING
+                and field.default_factory is dataclasses.MISSING
+            ):
                 raise ValueError(f"missing field {field.name!r} for {hint.__name__}")
         return hint(**keywords)
     if hint is bool:
@@ -286,33 +358,42 @@ def _decode(value: Any, hint: Any) -> Any:
 
 
 def to_dict(record: Record) -> dict[str, Any]:
-    return {
-        "kind": record.kind,
-        "id": record.id,
-        "created_at": record.created_at,
-        "payload": _encode(record.payload),
-        "provenance": _encode(record.provenance),
-        "source": _encode(record.source) if record.source is not None else None,
-    }
+    return {**record_body(record), "digest": record.digest}
 
 
 def from_dict(data: dict[str, Any]) -> Record:
-    kind = data.get("kind")
+    if not isinstance(data, dict):
+        raise ValueError("record must be an object")
+    unknown = set(data) - _TOP_KEYS
+    if unknown:
+        raise ValueError(f"unknown record fields: {sorted(unknown)}")
+    missing = _REQUIRED - set(data)
+    if missing:
+        raise ValueError(f"missing record fields: {sorted(missing)}")
+    if data["schema_version"] != SCHEMA_VERSION:
+        raise ValueError(f"schema_version must be {SCHEMA_VERSION!r}")
+    kind = data["kind"]
     if kind not in _PAYLOAD_BY_KIND:
         raise ValueError(f"unknown record kind: {kind!r}")
-    payload_type = _PAYLOAD_BY_KIND[kind]
     return Record(
         kind=kind,
         id=str(data["id"]),
         created_at=str(data["created_at"]),
-        payload=_decode(data["payload"], payload_type),
+        payload=_decode(data["payload"], payload_type(kind)),
         provenance=_decode(data["provenance"], Provenance),
-        source=_decode(data["source"], SourceMeta | None) if data.get("source") else None,
+        source=_decode(data["source"], SourceMeta | None)
+        if data.get("source") is not None
+        else None,
+        schema_version=str(data["schema_version"]),
+        digest=str(data["digest"]),
     )
 
 
 def dumps(record: Record) -> str:
-    return json.dumps(to_dict(record), sort_keys=True, separators=(",", ":"))
+    # Validate by decoding our own output; enum, unknown-field and digest checks
+    # all run before a single byte is written.
+    from_dict(to_dict(record))
+    return json.dumps(to_dict(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def loads(text: str) -> Record:
