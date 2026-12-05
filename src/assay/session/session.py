@@ -24,13 +24,15 @@ from ..records import (
     SourceMeta,
     SubnetPayload,
 )
-from .errors import SessionError
+from .errors import RecordError, SessionError
 from .events import RunFinished, RuleSelected, SubnetSelected, WorkspaceOpened
 from .journal import Journal
 from .lock import WorkspaceLock
 from .store import RecordStore
 
 Runner: TypeAlias = Callable[["Session", str, Mapping[str, object]], Record]
+SubnetResolver: TypeAlias = Callable[[int], SubnetPayload]
+RuleResolver: TypeAlias = Callable[[str], RulePayload]
 
 
 def _now() -> str:
@@ -76,12 +78,16 @@ class Session:
         journal: bool = True,
         runner: Runner | None = None,
         ephemeral: bool = False,
+        subnet_resolver: SubnetResolver | None = None,
+        rule_resolver: RuleResolver | None = None,
         _append_open: bool = False,
     ) -> None:
         self.root = Path(root)
         self.session_id = session_id or _mint_session_id()
         self.ephemeral = ephemeral
         self._runner = runner
+        self._subnet_resolver = subnet_resolver
+        self._rule_resolver = rule_resolver
         self._journal: Journal | None = None
         self._lock: WorkspaceLock | None = None
         self._closed = False
@@ -105,31 +111,42 @@ class Session:
         *,
         journal: bool | None = None,
         runner: Runner | None = None,
+        subnet_resolver: SubnetResolver | None = None,
+        rule_resolver: RuleResolver | None = None,
     ) -> "Session":
         enabled = _journal_default() if journal is None else journal
-        return cls(root, journal=enabled, runner=runner, _append_open=enabled)
-
-    @classmethod
-    def resume(
-        cls,
-        root: Path,
-        session_id: str | None = None,
-        *,
-        runner: Runner | None = None,
-    ) -> "Session":
-        journal = Journal(Path(root) / ".assay" / "events.jsonl")
-        events = journal.read()
-        opened = [event for event in events if isinstance(event, WorkspaceOpened)]
-        if not opened:
-            raise SessionError(f"no session journal under {root}")
-        chosen = opened[-1]
-        if session_id is not None and chosen.session_id != session_id:
-            raise SessionError(f"no such session: {session_id}")
         return cls(
             root,
-            session_id=chosen.session_id,
+            journal=enabled,
+            runner=runner,
+            subnet_resolver=subnet_resolver,
+            rule_resolver=rule_resolver,
+            _append_open=enabled,
+        )
+
+    @classmethod
+    def reopen(
+        cls,
+        root: Path,
+        *,
+        runner: Runner | None = None,
+        subnet_resolver: SubnetResolver | None = None,
+        rule_resolver: RuleResolver | None = None,
+    ) -> "Session":
+        """Open an existing workspace without appending a new workspace_opened."""
+        journal = Journal(Path(root) / ".assay" / "events.jsonl")
+        opened = [
+            event for event in journal.read() if isinstance(event, WorkspaceOpened)
+        ]
+        if not opened:
+            raise SessionError(f"no session journal under {root}")
+        return cls(
+            root,
+            session_id=opened[-1].session_id,
             journal=True,
             runner=runner,
+            subnet_resolver=subnet_resolver,
+            rule_resolver=rule_resolver,
         )
 
     @classmethod
@@ -139,9 +156,54 @@ class Session:
         return cls(root, journal=False, runner=runner)
 
     @classmethod
-    def ephemeral(cls, *, runner: Runner | None = None) -> "Session":
+    def ephemeral(
+        cls,
+        *,
+        runner: Runner | None = None,
+        subnet_resolver: SubnetResolver | None = None,
+        rule_resolver: RuleResolver | None = None,
+    ) -> "Session":
         root = Path(tempfile.mkdtemp(prefix="assay-session-"))
-        return cls(root, journal=True, runner=runner, ephemeral=True, _append_open=True)
+        return cls(
+            root,
+            journal=True,
+            runner=runner,
+            ephemeral=True,
+            subnet_resolver=subnet_resolver,
+            rule_resolver=rule_resolver,
+            _append_open=True,
+        )
+
+    def resume(self, session_id: str) -> None:
+        """Point this session at an earlier id in the same journal."""
+        opened = {
+            event.session_id
+            for event in self.events
+            if isinstance(event, WorkspaceOpened)
+        }
+        if session_id not in opened:
+            raise SessionError(f"no such session: {session_id}")
+        self.session_id = session_id
+
+    @property
+    def workspace(self) -> Workspace:
+        return Workspace(root=self.root, session_id=self.session_id)
+
+    @property
+    def subnet(self) -> SubnetPayload | None:
+        return self.state.subnet
+
+    @property
+    def rule(self) -> RulePayload | None:
+        return self.state.rule
+
+    @property
+    def last_run(self) -> RunPayload | None:
+        return self.state.last_run
+
+    @property
+    def records(self) -> list[Record]:
+        return list(self.state.records)
 
     @property
     def journal_path(self) -> Path:
@@ -189,15 +251,28 @@ class Session:
 
     def select_subnet(
         self,
-        subnet: SubnetPayload,
+        netuid: int,
         *,
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
-    ) -> Record:
+    ) -> SubnetPayload:
         journal = self._require_journal()
+        record_id = f"subnet-{netuid}"
+        try:
+            existing = self.store.read(record_id)
+        except RecordError:
+            existing = None
+        if existing is not None and isinstance(existing.payload, SubnetPayload):
+            journal.append(
+                SubnetSelected(at=_now(), netuid=netuid, record_id=record_id)
+            )
+            return existing.payload
+        if self._subnet_resolver is None:
+            raise SessionError(f"no subnet record for netuid {netuid}")
+        subnet = self._subnet_resolver(netuid)
         record = Record(
             kind="subnet",
-            id=f"subnet-{subnet.netuid}",
+            id=record_id,
             created_at=_now(),
             payload=subnet,
             provenance=provenance or Provenance(),
@@ -205,21 +280,34 @@ class Session:
         )
         self.store.write(record)
         journal.append(
-            SubnetSelected(at=record.created_at, netuid=subnet.netuid, record_id=record.id)
+            SubnetSelected(at=record.created_at, netuid=netuid, record_id=record.id)
         )
-        return record
+        return subnet
 
     def select_rule(
         self,
-        rule: RulePayload,
+        rule_id: str,
         *,
         provenance: Provenance | None = None,
         source: SourceMeta | None = None,
-    ) -> Record:
+    ) -> RulePayload:
         journal = self._require_journal()
+        record_id = f"rule-{rule_id}"
+        try:
+            existing = self.store.read(record_id)
+        except RecordError:
+            existing = None
+        if existing is not None and isinstance(existing.payload, RulePayload):
+            journal.append(
+                RuleSelected(at=_now(), rule_id=rule_id, record_id=record_id)
+            )
+            return existing.payload
+        if self._rule_resolver is None:
+            raise SessionError(f"no rule record for {rule_id}")
+        rule = self._rule_resolver(rule_id)
         record = Record(
             kind="rule",
-            id=f"rule-{rule.rule_id}",
+            id=record_id,
             created_at=_now(),
             payload=rule,
             provenance=provenance or Provenance(),
@@ -227,9 +315,9 @@ class Session:
         )
         self.store.write(record)
         journal.append(
-            RuleSelected(at=record.created_at, rule_id=rule.rule_id, record_id=record.id)
+            RuleSelected(at=record.created_at, rule_id=rule_id, record_id=record.id)
         )
-        return record
+        return rule
 
     def run(self, name: str, **kwargs: object) -> Record:
         if self._closed:

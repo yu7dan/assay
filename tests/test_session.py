@@ -69,37 +69,47 @@ def test_open_journals_workspace_and_resume_replays_it(tmp_path: Path) -> None:
     first = session.session_id
     session.close()
 
-    resumed = Session.resume(tmp_path)
+    resumed = Session.reopen(tmp_path)
     assert resumed.session_id == first
     assert resumed.events[0].type == "workspace_opened"
     resumed.close()
 
 
 def test_selections_become_state_through_records(tmp_path: Path) -> None:
-    session = Session.open(tmp_path)
-    session.select_subnet(_subnet(), provenance=Provenance(status="drifted"))
-    session.select_rule(_rule())
-    assert session.state.subnet == _subnet()
-    assert session.state.rule == _rule()
+    session = Session.open(
+        tmp_path,
+        subnet_resolver=lambda _netuid: _subnet(),
+        rule_resolver=lambda _rule_id: _rule(),
+    )
+    assert session.select_subnet(22) == _subnet()
+    assert session.select_rule(_rule().rule_id) == _rule()
+    assert session.subnet == _subnet()
+    assert session.rule == _rule()
     session.close()
 
-    resumed = Session.resume(tmp_path)
-    assert resumed.state.subnet == _subnet()
-    assert resumed.state.rule == _rule()
+    resumed = Session.reopen(
+        tmp_path,
+        subnet_resolver=lambda _netuid: _subnet(),
+        rule_resolver=lambda _rule_id: _rule(),
+    )
+    assert resumed.subnet == _subnet()
+    assert resumed.rule == _rule()
     resumed.close()
 
 
 def test_a_run_is_journaled_and_becomes_last_run(tmp_path: Path) -> None:
-    session = Session.open(tmp_path, runner=_fake_run)
-    session.select_rule(_rule())
+    session = Session.open(
+        tmp_path, runner=_fake_run, rule_resolver=lambda _rule_id: _rule()
+    )
+    session.select_rule(_rule().rule_id)
     record = session.run("rule test", seed=0)
     assert record.id == "run-0"
     assert session.state.last_run == _run_payload()
     assert session.events[-1].type == "run_finished"
     session.close()
 
-    resumed = Session.resume(tmp_path)
-    assert resumed.state.last_run == _run_payload()
+    resumed = Session.reopen(tmp_path)
+    assert resumed.last_run == _run_payload()
     resumed.close()
 
 
@@ -211,9 +221,9 @@ def test_a_missing_record_is_exit_2(tmp_path: Path) -> None:
 
 def test_ephemeral_removes_its_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
-    session = Session.ephemeral()
+    session = Session.ephemeral(subnet_resolver=lambda _netuid: _subnet())
     root = session.root
-    session.select_subnet(_subnet())
+    session.select_subnet(22)
     assert root.exists()
     session.close()
     assert not root.exists()
@@ -252,3 +262,29 @@ def test_run_goes_through_the_command_table(tmp_path: Path) -> None:
     assert record.id == "finding-1"
     assert session.store.read("finding-1") == record
     session.close()
+
+
+def test_the_facade_is_the_documented_session_surface(tmp_path: Path) -> None:
+    session = Session.open(
+        tmp_path,
+        subnet_resolver=lambda _netuid: _subnet(),
+        rule_resolver=lambda _rule_id: _rule(),
+    )
+    first = session.session_id
+    session.select_subnet(22)
+    session.select_rule(_rule().rule_id)
+    assert session.workspace.root == tmp_path
+    assert session.workspace.session_id == first
+    assert session.subnet == _subnet()
+    assert session.rule == _rule()
+    assert session.last_run is None
+    assert isinstance(session.records, list)
+    assert {record.kind for record in session.records} == {"subnet", "rule"}
+    session.close()
+
+    second = Session.open(tmp_path)
+    assert second.session_id != first
+    second.resume(first)
+    assert second.session_id == first
+    assert second.subnet == _subnet()
+    second.close()
