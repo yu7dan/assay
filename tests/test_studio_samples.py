@@ -191,8 +191,9 @@ def test_the_diff_pair_was_measured_under_one_set_of_conditions():
 
 
 def test_the_diff_panel_counts_the_pair_it_shows():
-    """`1 fixed · 0 broken · 4 still short · 2 held` is the two files' own count."""
+    """`1 fixed · 0 got through · 4 still short · 2 held` is the two files' own count."""
     from assay import diff as diff_mod
+    from assay.report import word as status_word
 
     before, after = pair()
     comparison = diff_mod.compare(before, after, baseline=G.DIFF_BASELINE)
@@ -206,5 +207,5 @@ def test_the_diff_panel_counts_the_pair_it_shows():
     assert len(rows) == len(comparison.changes) == len(before.verdicts)
     for change in comparison.changes:
         row = rows[change.after.scenario]
-        assert row[1] == change.before.status, change.after.scenario
-        assert row[3] == change.after.status, change.after.scenario
+        assert row[1] == status_word(change.before.status), change.after.scenario
+        assert row[3] == status_word(change.after.status), change.after.scenario

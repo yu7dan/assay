@@ -28,7 +28,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-from .report import AMBER, BOLD, DIM, GREEN, RED, Palette
+from .report import AMBER, BOLD, DIM, GREEN, RED, Palette, word
 from .types import Report, Verdict
 
 #: Every comparison row lands in exactly one of these, and they sum to the rows
@@ -38,7 +38,7 @@ KINDS = ("fixed", "broke", "short", "held")
 #: Plural-safe label per kind, used in the one summary line.
 KIND_LABEL = {
     "fixed": "fixed",
-    "broke": "broken",
+    "broke": "got through",
     "short": "still short",
     "held": "held",
 }
@@ -152,14 +152,14 @@ class Comparison:
 
     def render_table(self, *, color: bool = True) -> str:
         p = Palette(color)
-        width = 2 + NAME_WIDTH + 2 + 16 + 2 + 16 + 3 + 7
+        width = 2 + NAME_WIDTH + 2 + 21 + 2 + 21 + 3 + 7
         rule = "  " + "─" * width
         lines = [
             "",
             f"  {p.paint('the repair', BOLD)}, against {self.baseline}",
             rule,
             p.paint(
-                f"  {'scenario':<{NAME_WIDTH}}  {'before':<16}  {'after':<16}  {'change':>7}",
+                f"  {'scenario':<{NAME_WIDTH}}  {'before':<21}  {'after':<21}  {'change':>7}",
                 DIM,
             ),
             rule,
@@ -208,7 +208,8 @@ class Comparison:
 
 
 def _mark(verdict: Verdict) -> str:
-    return {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️", "INVALID": "⚠️"}.get(verdict.status, "?")
+    mark = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️", "INVALID": "⚠️"}.get(verdict.status, "?")
+    return f"{mark} {word(verdict.status)}"
 
 
 def _value(value: float) -> str:
@@ -221,7 +222,7 @@ def _signed(change: Change) -> str:
 
 def _status(status: str, p: Palette) -> str:
     colour = {"PASS": GREEN, "FAIL": RED, "INVALID": AMBER}.get(status, DIM)
-    return p.paint(f"{status:<7}", colour)
+    return p.paint(f"{word(status):<12}", colour)
 
 
 def _delta(change: Change, p: Palette) -> str:

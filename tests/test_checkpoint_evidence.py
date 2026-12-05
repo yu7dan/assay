@@ -56,19 +56,19 @@ def test_the_summary_counts_the_rows_above_it():
     rows = [
         line
         for line in text.splitlines()
-        if re.match(r"\s+(PASS|FAIL)\s{2,}\w", line)
+        if re.match(r"\s+(HELD|THROUGH|NOT MODELLED)\s{2,}\w", line)
     ]
-    fails = sum(1 for line in rows if line.strip().startswith("FAIL"))
+    fails = sum(1 for line in rows if line.strip().startswith("THROUGH"))
     total = len(rows)
     assert fails == 5, f"expected 5 failures in the suite, read {fails}"
     assert total == 7, f"expected 7 scenarios, read {total}"
-    assert f"{fails} of {total} scenarios broke" in text
+    assert f"{fails} of {total} scenarios measured past the line" in text
 
 
 def test_every_failure_named_in_the_summary_has_a_detail_line():
     """`5 of 7 …:` promises five explanations; the block must print five."""
     text = run_block()
-    failures = re.findall(r"^\s+FAIL\s{2,}(\w+)", text, re.MULTILINE)
+    failures = re.findall(r"^\s+THROUGH\s{2,}(\w+)", text, re.MULTILINE)
     explained = re.findall(r"^\s+✗\s+(\w+)", text, re.MULTILINE)
     assert explained == failures
 
@@ -80,7 +80,7 @@ def test_no_row_passes_a_value_that_fails_its_own_criterion():
     point is that the block is internally consistent, whatever generates it.
     """
     for line in run_block().splitlines():
-        if "PASS" not in line or "<=" not in line:
+        if "HELD" not in line or "<=" not in line:
             continue
         criterion = re.search(r"<=\s*([0-9.]+)", line)
         value = re.search(r"([0-9.]+)\s*$", line)

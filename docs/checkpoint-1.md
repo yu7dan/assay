@@ -41,20 +41,20 @@ retold:
 ```bash
 $ assay run examples/quality_only.py
   assay  ·  mechanism: quality-only
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-           scenario             criterion                                                                                   value
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
-  PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
-  FAIL     weight_copying       copier weight / original weight <= 0.25                                                     0.959
-  FAIL     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
-  FAIL     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
-                                <= 0.40, for identical *and* distinct payloads
-  FAIL     stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.996
-  FAIL     noise_flood          noise share <= 0.05                                                                         0.121
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                scenario             criterion                                                                                   value
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  HELD          honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
+  HELD          lazy_miner           lazy share <= 0.05                                                                          0.000
+  THROUGH       weight_copying       copier weight / original weight <= 0.25                                                     0.959
+  THROUGH       collusion_ring       ring share / per-work-unit fair share <= 1.50                                               3.202
+  THROUGH       sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.556
+                                     <= 0.40, for identical *and* distinct payloads
+  THROUGH       stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.996
+  THROUGH       noise_flood          noise share <= 0.05                                                                         0.121
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  5 of 7 scenarios broke your mechanism:
+  5 of 7 scenarios measured past the line this project draws:
 
     ✗ weight_copying  — worst of 2 copier/target pair(s): uid 3 earns 0.959x uid 0's 0.992
       what it asks: Copying a peer's submission does not pay
@@ -76,8 +76,8 @@ $ assay run examples/quality_only.py
       what it asks: Fast garbage does not beat slow real work
       required: noise share <= 0.05   measured: 0.121
 
-  exit 1 — the tool ran; the rule under test lost.
-  next:  assay run <mechanism.py> --suggest   # the smallest edit each failure implies
+  exit 1 — the tool ran; something got through the line this project chose.
+  next:  assay run <mechanism.py> --suggest   # the smallest edit each THROUGH row implies
 ```
 <!-- /gen:cp-run -->
 

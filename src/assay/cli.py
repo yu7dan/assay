@@ -2,7 +2,7 @@
 
 Exit codes are the contract with CI:
     0  every scenario held
-    1  at least one scenario broke the mechanism
+    1  at least one scenario got through the line this project chose
     2  usage / loading error
 """
 
@@ -749,7 +749,7 @@ def _report_probe(results, chosen, args: argparse.Namespace) -> int:
     Exit codes say how much was measured, not just whether something failed:
 
         0  seven scenarios ran and all held
-        1  seven scenarios ran and something broke
+        1  seven scenarios ran and something got through
         2  no scoring function found
         3  found, and nothing could be measured
         4  found, the seven could not run, but the probe answered
@@ -801,14 +801,17 @@ def _report_probe(results, chosen, args: argparse.Namespace) -> int:
     print("    what does each candidate do when every miner submits nothing?\n", file=sys.stderr)
 
     marks = {"refuses": "✓", "nothing": "·", "pays": "✗", "unknown": "?"}
+    #: Human words for the probe. `HELD*` keeps the asterisk the CLI always used
+    #: for "passed because the miner submitted nothing" — the JSON status is still
+    #: `PASS` / `FAIL` / `INVALID`.
     words = {
-        "refuses": "PASS",
-        "nothing": "PASS*",
-        "pays": "FAIL",
-        "unknown": "INVALID",
+        "refuses": "HELD",
+        "nothing": "HELD*",
+        "pays": "THROUGH",
+        "unknown": "NOT MODELLED",
     }
     for candidate, outcome in results:
-        print(f"    {marks[outcome.outcome]} {words[outcome.outcome]:8} {candidate.label}", file=sys.stderr)
+        print(f"    {marks[outcome.outcome]} {words[outcome.outcome]:13} {candidate.label}", file=sys.stderr)
         print(f"      {outcome.detail}", file=sys.stderr)
         filled = ", ".join(
             f"{s.name}={s.value}" for s in outcome.slots if s.value

@@ -169,4 +169,4 @@ jobs:
           echo "failures=${{ steps.assay.outputs.failures }} passed=${{ steps.assay.outputs.passed }}"
           test "${{ steps.assay.outputs.failures }}" = "6"
           test "${{ steps.assay.outputs.passed }}" = "1"
-          grep -q "What broke" bad-report.md
+          grep -q "What got through" bad-report.md

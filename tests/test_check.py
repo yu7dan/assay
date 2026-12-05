@@ -728,7 +728,7 @@ def test_filling_the_todos_makes_the_scaffold_run(tmp_path):
         capture_output=True,
         text=True,
     )
-    assert "scenarios broke your mechanism" in proc.stdout or "held" in proc.stdout
+    assert "scenarios measured past the line" in proc.stdout
     assert proc.returncode in (0, 1)
 
 
