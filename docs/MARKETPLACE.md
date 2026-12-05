@@ -27,10 +27,10 @@ branding block — and it does not require a paid plan.
 v0.9.51 — the distance to the flip point
 ```
 
-**Release description** (the listing's tagline, 125 characters max — this is 105):
+**Release description** (the listing's tagline, 125 characters max — this is 121):
 
 ```
-Run six scripted adversaries and an honest baseline against a Bittensor subnet's scoring rule; fail the build on a regression.
+Test a Bittensor subnet's scoring rule with six adversaries and an honest baseline; fail the build when one gets through.
 ```
 
 **Categories**: primary `Code quality`, secondary `Testing`.
