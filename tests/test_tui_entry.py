@@ -3,17 +3,26 @@
 from __future__ import annotations
 
 import asyncio
+import io
 from pathlib import Path
+
+from rich.console import Console
 
 from assay.commands import registry
 from assay.commands.spec import CommandSpec as RegistrySpec
 from assay.discovery.trust import TrustStore
-from assay.records import ReportPayload, Provenance, Record
+from assay.records import ReportPayload, Provenance, Record, SourceView, TableView
 from assay.tui.entry import EntryTui, command_provider
 
 
 def _run(coro):
     return asyncio.run(coro)
+
+
+def _text(widget, width: int = 120) -> str:
+    buffer = io.StringIO()
+    Console(file=buffer, width=width, color_system=None).print(widget.content)
+    return buffer.getvalue()
 
 
 def _plugin(workspace: Path, marker: Path | None = None) -> None:
@@ -214,5 +223,42 @@ def test_trust_always_reopen_skips_the_prompt(tmp_path, monkeypatch) -> None:
             assert second.screen.__class__.__name__ != "TrustScreen"
             assert second.session is not None
             assert marker.exists()
+
+    _run(check())
+
+
+def test_open_demo_workspace_resumes_rule_and_last_run(tmp_path) -> None:
+    demo = Path(__file__).resolve().parents[1] / "examples" / "demo-workspace"
+    workspace = tmp_path / "demo"
+    import shutil
+
+    shutil.copytree(demo, workspace)
+
+    async def check() -> None:
+        app = EntryTui()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.command_open(str(workspace))
+            await pilot.pause()
+            assert app.mode == "rule"
+            assert app._rule is not None and app._rule.rule_id == "sn22_paid_volume"
+            assert app._last_record is not None
+            assert app._view(SourceView) is not None
+            assert "pay_pool" in _text(app.query_one("#source"))
+            assert app._view(TableView) is not None
+
+    _run(check())
+
+
+def test_open_missing_path_is_an_error_and_has_no_session(tmp_path) -> None:
+    async def check() -> None:
+        app = EntryTui()
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.command_open(str(tmp_path / "missing"))
+            await pilot.pause()
+            assert app.mode == "empty"
+            assert app.session is None
+            assert "not a workspace directory" in app._notice.text  # type: ignore[union-attr]
 
     _run(check())

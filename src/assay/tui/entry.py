@@ -170,6 +170,19 @@ class EntryTui(AssayTui):
         if old is not None:
             old.close()
             self.session = None
+        if not root.is_dir():
+            self.views = None
+            self.subnets = []
+            self.selected_subnet = None
+            self._rule = None
+            self._last_record = None
+            self._run_payload = None
+            self.workspace_path = str(root)
+            self.mode = "empty"
+            self.pane = "navigator"
+            self.notice("open", f"not a workspace directory: {root}")
+            self._render_all()
+            return
         try:
             if trust in {"trust_once", "trust_always"}:
                 build_report(
@@ -179,7 +192,10 @@ class EntryTui(AssayTui):
                 )
             elif trust == "persisted":
                 build_report(root)
-            session = Session.open(root, journal=True)
+            has_journal = any(
+                (root / ".assay" / "sessions").glob("*/events.jsonl")
+            )
+            session = Session.reopen(root) if has_journal else Session.open(root, journal=True)
         except Exception as exc:
             self.session = None
             self.views = None
