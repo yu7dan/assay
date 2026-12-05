@@ -89,12 +89,13 @@
         "chain_commit": "1644773cc7619e630de45a85ee1262ccd737aaca",
         "status": "drifted",
         "detail": "on 2026-12-04 the chain github_repo for netuid 34 was BitMind-AI/yugos; this adapter reproduces the BitMind-AI/bitmind-subnet generator rule at 5fd96727, superseded on chain by a different codebase (no rewards.py/KOTH_SPLIT), so the finding describes the former BitMind rule, not current SN34",
-        "checked": "2026-12-05"
+        "checked": "2026-12-05",
+        "former_repo": "BitMind-AI/bitmind-subnet"
       }
     },
     {
       "id": "sn22_paid_volume",
-      "label": "SN22 · DEsearch",
+      "label": "SN22 · DEsearch (former)",
       "netuid": 22,
       "adapter": "examples/real/sn22_paid_volume.py",
       "adapter_sha256": "375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39",
@@ -126,11 +127,27 @@
         "checked_at": "2026-12-05T07:15:10Z",
         "last_success_at": "2026-12-05T07:15:10Z",
         "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 22,
+        "chain_name": "Desearch",
+        "chain_repo": "https://github.com/datura-ai/desearch",
+        "status": "drifted",
+        "detail": "the chain's github_repo points at datura-ai/desearch; weights.py matches the source file, but the full paid-volume rule was not re-verified against datura (file comparison incomplete/contested), so this adapter describes the former DEsearch rule",
+        "checked": "2026-12-05",
+        "former_repo": "desearch-ai/subnet-22",
+        "files_sha256": {
+          "neurons/validators/weights.py": {
+            "source": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "chain": "080a7183e4655d4bddfabacda44a38616f27a03697758812983da30d62735e46",
+            "match": true
+          }
+        }
       }
     },
     {
       "id": "sn44_score_vision",
-      "label": "SN44 · Score Vision",
+      "label": "SN44 · Score Vision (former)",
       "netuid": 44,
       "adapter": "examples/real/sn44_score_vision.py",
       "adapter_sha256": "d8f7b41d12ff4fd1e1a5a0d96b96be14bd78b8d5a076e6144fba4a59b6141fc6",
@@ -160,6 +177,15 @@
         "checked_at": "2026-12-05T07:15:12Z",
         "last_success_at": "2026-12-05T07:15:12Z",
         "archived": false
+      },
+      "provenance": {
+        "chain_netuid": 44,
+        "chain_name": "Score",
+        "chain_repo": "https://github.com/score-technologies/turbovision",
+        "status": "drifted",
+        "detail": "the chain's github_repo points at score-technologies/turbovision; the former score-vision paths return 404 and the rule was not re-verified against turbovision, so this finding describes the former score-vision rule",
+        "checked": "2026-12-05",
+        "former_repo": "Score-technologies/score-vision"
       }
     }
   ]

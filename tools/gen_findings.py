@@ -206,12 +206,15 @@ SUBJECTS = (
     ),
     Subject(
         adapter="examples/real/sn22_paid_volume.py",
-        label="SN22 · DEsearch",
+        label="SN22 · DEsearch (former)",
         netuid=22,
-        headline="SN22: one of seven assertions does not hold, and one is not scored (our limits)",
-        source="desearch-ai/subnet-22",
+        headline="The former DEsearch paid-volume rule: one of seven assertions does not hold (our limits)",
+        source="desearch-ai/subnet-22 (former); SN22 on chain now points to datura-ai/desearch",
         why=(
-            "Weight is perc × share_i / sum(shares) over verified rows per pool, "
+            "This is the DEsearch paid-volume rule at commit dfc0af5a. The chain's "
+            "SN22 now points at datura-ai/desearch; weights.py matches the source "
+            "file, the full rule was not re-verified there, and this row does not "
+            "describe current SN22. Within that rule: weight is perc × share_i / sum(shares) over verified rows per pool, "
             "behind a binary pass/fail verdict, with 30% to an emission-control "
             "hotkey. This is the case the tool reports as not proven rather than "
             "passed: SN22 rejects copies by assigning a payload to one task, which "
@@ -221,12 +224,15 @@ SUBJECTS = (
     ),
     Subject(
         adapter="examples/real/sn44_score_vision.py",
-        label="SN44 · Score Vision",
+        label="SN44 · Score Vision (former)",
         netuid=44,
-        headline="SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)",
-        source="Score-technologies/score-vision (SN44)",
+        headline="The former Score Vision rule: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)",
+        source="Score-technologies/score-vision (former); SN44 on chain now points to score-technologies/turbovision",
         why=(
-            "final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
+            "This is the Score Vision rule at commit a21c7dd4. The chain's SN44 now "
+            "points at score-technologies/turbovision, where the former paths return "
+            "404 and the rule was not re-verified, so this row does not describe "
+            "current SN44. Within that rule: final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve "
             "steep enough that a 1.5× quality gap becomes 129.7× the emission. In "
             "this sample a stale replay out-earns every honest miner."
         ),

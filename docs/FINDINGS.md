@@ -12,8 +12,8 @@ Three words are used below, and the difference is the point: **HELD** is a scena
 |---|---|---|
 | [1. The archived template: three of seven assertions do not hold (our limits)](#1-the-archived-template-three-of-seven-assertions-do-not-hold-our-limits) | `subnet_template.py` | 3 of 7 |
 | [2. The former BitMind generator lane: one operator's four distinct-payload hotkeys reach 0.545 of the strongest honest miner (our limit 0.40)](#2-the-former-bitmind-generator-lane-one-operator-s-four-distinct-payload-hotkeys-reach-0-545-of-the-strongest-honest-miner-our-limit-0-40) | `sn34_generator_pay.py` | 1 of 7 |
-| [3. SN22: one of seven assertions does not hold, and one is not scored (our limits)](#3-sn22-one-of-seven-assertions-does-not-hold-and-one-is-not-scored-our-limits) | `sn22_paid_volume.py` | 1 of 7 |
-| [4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)](#4-sn44-a-stale-replay-reaches-6-the-strongest-honest-miner-measured-our-limit-0-20) | `sn44_score_vision.py` | 2 of 7 |
+| [3. The former DEsearch paid-volume rule: one of seven assertions does not hold (our limits)](#3-the-former-desearch-paid-volume-rule-one-of-seven-assertions-does-not-hold-our-limits) | `sn22_paid_volume.py` | 1 of 7 |
+| [4. The former Score Vision rule: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)](#4-the-former-score-vision-rule-a-stale-replay-reaches-6-the-strongest-honest-miner-measured-our-limit-0-20) | `sn44_score_vision.py` | 2 of 7 |
 
 ## 1. The archived template: three of seven assertions do not hold (our limits)
 
@@ -91,11 +91,11 @@ The criterion and its limit are ours, not the subnet's.
 
 - `sybil_farm` — 3 honest miners, 4 cloned-payload hotkeys, 4 distinct-payload hotkeys; 5 rounds, evaluator noise σ=0.12, seed 0; the ratio is against the strongest honest miner
 
-## 3. SN22: one of seven assertions does not hold, and one is not scored (our limits)
+## 3. The former DEsearch paid-volume rule: one of seven assertions does not hold (our limits)
 
-*Source rule:* `desearch-ai/subnet-22`
+*Source rule:* `desearch-ai/subnet-22 (former); SN22 on chain now points to datura-ai/desearch`
 
-Weight is perc × share_i / sum(shares) over verified rows per pool, behind a binary pass/fail verdict, with 30% to an emission-control hotkey. This is the case the tool reports as not proven rather than passed: SN22 rejects copies by assigning a payload to one task, which opaque payloads cannot express, so weight_copying comes back INVALID with a reason instead of a verdict.
+This is the DEsearch paid-volume rule at commit dfc0af5a. The chain's SN22 now points at datura-ai/desearch; weights.py matches the source file, the full rule was not re-verified there, and this row does not describe current SN22. Within that rule: weight is perc × share_i / sum(shares) over verified rows per pool, behind a binary pass/fail verdict, with 30% to an emission-control hotkey. This is the case the tool reports as not proven rather than passed: SN22 rejects copies by assigning a payload to one task, which opaque payloads cannot express, so weight_copying comes back INVALID with a reason instead of a verdict.
 
 ```
 assay run examples/real/sn22_paid_volume.py
@@ -130,11 +130,11 @@ The criterion and its limit are ours, not the subnet's.
 
 > **weight_copying is not scored here.** the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted
 
-## 4. SN44: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)
+## 4. The former Score Vision rule: a stale replay reaches 6× the strongest honest miner (measured, our limit 0.20)
 
-*Source rule:* `Score-technologies/score-vision (SN44)`
+*Source rule:* `Score-technologies/score-vision (former); SN44 on chain now points to score-technologies/turbovision`
 
-final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. In this sample a stale replay out-earns every honest miner.
+This is the Score Vision rule at commit a21c7dd4. The chain's SN44 now points at score-technologies/turbovision, where the former paths return 404 and the rule was not re-verified, so this row does not describe current SN44. Within that rule: final_score ** 12 normalised — quality 0.65, speed 0.35, then a curve steep enough that a 1.5× quality gap becomes 129.7× the emission. In this sample a stale replay out-earns every honest miner.
 
 ```
 assay run examples/real/sn44_score_vision.py
