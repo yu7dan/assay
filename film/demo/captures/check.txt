@@ -30,15 +30,15 @@
 
     what does each candidate do when every miner submits nothing?
 
-    ? INVALID  src/danilabs_validator/weights.py:26 generate_weight_hash()
+    ? NOT MODELLED  src/danilabs_validator/weights.py:26 generate_weight_hash()
       could not load the rule — ModuleNotFoundError: No module named 'bittensor_wallet'
       called with address=None, netuid=None, uids=None, values=None, salt=None, version_key=None
 
-    ? INVALID  src/danilabs_validator/reports.py:134 score()
+    ? NOT MODELLED  src/danilabs_validator/reports.py:134 score()
       could not load the rule — ModuleNotFoundError: No module named 'certifi'
       called with report=None, identities=None
 
-    ? INVALID  src/danilabs_validator/reports.py:277 poll()
+    ? NOT MODELLED  src/danilabs_validator/reports.py:277 poll()
       could not load the rule — ModuleNotFoundError: No module named 'certifi'
       called with chain=None, snapshot=None
 

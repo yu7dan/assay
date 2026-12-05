@@ -22,12 +22,16 @@ sh build.sh                        # capture → voice → checks → picture �
 not on `PATH`. `PYTHON` selects the interpreter used for `voice.py`,
 `make_timeline.py`, `sound.py` and `asr_check.py`.
 
+The captures run the checkout with `uv run`; `assay scan` and `assay check`
+add `--extra chain` for the optional chain dependencies.
+
 Two switches, both of which print what they skipped rather than passing
 silently:
 
 - `SKIP_CAPTURE=1` reuses the committed captures. `capture.sh` re-runs the six
-  `uvx` commands; `assay scan` and `assay check --netuid` read the live chain,
-  so a fresh capture changes the scan rows and can change the check ranking.
+  local `uv run` commands; `assay scan` and `assay check --netuid` read the live
+  chain, so a fresh capture changes the scan rows and can change the check
+  ranking.
 - `SKIP_VOICE=1` reuses `voice/*.mp3`.
 
 ## What the build asserts
@@ -61,7 +65,8 @@ silently:
   paper (`s05`, `s06`, the two commands on the close) are the only exceptions.
   This catches a card drawn shorter than the rows it holds.
 - **The finding is in the film.** The official template's `3 of 7 scenarios
-  broke your mechanism` line is in the capture *and* is drawn.
+  measured past the line this project draws` line is in the capture *and* is
+  drawn.
 - **No banned jargon** in body copy or captions, and **no version number**
   anywhere on screen.
 

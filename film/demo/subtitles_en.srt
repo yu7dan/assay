@@ -47,8 +47,8 @@ One operator with eight accounts keeps fifty-nine percent of honest weight.
 And an old answer keeps paying, round after round.
 
 13
-00:00:52,350 --> 00:00:57,006
-A FAIL belongs to the rule under test, not to the tool that measured it.
+00:00:52,350 --> 00:00:56,910
+A THROUGH belongs to the rule under test, not to the tool that measured it.
 
 14
 00:00:57,850 --> 00:01:02,398

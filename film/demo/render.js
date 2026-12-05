@@ -201,7 +201,7 @@ function cap(name) {
 }
 
 // One row of a `VERDICT scenario criterion value` table, out of a real capture.
-const VERDICTS = 'PASS|FAIL|INVALID|SKIP';
+const VERDICTS = 'HELD|THROUGH|PASS|FAIL|INVALID|SKIP';
 function parseTable(name) {
   const rows = [];
   for (const ln of cap(name).lines) {
@@ -267,7 +267,9 @@ const SCAN_LINES = (() => {
 // The line in a capture that says how the run went.
 function summaryLine(name) {
   for (const ln of cap(name).lines) {
-    if (/scenarios broke your mechanism|all scenarios held/.test(ln)) return ln.trim();
+    if (/scenarios (?:broke your mechanism|measured past the line this project draws)|all scenarios (?:held|HELD)/.test(ln)) {
+      return ln.trim();
+    }
   }
   return '';
 }
@@ -406,7 +408,8 @@ function excerptTag(ctx, y, p, withDate = false, color = TERM_DIM) {
 }
 
 // The verdict colour: one signal colour, for the thing that broke.
-const vColor = (v) => (v === 'FAIL' ? SIGNAL : v === 'PASS' ? TERM_FG : TERM_DIM);
+const vColor = (v) =>
+  v === 'FAIL' || v === 'THROUGH' ? SIGNAL : v === 'PASS' || v === 'HELD' ? TERM_FG : TERM_DIM;
 
 // A seven-row run table, re-columned at fixed x. `hot` marks the rows the
 // narration is talking about.
@@ -442,7 +445,7 @@ function runTable(ctx, name, rows, y0, p, opts = {}) {
     const rp = clamp(p * (rows.length + 1.5) - (i + 0.5));
     if (rp <= 0) return;
     const y = y0 + 14 + rowH * (i + 1) - 12;
-    const fail = r.verdict === 'FAIL';
+    const fail = r.verdict === 'FAIL' || r.verdict === 'THROUGH';
     termRow(
       ctx,
       y,
@@ -735,13 +738,13 @@ function s05_who(ctx, t, s) {
   excerptTag(ctx, 118, snap(lt, 1.2, 0.5), false, GREY);
 }
 
-// 06 — how to read a FAIL.
+// 06 — how to read a THROUGH.
 function s06_fail(ctx, t, s) {
   const lt = t - s.t0;
-  note(ctx, M, 150, 'how to read a FAIL', snap(lt, 0.15, 0.35));
+  note(ctx, M, 150, 'how to read a THROUGH', snap(lt, 0.15, 0.35));
   const y = 330;
   ctx.font = font(700, 88);
-  revealText(ctx, M, y, 'A FAIL belongs to the rule', 700, 88, snap(lt, 0.4, 0.5));
+  revealText(ctx, M, y, 'A THROUGH belongs to the rule', 700, 88, snap(lt, 0.4, 0.5));
   revealText(ctx, M, y + 104, 'under test —', 700, 88, snap(lt, 0.6, 0.5));
   revealText(ctx, M, y + 232, 'not to the tool that measured it.', 700, 88, snap(lt, 1.0, 0.5), SIGNAL);
   const ep = snap(lt, 2.2, 0.4);
@@ -797,8 +800,8 @@ function s07_hardened(ctx, t, s) {
 
 // 08 — what a pass has to mean: three ways a result can be worthless.
 const GATE = [
-  { v: 'FAIL', plain: 'the rule lost, and here is the number that says so' },
-  { v: 'INVALID', plain: 'the harness could not score it, and says why' },
+  { v: 'THROUGH', plain: 'the rule lost, and here is the number that says so' },
+  { v: 'NOT MODELLED', plain: 'the harness could not score it, and says why' },
   { v: 'SKIP', plain: 'measured, but not gated — it is not a verdict' },
 ];
 function s08_gate(ctx, t, s) {
@@ -825,7 +828,7 @@ function s08_gate(ctx, t, s) {
     ctx.save();
     ctx.globalAlpha = clamp(p * 1.4);
     ctx.font = font(700, 46, MONO);
-    ctx.fillStyle = g.v === 'FAIL' ? SIGNAL : INK;
+    ctx.fillStyle = g.v === 'THROUGH' ? SIGNAL : INK;
     ctx.fillText(g.v, x + 36, y0 + 96);
     ctx.restore();
     track(y0 + 96, 46);
@@ -1473,7 +1476,7 @@ if (require.main === module) {
 
     // Rule: the finding the film exists to show is in the film.
     const tplSummary = summaryLine('template');
-    if (!/3 of 7 scenarios broke your mechanism/.test(tplSummary)) {
+    if (!/3 of 7 scenarios measured past the line this project draws/.test(tplSummary)) {
       console.log('FAIL: the official template is not 3 of 7 in the capture');
       process.exit(1);
     }

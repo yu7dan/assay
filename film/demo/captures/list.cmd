@@ -1,1 +1,1 @@
-uvx --from assay-bittensor assay list
+uv run --quiet assay list

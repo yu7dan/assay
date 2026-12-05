@@ -24,7 +24,7 @@ LINES = [
     ("n10", "A copier earns exactly what the miner it copied earns."),
     ("n11", "One operator with eight accounts keeps fifty-nine percent of honest weight."),
     ("n12", "And an old answer keeps paying, round after round."),
-    ("n13", "A FAIL belongs to the rule under test, not to the tool that measured it."),
+    ("n13", "A THROUGH belongs to the rule under test, not to the tool that measured it."),
     ("n14", "Same tests, same seeds, against a rule rewritten to resist them."),
     ("n15", "All seven hold. That is what a pass is worth."),
     ("n16", "A pass only means something if the tool can also refuse to answer."),

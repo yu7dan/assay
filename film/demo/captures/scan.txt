@@ -1,18 +1,18 @@
-  1/8 netuid 116 .  2/8 netuid 58 .  3/8 netuid 120 .  4/8 netuid 24 .  5/8 netuid 42 .  6/8 netuid 18 .  7/8 netuid 1 .  8/8 netuid 2 .                                                
+  1/8 netuid 58 .  2/8 netuid 120 .  3/8 netuid 24 .  4/8 netuid 116 .  5/8 netuid 1 .  6/8 netuid 42 .  7/8 netuid 18 .  8/8 netuid 2 .                                                
   assay scan  ·  8 of 133 subnets the chain listed, ranked by reward shape among miners that actually get paid
   ────────────────────────────────────────────────────────────────────────────────────────────────────
   netuid  subnet           paid  paid%   top1  gini* gini_all  reading
   ────────────────────────────────────────────────────────────────────────────────────────────────────
-     116  Carbon              3   0.6%  50.0% 0.332    0.996  thin supply (3)
-       1  Apex                3   1.2%  42.0% 0.150    0.990  thin supply (3)
+     116  Carbon              3   0.6%  50.0% 0.333    0.996  thin supply (3)
+       1  Apex                3   1.2%  42.1% 0.161    0.990  thin supply (3)
      120  Affine              1   0.1% 100.0% 0.000    0.999  single supplier ~
-      18  Zeus               32  13.0%  55.4% 0.876    0.984  paid set highly uneven
-      24  ms.computer       857  83.8%   4.1% 0.830    0.857  paid set highly uneven
-      58  Attune             58  10.8%  20.0% 0.458    0.941  paid set uneven
-      42  CADmind             7   1.7%  19.1% 0.173    0.986  paid set spread
-       2  DaniLabs           16   6.4%   6.3% 0.002    0.936  paid set spread
+      18  Zeus               33  13.3%  64.9% 0.916    0.989  paid set highly uneven
+      58  Attune             58  10.8%  20.0% 0.458    0.942  paid set uneven
+      24  ms.computer       938  91.7%   0.3% 0.243    0.306  paid set spread
+      42  CADmind             7   1.7%  18.4% 0.139    0.985  paid set spread
+       2  DaniLabs           15   6.0%   6.7% 0.001    0.940  paid set spread
   ────────────────────────────────────────────────────────────────────────────────────────────────────
-  thin supply (<5 paid miners): 3/8   validators only (no miner paid): 0/8   median paid count 12   median gini* 0.332
+  thin supply (<5 paid miners): 3/8   validators only (no miner paid): 0/8   median paid count 11   median gini* 0.243
 
   how to read this
   gini*   concentration among miners that earned, i.e. how evenly the paid

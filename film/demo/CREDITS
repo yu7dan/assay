@@ -38,8 +38,9 @@ No stock footage, no photographs, no generated imagery.
 
 ## Terminal output
 
-Captured from real `uvx` runs of `assay` against this repository and against the
-live chain. See `FACTS.md` and `captures/SHA256SUMS`.
+Captured from real `uv run` executions of assay 0.9.52 from this checkout,
+against this repository and against the live chain. See `FACTS.md` and
+`captures/SHA256SUMS`.
 
 ## Style
 

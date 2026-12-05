@@ -1,1 +1,1 @@
-uvx --from assay-bittensor assay run examples/hardened.py --no-color
+uv run --quiet assay run examples/hardened.py --no-color

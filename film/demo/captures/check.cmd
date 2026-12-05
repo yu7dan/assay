@@ -1,1 +1,1 @@
-uvx --from assay-bittensor[chain] assay check --netuid 2 --no-color
+uv run --quiet --extra chain assay check --netuid 2 --no-color

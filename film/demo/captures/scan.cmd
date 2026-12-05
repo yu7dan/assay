@@ -1,1 +1,1 @@
-uvx --from assay-bittensor[chain] assay scan --top 8 --no-color
+uv run --quiet --extra chain assay scan --top 8 --no-color

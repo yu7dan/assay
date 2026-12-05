@@ -14,13 +14,14 @@
 # is typed by hand.
 #
 # `assay scan` and `assay check --netuid` need the chain extra, so they are run
-# from `assay-bittensor[chain]`. Both read the live chain: re-running this
-# script changes the scan rows and may change the check ranking. The captures
-# are committed, so the film is reproducible from them without a network.
+# with `--extra chain`. Both read the live chain: re-running this script changes
+# the scan rows and may change the check ranking. The captures are committed,
+# so the film is reproducible from them without a network.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 OUT="$HERE/captures"
+UV=${UV:-uv}
 mkdir -p "$OUT"
 cd "$ROOT"
 
@@ -37,12 +38,12 @@ run() {
 }
 
 echo "capturing from $ROOT"
-run list      uvx --from assay-bittensor assay list
-run template  uvx --from assay-bittensor assay run examples/real/subnet_template.py --no-color
-run hardened  uvx --from assay-bittensor assay run examples/hardened.py --no-color
-run consensus uvx --from assay-bittensor assay consensus examples/hardened.py --no-color
-run check     uvx --from 'assay-bittensor[chain]' assay check --netuid 2 --no-color
-run scan      uvx --from 'assay-bittensor[chain]' assay scan --top 8 --no-color
+run list      "$UV" run --quiet assay list
+run template  "$UV" run --quiet assay run examples/real/subnet_template.py --no-color
+run hardened  "$UV" run --quiet assay run examples/hardened.py --no-color
+run consensus "$UV" run --quiet assay consensus examples/hardened.py --no-color
+run check     "$UV" run --quiet --extra chain assay check --netuid 2 --no-color
+run scan      "$UV" run --quiet --extra chain assay scan --top 8 --no-color
 # pi asked for the captures to be checkable: the hashes of the files the film
 # was rendered from are committed beside them.
 (cd "$OUT" && shasum -a 256 ./*.txt ./*.cmd ./*.exit > SHA256SUMS)

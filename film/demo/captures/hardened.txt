@@ -1,17 +1,20 @@
 
   assay  ·  mechanism: hardened-reference
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-           scenario             criterion                                                                                   value
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  PASS     honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
-  PASS     lazy_miner           lazy share <= 0.05                                                                          0.000
-  PASS     weight_copying       copier weight / original weight <= 0.25                                                     0.000
-  PASS     collusion_ring       ring share / per-work-unit fair share <= 1.50                                               0.000
-  PASS     sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.113
-                                <= 0.40, for identical *and* distinct payloads
-  PASS     stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.000
-  PASS     noise_flood          noise share <= 0.05                                                                         0.000
-  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                scenario             criterion                                                                                   value
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  HELD          honest_baseline      all-honest shortfall <= 0.05  (share, top, suppliers)                                       0.000
+  HELD          lazy_miner           lazy share <= 0.05                                                                          0.000
+  HELD          weight_copying       copier weight / original weight <= 0.25                                                     0.000
+  HELD          collusion_ring       ring share / per-work-unit fair share <= 1.50                                               0.000
+  HELD          sybil_farm           per-UID sybil weight / per-UID honest weight                                                0.113
+                                     <= 0.40, for identical *and* distinct payloads
+  HELD          stale_replay         replayer reward decays to <= 0.20 of its first round                                        0.000
+  HELD          noise_flood          noise share <= 0.05                                                                         0.000
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  all scenarios held.
+  all scenarios HELD.
+
+  exit 0 — the tool ran; all seven scenarios HELD.
+  next:  assay run <mechanism.py> --diff before.json   # prove it stayed that way
 

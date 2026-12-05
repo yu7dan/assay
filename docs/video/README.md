@@ -1,7 +1,7 @@
 # The demo film
 
 > **Superseded on 2026-12-05.** The current demo film is
-> [`film/demo/assay-demo.mp4`](../../film/demo/assay-demo.mp4) — a 2:12
+> [`film/demo/assay-demo.mp4`](../../film/demo/assay-demo.mp4) — a 2:14.00
 > walkthrough built by `film/demo/build.sh`, with its shot list in
 > `film/demo/STORYBOARD.md` and every number sourced in
 > `film/demo/FACTS.md`. Everything below describes the previous cut, the

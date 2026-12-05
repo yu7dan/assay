@@ -1,1 +1,1 @@
-A FAIL belongs to the rule under test, not to the tool that measured it.
+A THROUGH belongs to the rule under test, not to the tool that measured it.
