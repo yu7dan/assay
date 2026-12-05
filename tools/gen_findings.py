@@ -96,6 +96,17 @@ CONTACTS: dict[str, dict] = {
 }
 
 
+#: The words the human surfaces use for a verdict. The machine-readable JSON keeps
+#: the original codes (`PASS` / `FAIL` / `INVALID`) and carries this map beside
+#: them, so a renderer can speak plainly without the data losing its stable keys.
+#: `NOT MODELLED` is the point of the third word: the harness refused to score a
+#: scenario, and calling that `INVALID` in prose reads like a broken run.
+VERDICT_WORD: dict[str, str] = {
+    "PASS": "HELD",
+    "FAIL": "THROUGH",
+    "INVALID": "NOT MODELLED",
+}
+
 #: How each run was set up, and what it does not model. These live here, not in the
 #: adapters, for one hard reason: the sha256 of the three adapters that were reported
 #: upstream is printed inside those issues, so not one byte of them may change. The
@@ -111,7 +122,7 @@ CONTEXT: dict[str, dict] = {
     "examples/real/sn34_generator_pay.py": {
         "setup": "generator lane only (16% of emission)",
         "unmodelled": [
-            "`GeneratorQualification`: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)",
+            "GeneratorQualification: per-hotkey, 7-day, sample-weighted fool-rate gate, n ≥ 20 (our pool has 5)",
             "registration and slot cost",
             "miner-side pre-filtering: a farm that submits only what passes has pass_rate 1.0 and would earn ~1.0× an honest miner per hotkey, not 0.545×",
             "the other 84% of emission (King-of-the-Hill, per modality)",
@@ -120,13 +131,13 @@ CONTEXT: dict[str, dict] = {
     "examples/real/sn22_paid_volume.py": {
         "setup": "paid-volume rule with a binary pass/fail verdict",
         "unmodelled": [
-            "the subnet's per-task payload assignment, which is why `weight_copying` comes back INVALID rather than PASS",
+            "the subnet's per-task payload assignment, which is why weight_copying comes back INVALID rather than PASS",
             "registration and slot cost",
             "the emission-control hotkey's real share",
         ],
     },
     "examples/real/sn44_score_vision.py": {
-        "setup": "`final_score ** 12` curve, quality 0.65 / speed 0.35",
+        "setup": "final_score ** 12 curve, quality 0.65 / speed 0.35",
         "unmodelled": [
             "the subnet's own quality model (this harness substitutes a noisy scalar)",
             "registration and slot cost",
@@ -173,7 +184,7 @@ SUBJECTS = (
             "binary reward, exact match or nothing. A copier that resubmits another "
             "miner's answer is paid the same as the miner who produced it, an "
             "8-hotkey Sybil farm keeps 59% of honest weight per UID, and a replay of "
-            "a winning answer never decays. Each of these is reachable with the seven "
+            "a winning answer never decays. Each of these is reachable with the six "
             "scripted adversaries; none required a custom attack."
         ),
     ),
@@ -263,7 +274,7 @@ def fragility(report: dict) -> list[dict]:
 
     These limits are design choices, not measurements read off a subnet. The
     project's rule — a threshold comes from the subnet's own source — applies to
-    `check`, which parses a repository. Nothing in a seven-adversary scenario has a
+    `check`, which parses a repository. Nothing in a seven-scenario run has a
     source to read, so the table says what the limits are and how fragile the
     findings are under them, instead of implying they are derived.
     """
@@ -340,8 +351,8 @@ def render() -> str:
     add("# Findings")
     add("")
     add(
-        "Scoring rules reproduced from published subnet code, run against the seven "
-        "adversaries in `assay run`. Every number is a measurement from the run named "
+        "Scoring rules reproduced from published subnet code, run against the six "
+        "scripted adversaries plus the honest baseline in `assay run`. Every number is a measurement from the run named "
         "beside it; the population, the pool, the evaluator and the cut-off around the "
         "rule are modelled by the harness — each finding says below what it does not "
         "model."
@@ -350,17 +361,19 @@ def render() -> str:
     add(
         "Every number below is a measurement against a reference line *this project "
         "chose*. None of it says a mechanism is wrong: read each row as \"under these "
-        "seven adversaries and this line, the rule behaved like this\". Where a "
+        "six adversaries, an honest baseline and this line, the rule behaved like this\". Where a "
         "subnet's own source states a constant the rule depends on, the adapter uses "
         "that constant rather than a value we chose; where the source states a gate "
         "this harness cannot model, the row says so."
     )
     add("")
     add(
-        "Two kinds of row appear below, and the difference is the point: a **FAIL** is "
-        "a value past the line, with the line printed beside it; an **INVALID** is "
-        "the harness saying it could not score that scenario on this mechanism, with "
-        "the reason. A tool that turned the second into the first would read better "
+        "Three words are used below, and the difference is the point: **HELD** is "
+        "a scenario whose value stayed inside the line; **THROUGH** is a value past "
+        "the line, with the line printed beside it; **NOT MODELLED** is the harness "
+        "saying it could not score that scenario on this mechanism, with the reason. "
+        "The machine-readable JSON keeps the codes `PASS`, `FAIL` and `INVALID` beside "
+        "those words. A tool that turned NOT MODELLED into THROUGH would read better "
         "and be worth less."
     )
     add("")
@@ -398,7 +411,8 @@ def render() -> str:
         add(
             f"`{Path(subject.adapter).name}` — sha256 `{digest[:16]}…` — "
             f"{summary['failed']} of {summary['total']} got past the line this "
-            "project draws; the line is ours, the measurement is the rule's."
+            "project draws; the line is this project's choice, the measurement is "
+            "the rule's."
         )
         add("")
         context = CONTEXT.get(subject.adapter)
@@ -417,8 +431,9 @@ def render() -> str:
         add("|---|---|---|---|")
         for verdict in report["verdicts"]:
             mark = {"PASS": "✅", "FAIL": "❌"}.get(verdict["status"], "⚠")
+            word = VERDICT_WORD.get(verdict["status"], verdict["status"])
             add(
-                f"| {mark} {verdict['status']} | `{verdict['scenario']}` | "
+                f"| {mark} {word} | `{verdict['scenario']}` | "
                 f"{verdict['criterion']} | `{_fmt(verdict['value'])}` |"
             )
         contact = CONTACTS.get(subject.adapter)
@@ -472,7 +487,7 @@ def render() -> str:
     add(
         "**The limits are design choices, not measurements.** The rule that a "
         "threshold must come from the subnet's own source applies to `check`, which "
-        "parses a repository; a seven-adversary scenario has no source to read. What "
+        "parses a repository; a seven-scenario run has no source to read. What "
         "this table does instead is state the distance: the closest row above flips "
         "first if the limit moves, and a reader can decide for themselves whether "
         "0.40 was the right line."
@@ -588,6 +603,10 @@ def payload() -> dict:
                 "why": subject.why,
                 "repro": f"assay run {subject.adapter}",
                 "summary": report["summary"],
+                #: The setup and the gaps beside the run, so a renderer prints what
+                #: the markdown says without keeping a second copy of the prose.
+                "setup": CONTEXT.get(subject.adapter, {}).get("setup", ""),
+                "unmodelled": CONTEXT.get(subject.adapter, {}).get("unmodelled", []),
                 "fragility": fragility(report),
                 "contact": CONTACTS.get(subject.adapter),
                 "verdicts": [
@@ -608,7 +627,13 @@ def payload() -> dict:
                 ],
             }
         )
-    return {"generated_by": f"assay-bittensor {__version__}", "findings": findings}
+    return {
+        "generated_by": f"assay-bittensor {__version__}",
+        #: The stable verdict codes stay in `status`; this is the human spelling a
+        #: renderer should print, including `NOT MODELLED` for a refused scenario.
+        "verdict_language": VERDICT_WORD,
+        "findings": findings,
+    }
 
 
 def main(argv: list[str]) -> int:
