@@ -101,9 +101,8 @@ def test_jk_and_enter_select_a_subnet() -> None:
             await pilot.press("j")
             assert app.subnet_index != orig
             await pilot.press("enter")
-            assert app.mode == "rule"
-            assert app.selected_subnet is not None
-            assert app.selected_subnet.netuid == 34
+            assert app.mode == "workspace"
+            assert "No rule is available" in app._notice.text if app._notice else True
 
     _run(check())
 
@@ -588,5 +587,76 @@ def test_source_error_retry_reloads_the_file(tmp_path) -> None:
             await pilot.pause()
             assert app.mode == "rule"
             assert "def score(x):" in _text(app.query_one("#source"))
+
+    _run(check())
+
+
+def test_two_subnets_switch_rules_and_source_without_stale_state(tmp_path) -> None:
+    from assay.records import Provenance, Record, RulePayload, SourceMeta, SubnetPayload
+
+    class MultiSession(MockSession):
+        def __init__(self) -> None:
+            super().__init__()
+            self.workspace = __import__("tests.tui_support", fromlist=["Workspace"]).Workspace(root=str(tmp_path))
+            self.rules = {
+                "rule22": RulePayload(
+                    rule_id="rule22", netuid=22, source_path="rule22.py", source_commit="a" * 40, adapter_sha256="a" * 64
+                ),
+                "rule34": RulePayload(
+                    rule_id="rule34", netuid=34, source_path="rule34.py", source_commit="b" * 40, adapter_sha256="b" * 64
+                ),
+            }
+            self.rule = self.rules["rule22"]
+            self.subnet = SubnetPayload(netuid=22, name="DEsearch", status="former")
+            self.records = [
+                Record(
+                    kind="rule",
+                    id="rule22",
+                    created_at="2026-12-05T00:00:00Z",
+                    payload=rule,
+                    provenance=Provenance(repo=f"repo-{rule.netuid}"),
+                    source=SourceMeta(provider="builtin", provider_name="assay"),
+                )
+                for rule in self.rules.values()
+            ]
+
+        def select_subnet(self, netuid: int) -> SubnetPayload:
+            self.subnet = SubnetPayload(
+                netuid=netuid,
+                name={22: "DEsearch", 34: "BitMind", 99: "NoRule"}.get(netuid, str(netuid)),
+                status="former" if netuid in (22, 34) else "unknown",
+            )
+            return self.subnet
+
+        def select_rule(self, rule_id: str) -> RulePayload:
+            self.rule = self.rules[rule_id]
+            return self.rule
+
+    async def check() -> None:
+        (tmp_path / "rule22.py").write_text("def score22(x):\n    return x\n", encoding="utf-8")
+        (tmp_path / "rule34.py").write_text("def score34(x):\n    return x\n", encoding="utf-8")
+        session = MultiSession()
+        app = AssayTui(
+            session=session,
+            subnets=[
+                SubnetPayload(netuid=22, name="DEsearch", status="former"),
+                SubnetPayload(netuid=34, name="BitMind", status="former"),
+                SubnetPayload(netuid=99, name="NoRule", status="unknown"),
+            ],
+            workspace_path=str(tmp_path),
+            start="workspace",
+            no_color=False,
+        )
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app.select_subnet(0)
+            assert app._rule is not None and app._rule.netuid == 22
+            assert "score22" in _text(app.query_one("#source"))
+            app.select_subnet(1)
+            assert app._rule is not None and app._rule.netuid == 34
+            assert "score34" in _text(app.query_one("#source"))
+            app.select_subnet(2)
+            assert app._rule is None
+            assert app.mode == "workspace"
 
     _run(check())

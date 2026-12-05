@@ -172,6 +172,8 @@ class AssayTui(App[None]):
     ) -> None:
         super().__init__()
         self.session = session
+        self._rule = session.rule if session is not None else None
+        self._source_rule_id: str | None = None
         self.views = views
         self.subnets = list(subnets)
         self.workspace_path = workspace_path
@@ -213,6 +215,8 @@ class AssayTui(App[None]):
         self.trust_decision: str | None = None
         if self.views is not None:
             self._apply_views(self.views)
+            if self._view(SourceView) is not None and self._rule is not None:
+                self._source_rule_id = self._rule.rule_id
 
     # ---------------------------------------------------------------- layout
     def compose(self) -> ComposeResult:
@@ -346,8 +350,8 @@ class AssayTui(App[None]):
             if getattr(self.selected_subnet, "status", "") == "former":
                 subnet += " · former source"
         rule = ""
-        if self.mode in {"rule", "running", "error"} and self.session is not None and self.session.rule is not None:
-            rule = f" · {self.session.rule.rule_id}"
+        if self.mode in {"rule", "running", "error"} and self._rule is not None:
+            rule = f" · {self._rule.rule_id}"
         mode = self._mode_text()
         if self.compact:
             text = f"assay · {subnet}{rule} · {mode}"
@@ -461,9 +465,18 @@ class AssayTui(App[None]):
         if self.mode == "error":
             meta.update(Text("detail · source.invalid · no record · no chain write"))
             return
-        record = self._last_record
-        if record is None and self.session is not None and self.session.records:
-            record = self.session.records[-1]
+        record = None
+        target_netuid = self.selected_subnet.netuid if self.selected_subnet is not None else None
+        if self.session is not None and target_netuid is not None:
+            matching = []
+            for candidate in self.session.records:
+                payload = candidate.payload
+                if isinstance(payload, (RulePayload, SubnetPayload)) and payload.netuid == target_netuid:
+                    matching.append(candidate)
+            if self._last_record is not None and self._rule is not None and self._rule.netuid == target_netuid:
+                matching.append(self._last_record)
+            if matching:
+                record = matching[-1]
         provenance = record.provenance if record is not None else None
         lines = Text()
         if self.selected_subnet is not None:
@@ -556,9 +569,9 @@ class AssayTui(App[None]):
             self.select_subnet(self.subnet_index)
             return
         if self.mode == "error":
-            if self.error_text.startswith("source.invalid") and self.session is not None and self.session.rule is not None:
+            if self.error_text.startswith("source.invalid") and self._rule is not None:
                 try:
-                    source = source_view(self.session.rule, Path(self.workspace_path))
+                    source = source_view(self._rule, Path(self.workspace_path))
                 except ValueError as exc:
                     self.error_text = f"source.invalid · {exc}"
                     self._render_all()
@@ -656,31 +669,37 @@ class AssayTui(App[None]):
         else:
             self.selected_subnet = self.subnets[self.subnet_index]
         target_netuid = self.selected_subnet.netuid if self.selected_subnet is not None else None
-        if self.session is not None and (
-            self.session.rule is None
-            or (target_netuid is not None and self.session.rule.netuid != target_netuid)
-        ):
-            for record in self.session.records:
-                payload = record.payload
-                if isinstance(payload, RulePayload) and payload.netuid == target_netuid:
-                    self.session.select_rule(payload.rule_id)
-                    break
-        if self.session is not None and self.session.rule is None:
+        self._rule = None
+        if self.session is not None and target_netuid is not None:
+            if self.session.rule is not None and self.session.rule.netuid == target_netuid:
+                self._rule = self.session.rule
+            else:
+                for record in self.session.records:
+                    payload = record.payload
+                    if isinstance(payload, RulePayload) and payload.netuid == target_netuid:
+                        self.session.select_rule(payload.rule_id)
+                        self._rule = payload
+                        break
+        if self.session is not None and self._rule is None:
             self.mode = "workspace"
             self.pane = "navigator"
             self.notice("rule", "No rule is available for this subnet.")
             self._render_all()
             return
-        if self._view(SourceView) is None and self.session is not None and self.session.rule is not None:
-            try:
-                source = source_view(self.session.rule, Path(self.workspace_path))
-            except ValueError as exc:
-                self.error_text = f"source.invalid · {exc}"
-                self.mode = "error"
-                self._render_all()
-                return
-            existing = tuple(view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView))
-            self.views = ViewSet(views=existing + (source,))
+        if self.session is not None and self._rule is not None:
+            if self._view(SourceView) is not None and self._source_rule_id == self._rule.rule_id:
+                pass
+            else:
+                try:
+                    source = source_view(self._rule, Path(self.workspace_path))
+                except ValueError as exc:
+                    self.error_text = f"source.invalid · {exc}"
+                    self.mode = "error"
+                    self._render_all()
+                    return
+                existing = tuple(view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView))
+                self.views = ViewSet(views=existing + (source,))
+                self._source_rule_id = self._rule.rule_id
         self.mode = "rule"
         self.pane = "rule"
         self._render_all()
@@ -691,7 +710,7 @@ class AssayTui(App[None]):
         if self.read_only:
             self.notice("read-only", "run is unavailable in a read-only workspace; no Record saved")
             return
-        if self.session is not None and self.session.rule is None:
+        if self.session is not None and self._rule is None:
             self.notice("run", "No rule is selected; choose a subnet with a rule first.")
             return
         if self.views is None and self.session is None:
