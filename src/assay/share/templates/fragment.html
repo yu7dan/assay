@@ -1,4 +1,4 @@
 {% include "_styles.html" %}
-<div class="share share-main" data-record="{{ page.record.id }}">
+<div class="share share-main"{% if page.record %} data-record="{{ page.record.id }}"{% endif %}>
 {% include "_body.html" %}
 </div>

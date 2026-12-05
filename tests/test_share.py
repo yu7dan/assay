@@ -766,6 +766,17 @@ def test_render_without_a_record_needs_no_record_fields():
     assert "<footer" in text
 
 
+def test_a_fragment_without_a_record_does_not_need_one():
+    """`fragment.html` must not dereference `page.record` when there is none."""
+    bundle = load(RECORD)
+    fragment = render_fragment(bundle.views)
+    assert "<!doctype" not in fragment.lower()
+    assert "<html" not in fragment
+    assert "0.422 vs 0.40 → THROUGH" in fragment
+    assert "data-record" not in fragment
+    assert "<footer" in fragment
+
+
 def test_the_pay_notice_numbers_follow_the_record():
     """A hard-coded "8 hotkeys / 0.422" would keep the old sentence if the run moved."""
     record = load(RECORD).record

@@ -14,7 +14,9 @@ pinned source and the provenance band — and every
 number on it is produced by `assay run examples/real/sn22_paid_volume.py`, not
 copied from the page it replaces. `make share-check` (also a CI step) fails
 when the committed page stops matching the run. Jinja2 is now the package's one
-runtime dependency, imported only by the share command.
+runtime dependency, imported only by the share command. Its escaping test walks the record and the views
+recursively, so a nested column label, row cell, notice action or verdict
+scenario is attacked too — not only the top-level strings.
 
 ### A NOT MODELLED run no longer says something measured past the line
 
