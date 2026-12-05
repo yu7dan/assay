@@ -118,7 +118,7 @@ def test_table_render_from_restored_report_mentions_failures():
     restored = Report.from_dict(json.loads(report_mod.render_json(_report())))
     text = report_mod.render_table(restored, color=False)
     assert "sybil_farm" in text
-    assert "1 of 3 scenarios broke" in text
+    assert "1 of 3 scenarios measured past the line" in text
 
 
 def test_json_summary_counts_are_consistent():
@@ -233,7 +233,7 @@ def test_value_column_lines_up_for_every_status():
     )
     rows = [ln for ln in report_mod.render_table(report, color=False).splitlines() if ln.strip()]
     header = next(ln for ln in rows if "scenario" in ln and "criterion" in ln)
-    data = [ln for ln in rows if ln.startswith(("  PASS", "  FAIL", "  INVALID", "  SKIP"))]
+    data = [ln for ln in rows if ln.startswith(("  HELD", "  THROUGH", "  NOT MODELLED", "  SKIP"))]
     assert len(data) == 4
     for ln in data:
         assert len(ln) == len(header), ln

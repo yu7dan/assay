@@ -282,5 +282,5 @@ def test_invalid_never_masquerades_as_pass_in_rendering():
 
     rep = _run("winner_take_all")
     text = render_table(rep, color=False) + render_markdown(rep)
-    assert "INVALID" in text or "✗" in text or "broke" in text.lower()
-    assert "all scenarios held" not in text
+    assert "NOT MODELLED" in text
+    assert "all scenarios HELD" not in text

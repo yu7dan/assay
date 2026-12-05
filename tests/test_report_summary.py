@@ -2,14 +2,14 @@
 
 `assay run examples/real/sn22_paid_volume.py` printed both
 
-    1 scenario(s) could not be trusted, so were not passes:
+    1 scenario(s) were not modelled:
       · weight_copying  ... only 2 UID(s) received weight
-    all scenarios held.
+    all scenarios HELD.
 
-for the same report, and exited 1. The INVALID block and the "no failures"
-block were written independently, so a report with zero FAILs and at least one
-INVALID hit both. "Nothing broke it" and "everything held" are different
-claims, and only the first was true.
+for the same report, and exited 1. The NOT MODELLED block and the "no failures"
+block were written independently, so a report with zero THROUGH rows and at
+least one NOT MODELLED hit both. "No scenario got through" and "everything
+HELD" are different claims, and only the first was true.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ def test_all_pass_still_says_all_scenarios_held():
         ),
         color=False,
     )
-    assert "all scenarios held." in text
+    assert "all scenarios HELD." in text
 
 
 def test_invalid_without_failures_does_not_claim_a_pass():
@@ -48,8 +48,8 @@ def test_invalid_without_failures_does_not_claim_a_pass():
         ),
         color=False,
     )
-    assert "all scenarios held." not in text
-    assert "nothing broke it" in text
+    assert "all scenarios HELD." not in text
+    assert "no scenario got through" in text
     assert "1 of 2" in text
 
 
@@ -58,5 +58,5 @@ def test_failure_summary_is_unaffected():
         _report(Verdict("noise_flood", "FAIL", "noise share <= 0.05", 0.30, 0.05)),
         color=False,
     )
-    assert "1 of 1 scenarios broke your mechanism" in text
+    assert "1 of 1 scenarios measured past the line" in text
     assert "nothing broke it" not in text

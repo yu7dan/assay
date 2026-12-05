@@ -32,14 +32,14 @@ def _run(adapter: Path, *extra: str) -> tuple[str, int]:
 def test_a_failing_run_says_the_tool_worked_and_offers_the_next_command():
     text, code = _run(ROOT / "examples" / "real" / "subnet_template.py")
     assert code == 1
-    assert "exit 1 — the tool ran; the rule under test lost." in text
+    assert "exit 1 — the tool ran; something got through the line this project chose." in text
     assert "--suggest" in text.split("exit 1")[-1]
 
 
 def test_a_passing_run_says_what_the_zero_means():
     text, code = _run(ROOT / "examples" / "hardened.py")
     assert code == 0
-    assert "exit 0 — the tool ran; all seven adversaries held." in text
+    assert "exit 0 — the tool ran; all seven scenarios HELD." in text
 
 
 def test_every_failure_carries_the_plain_english_sentence_assay_list_prints():
