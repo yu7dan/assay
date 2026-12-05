@@ -572,7 +572,7 @@ def render() -> str:
     add("```")
     add("")
     add(
-        "Exit codes: `0` all seven held, `1` at least one measured past the line this project draws, `2` no scoring function "
+        "Exit codes: `0` all seven held, `1` at least one measured past the line or at least one not modelled, `2` no scoring function "
         "found, `3` found but nothing measurable. A refusal is a result."
     )
     add("")

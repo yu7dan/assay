@@ -120,7 +120,7 @@ Every number below is produced by a test or a recorded observation. `make status
 
 | claim | value |
 |---|---|
-| **Tests** | <!-- gen:tests -->881<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
+| **Tests** | <!-- gen:tests -->882<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
 | **Commands** | <!-- gen:commands -->14<!-- /gen:commands --> |
 | **Runtime dependencies** | zero — `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
@@ -182,7 +182,7 @@ Exit codes say **how much was measured**, not only whether something failed:
 | exit | meaning |
 |---|---|
 | `0` | seven scenarios ran and all held |
-| `1` | seven scenarios ran and at least one measured past the line this project draws |
+| `1` | at least one measured past the line this project draws, or at least one scenario was not modelled |
 | `2` | no scoring function found |
 | `3` | found, and no honest answer — writes a scaffold, or refuses a `--diff` whose baseline was measured on another population |
 | `4` | found, the seven could not run, but the empty-submission probe answered |
@@ -275,7 +275,7 @@ Both were wrong in 0.7.1, both are fixed, and both are reproduced as fixtures so
 ## Status
 
 ```
-<!-- gen:live -->assay 0.9.52 · 881 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
+<!-- gen:live -->assay 0.9.52 · 882 tests · 766 chain reads · 132 subnets<!-- /gen:live -->
 ```
 
 **The tool is free and open source. The record is the commercial offer**: a
@@ -297,7 +297,7 @@ Full state, including what is unfinished: [`docs/STATUS.md`](docs/STATUS.md).
 git clone https://github.com/yu7dan/assay && cd assay
 uv venv && source .venv/bin/activate
 uv pip install -e '.[dev]'
-make test        # <!-- gen:make-tests -->881<!-- /gen:make-tests --> tests
+make test        # <!-- gen:make-tests -->882<!-- /gen:make-tests --> tests
 make status      # regenerate every number in this README
 make status-check # fail if this README is stale
 ```

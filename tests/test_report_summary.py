@@ -60,3 +60,23 @@ def test_failure_summary_is_unaffected():
     )
     assert "1 of 1 scenarios measured past the line" in text
     assert "nothing broke it" not in text
+
+
+def test_invalid_only_run_says_not_modelled_not_through():
+    """A run with no THROUGH must not print the THROUGH exit sentence.
+
+    Post-edit SN22 has every scored row inside the line and one NOT MODELLED row;
+    the old exit line turned that refusal into "at least one measured past the
+    line". The exit code stays 1, the sentence changes.
+    """
+    text = render_table(
+        _report(
+            Verdict("honest_baseline", "PASS", "share >= 0.95", 0.0, 0.05),
+            Verdict("weight_copying", "INVALID", "copier ratio <= 0.25", 0.0, 0.25,
+                    "only 2 UID(s) received weight"),
+        ),
+        color=False,
+    )
+    assert "not all seven scenarios were scored" in text
+    assert "none measured past the line" in text
+    assert "at least one measured past the line" not in text

@@ -2,7 +2,7 @@
 
 Exit codes are the contract with CI:
     0  every scenario held
-    1  at least one measured past the line this project draws
+    1  at least one measured past the line, or at least one scenario was not modelled
     2  usage / loading error
 """
 
@@ -782,7 +782,7 @@ def _report_probe(results, chosen, args: argparse.Namespace) -> int:
     Exit codes say how much was measured, not just whether something failed:
 
         0  seven scenarios ran and all held
-        1  seven scenarios ran and at least one measured past the line this project draws
+        1  at least one measured past the line, or at least one scenario was not modelled
         2  no scoring function found
         3  found, and nothing could be measured
         4  found, the seven could not run, but the probe answered
