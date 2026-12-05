@@ -252,7 +252,7 @@ pitch's credibility, not a weakness in it.
 
 | | |
 |---|---|
-| Tests | <!-- gen:tests -->1064<!-- /gen:tests --> passing |
+| Tests | <!-- gen:tests -->1102<!-- /gen:tests --> passing |
 | CI | 7 jobs: `verify`, `compat` × 4 (Python 3.10–3.13), `action-selftest`, `action-detects-bad` |
 | Runtime dependencies | one (`jinja2`, the share renderer); `bittensor` optional |
 | GitHub Action | composite, tested by running it against a mechanism that must pass and one that must fail |
