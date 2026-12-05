@@ -471,3 +471,10 @@ def test_fingerprint_scenarios_must_not_repeat() -> None:
             population=fp.population,
             command=fp.command,
         )
+
+
+def test_a_diff_row_can_show_not_run() -> None:
+    row = DiffRow("weight_copying", "NOT RUN", "THROUGH", "new_through")
+    assert row.base == "NOT RUN"
+    assert status_glyph(row.base) == "·"
+    assert status_glyph("SKIP") == "–"
