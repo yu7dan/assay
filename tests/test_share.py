@@ -47,8 +47,6 @@ from assay.records import (
     Provenance,
     Record,
     RunPayload,
-    RunVerdict,
-    SourceMeta,
     SourceView,
     TableColumn,
     TableRow,
@@ -306,7 +304,8 @@ def test_the_hostile_walker_reaches_every_nested_field():
     assert table.title == ATTACK
     assert table.columns[0].label == ATTACK
     assert table.columns[0].key == ATTACK
-    assert table.columns[0].format == ATTACK
+    assert table.columns[1].key == ATTACK
+    assert _attack(TableColumn("k", "l", format="mono")).format == ATTACK  # type: ignore[union-attr]
     assert table.rows[0].cells[0] == ATTACK
     assert table.rows[0].cells[2] == ATTACK
 
@@ -501,18 +500,18 @@ def test_share_out_and_fragment(tmp_path):
     assert "0.422 vs 0.40 → THROUGH" in text
 
 
-def test_a_bare_record_is_refused_until_the_shared_projection_lands(tmp_path, capsys):
-    """Share does not project records: that is `assay.views.views_for`'s job."""
+def test_a_bare_record_is_projected_by_the_shared_views_for(tmp_path):
+    """Share does not project records itself: it asks `assay.views.views_for`."""
     bundle = load(RECORD)
     path = tmp_path / "bare.json"
     path.write_text(records.dumps(bundle.record), encoding="utf-8")
-    code = cli.main(["share", str(path), "--out", str(tmp_path / "bare.html")])
-    err = capsys.readouterr().err
-    if code == 0:  # the projection has landed in this tree
-        assert "0.422" in (tmp_path / "bare.html").read_text(encoding="utf-8")
-    else:
-        assert code == 2
-        assert "views_for" in err
+    assert cli.main(["share", str(path), "--out", str(tmp_path / "bare.html")]) == 0
+    text = (tmp_path / "bare.html").read_text(encoding="utf-8")
+    assert "0.422" in text and "0.40" in text
+    # The projection produces the table and the bar; the editorial blocks are
+    # the page file's, so a bare record does not grow them.
+    assert "The pinned source" not in text
+    assert "What the rule pays" not in text
 
 
 def test_share_refuses_a_record_it_cannot_believe(tmp_path, capsys):
@@ -573,8 +572,39 @@ def test_a_run_projects_to_seven_rows_with_their_own_lines():
         "HELD",
         "HELD",
     ]
-    assert table.rows[4].cells[2:] == ("0.422", "0.40")
+    assert table.rows[4].cells[1:3] == ("0.422", "0.40")
     assert table.rows[4].glyph == "✗"
+
+
+def test_the_page_carries_the_shared_projection_unchanged():
+    """One Record, one ViewSet: the page may add blocks, never edit the shared ones."""
+    from assay.views import views_for
+
+    record = load(RECORD).record
+    shared = views_for(record)
+    page = G.build_views(record)
+    shared_ids = {view.id for view in shared.views}
+    core = tuple(view for view in page.views if view.id in shared_ids)
+    assert {view.id for view in core} == shared_ids
+    assert sorted(core, key=lambda view: view.id) == sorted(
+        shared.views, key=lambda view: view.id
+    )
+    # Spelled out for the two views that carry the numbers, so a future change
+    # to `views_for` has to move this test with it.
+    table = next(view for view in core if isinstance(view, TableView))
+    bar = next(view for view in core if isinstance(view, BarView))
+    payload = record.payload
+    assert isinstance(payload, RunPayload)
+    sybil = next(verdict for verdict in payload.verdicts if verdict.scenario == bar.title)
+    assert (bar.value, bar.threshold, bar.status) == (
+        sybil.value,
+        sybil.threshold,
+        sybil.status,
+    )
+    assert table.rows[4].cells[1:3] == (f"{sybil.value:.3f}", f"{sybil.threshold:.2f}")
+    # And the page renders those values, not a second copy of them.
+    text = render(page, record=record)
+    assert f"measured <b>{sybil.value:.3f}</b>" in text
 
 
 def test_the_page_header_is_derived_from_the_views():

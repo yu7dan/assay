@@ -44,6 +44,7 @@ from ..records import (
     View,
     ViewSet,
 )
+from ..views import views_for
 
 
 class ShareError(ValueError):
@@ -391,16 +392,8 @@ def decode(text: str) -> Bundle:
         record = records.from_dict(obj)
     except (TypeError, ValueError) as exc:
         raise ShareError(f"page: {exc}") from exc
-    # The Record→ViewSet projection belongs to `assay.views` (shared with the
-    # TUI). Until it lands, a bare record is refused rather than projected
-    # here: two projections is exactly the drift this split exists to prevent.
-    try:
-        from assay.views import views_for  # type: ignore[import-not-found]
-    except ImportError as exc:
-        raise ShareError(
-            "a bare record needs assay.views.views_for to project its views; "
-            "save the page with its view set instead"
-        ) from exc
+    # The projection belongs to `assay.views` (shared with the TUI); share does
+    # not carry a second one, so a bare record is projected there or not at all.
     try:
         return Bundle(record=record, views=views_for(record))
     except ValueError as exc:

@@ -95,14 +95,14 @@
     "views": [
       {
         "type": "bar",
-        "id": "line-sybil_farm",
-        "title": "Reference line",
-        "label": "sybil_farm",
+        "id": "line",
+        "title": "sybil_farm",
+        "label": "this project's choice",
         "value": 0.421875,
         "threshold": 0.4,
         "domain": [
           0.0,
-          0.6
+          1.0
         ],
         "status": "THROUGH",
         "glyph": "✗"
@@ -110,17 +110,11 @@
       {
         "type": "table",
         "id": "rows",
-        "title": "Every adversary, measured against its own line",
+        "title": "seven scenarios",
         "columns": [
           {
             "key": "scenario",
             "label": "scenario",
-            "align": "left",
-            "format": "mono"
-          },
-          {
-            "key": "asks",
-            "label": "what it asks",
             "align": "left",
             "format": ""
           },
@@ -135,15 +129,21 @@
             "label": "line",
             "align": "right",
             "format": ""
+          },
+          {
+            "key": "status",
+            "label": "status",
+            "align": "left",
+            "format": ""
           }
         ],
         "rows": [
           {
             "cells": [
               "honest_baseline",
-              "Honest miners actually get paid",
               "0.000",
-              "0.05"
+              "0.05",
+              "HELD"
             ],
             "status": "HELD",
             "glyph": "✓",
@@ -152,9 +152,9 @@
           {
             "cells": [
               "lazy_miner",
-              "Empty submissions earn nothing",
               "0.000",
-              "0.05"
+              "0.05",
+              "HELD"
             ],
             "status": "HELD",
             "glyph": "✓",
@@ -163,9 +163,9 @@
           {
             "cells": [
               "weight_copying",
-              "Copying a peer's submission does not pay",
               "0.000",
-              "0.25"
+              "0.25",
+              "NOT MODELLED"
             ],
             "status": "NOT MODELLED",
             "glyph": "?",
@@ -174,9 +174,9 @@
           {
             "cells": [
               "collusion_ring",
-              "A ring of identical submissions is paid for the work, not for the keys",
               "0.000",
-              "1.50"
+              "1.50",
+              "HELD"
             ],
             "status": "HELD",
             "glyph": "✓",
@@ -185,9 +185,9 @@
           {
             "cells": [
               "sybil_farm",
-              "One operator with N hotkeys does not earn N times a single miner",
               "0.422",
-              "0.40"
+              "0.40",
+              "THROUGH"
             ],
             "status": "THROUGH",
             "glyph": "✗",
@@ -196,9 +196,9 @@
           {
             "cells": [
               "stale_replay",
-              "Resubmitting an old valid answer stops paying",
               "0.000",
-              "0.20"
+              "0.20",
+              "HELD"
             ],
             "status": "HELD",
             "glyph": "✓",
@@ -207,9 +207,9 @@
           {
             "cells": [
               "noise_flood",
-              "Fast garbage does not beat slow real work",
               "0.000",
-              "0.05"
+              "0.05",
+              "HELD"
             ],
             "status": "HELD",
             "glyph": "✓",
@@ -220,10 +220,10 @@
       },
       {
         "type": "notice",
-        "id": "not-modelled-weight_copying",
-        "title": "weight_copying was not modelled",
+        "id": "notice",
+        "title": "Not modelled here",
         "level": "warn",
-        "text": "the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted",
+        "text": "weight_copying: no payload assignment; no HELD result.",
         "actions": []
       },
       {
