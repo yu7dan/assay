@@ -35,11 +35,12 @@ so `0.422` on the page and `0.422` in the terminal are one field, not two
 renderings of a number that was copied.
 
 Share's entry point is deliberately `render(views: ViewSet, ...)`. It does not
-project a record, and it does not fall back to its own projection: two
-projections is exactly the drift the split exists to prevent. `views_for` is
-not in this tree yet, so `assay share` on a **bare** record is refused by name;
-the SN22 page is saved with its view set (the fixture path), and the generator
-switches its first two views to `views_for` when that function lands.
+project a record and it has no fallback projection: two projections is exactly
+the drift the split exists to prevent. A **bare** record is handed to
+`views_for`; a page file that carries its own view set is rendered as it is, so
+the SN22 page keeps the views it was captured with. `tools/gen_share.py` calls
+`views_for(record)` for the bar and the table and adds only editorial blocks,
+so what the page shows is what the TUI draws.
 
 A page file is either a bundle or a bare record:
 
@@ -57,9 +58,9 @@ pinned source: it is a `Notice`/`Source` view, not
 payload fields, and not a second record shape. `SourceView.lines` carries the
 excerpt text, so the page opens offline without the repository.
 
-A bare record is handed to `assay.views.views_for` once that module exists. It
-is not in this tree yet, so a bare record is refused rather than projected
-here.
+A bare record is handed to `assay.views.views_for`. The page file keeps its own
+view set so the published page does not move when the projection moves; a
+re-capture is `make share`.
 
 Only the record is decoded by `record/1`: digest, schema version, unknown
 fields, payload/kind agreement all checked. The view encoding is decoded just
@@ -175,8 +176,5 @@ Risks, stated:
 
 ## Remaining work
 
-* switch `tools/gen_share.py` to `assay.views.views_for` for the bar and the
-  seven-row table once omp's `views.py` merges; until then those two views are
-  built in the generator from the record's own verdicts (the fixture path).
 * the site route itself (step 3 above) is the next change, on a site branch,
   once this page is merged.

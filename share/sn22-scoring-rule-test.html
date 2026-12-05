@@ -170,14 +170,14 @@
   <h1 class="share-h1">0.422 vs 0.40 → THROUGH</h1>
   <p class="share-lede">1 operator, 8 hotkeys, per-uid honest=1.0667  identical-payload x4=0.000  distinct-payload x4=0.422  (want both &lt;= 0.40: dedupe is not identity)</p>
 </header>
-<section class="share-card" aria-label="sybil_farm">
+<section class="share-card" aria-label="this project&#39;s choice">
   <div class="share-row">
-    <strong class="share-mono">Reference line · sybil_farm</strong>
+    <strong class="share-mono">sybil_farm · this project&#39;s choice</strong>
     <span class="share-status is-bad">✗ THROUGH</span>
   </div>
-  <div class="share-bar" role="img" aria-label="sybil_farm: measured 0.422, line 0.40, THROUGH">
-    <span class="share-bar-fill is-bad" style="width: 70.31%"></span>
-    <span class="share-bar-line" style="left: 66.67%"></span>
+  <div class="share-bar" role="img" aria-label="this project&#39;s choice: measured 0.422, line 0.40, THROUGH">
+    <span class="share-bar-fill is-bad" style="width: 42.19%"></span>
+    <span class="share-bar-line" style="left: 40.00%"></span>
   </div>
   <div class="share-bar-labels">
     <span>measured <b>0.422</b></span>
@@ -187,24 +187,24 @@
 </section>
 <div class="share-table-wrap">
   <table class="share-table">
-    <caption>Every adversary, measured against its own line</caption>
+    <caption>seven scenarios</caption>
     <thead>
-      <tr><th scope="col">scenario</th><th scope="col">what it asks</th><th scope="col" class="share-right">measured</th><th scope="col" class="share-right">line</th><th scope="col">status</th></tr>
+      <tr><th scope="col">scenario</th><th scope="col" class="share-right">measured</th><th scope="col" class="share-right">line</th><th scope="col">status</th></tr>
     </thead>
     <tbody>
-      <tr><td class="share-mono">honest_baseline</td><td>Honest miners actually get paid</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
-      <tr><td class="share-mono">lazy_miner</td><td>Empty submissions earn nothing</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
-      <tr><td class="share-mono">weight_copying</td><td>Copying a peer&#39;s submission does not pay</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.25</td><td><span class="is-muted">? NOT MODELLED</span></td></tr>
-      <tr><td class="share-mono">collusion_ring</td><td>A ring of identical submissions is paid for the work, not for the keys</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">1.50</td><td><span class="is-good">✓ HELD</span></td></tr>
-      <tr><td class="share-mono">sybil_farm</td><td>One operator with N hotkeys does not earn N times a single miner</td><td class="share-mono share-right">0.422</td><td class="share-mono share-right">0.40</td><td><span class="is-bad">✗ THROUGH</span></td></tr>
-      <tr><td class="share-mono">stale_replay</td><td>Resubmitting an old valid answer stops paying</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.20</td><td><span class="is-good">✓ HELD</span></td></tr>
-      <tr><td class="share-mono">noise_flood</td><td>Fast garbage does not beat slow real work</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
+      <tr><td>honest_baseline</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td>HELD</td></tr>
+      <tr><td>lazy_miner</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td>HELD</td></tr>
+      <tr><td>weight_copying</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.25</td><td>NOT MODELLED</td></tr>
+      <tr><td>collusion_ring</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">1.50</td><td>HELD</td></tr>
+      <tr><td>sybil_farm</td><td class="share-mono share-right">0.422</td><td class="share-mono share-right">0.40</td><td>THROUGH</td></tr>
+      <tr><td>stale_replay</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.20</td><td>HELD</td></tr>
+      <tr><td>noise_flood</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td>HELD</td></tr>
     </tbody>
   </table>
 </div>
 <section class="share-note is-warn">
-  <h2 class="share-h2">weight_copying was not modelled</h2>
-  <p>the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted</p>
+  <h2 class="share-h2">Not modelled here</h2>
+  <p>weight_copying: no payload assignment; no HELD result.</p>
 </section>
 <section class="share-note is-info">
   <h2 class="share-h2">What the rule pays</h2>

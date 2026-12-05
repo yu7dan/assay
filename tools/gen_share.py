@@ -42,12 +42,11 @@ from assay.records import (
     RunVerdict,
     SourceMeta,
     SourceView,
-    TableColumn,
-    TableRow,
     TableView,
     ViewSet,
     product_status,
 )
+from assay.views import views_for
 from assay.share import Bundle, bundle_to_text, load, render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,24 +62,15 @@ ID = "sn22-scoring-rule-test"
 #: when a person looked, and a human moves it when the numbers move.
 CAPTURED = "2026-12-05T00:00:00Z"
 
-#: The unit the source is pinned at, and the line this project drew.
+#: The unit the source is pinned at.
 COMMIT = "dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff"
+#: The line the run starts on; the page's bar uses the shared projection's own.
 LINE = 0.40
 BAR_SCENARIO = "sybil_farm"
 
 
 def measured(value: float) -> str:
     return f"{value:.3f}"
-
-
-def line(value: float) -> str:
-    return f"{value:.2f}"
-
-
-def _titles() -> dict[str, str]:
-    from assay.scenarios import titles
-
-    return titles()
 
 
 def sha256_of(path: Path) -> str:
@@ -222,61 +212,31 @@ def _notes() -> tuple[NoticeView, ...]:
 
 
 def build_views(record: Record) -> ViewSet:
-    """The page, as views.
+    """The page: the shared projection, then the editorial blocks around it.
 
-    Once `assay.views.views_for` lands (the projection the TUI reads), the first
-    two views here come from it and only the editorial blocks stay local. Until
-    then this is the fixture the page is drawn from — and it is built from the
-    record's own verdicts, not from a second copy of the numbers.
+    The bar and the seven-row table come from `assay.views.views_for(record)` —
+    the same call the TUI makes — so a number on the page is that view's
+    number, and a change to the projection changes both surfaces. Everything
+    added here is editorial: what the rule pays, the pinned source, and the
+    limits on the claim.
     """
+    shared = views_for(record)
     payload = record.payload
     assert isinstance(payload, RunPayload)
     sybil = next(verdict for verdict in payload.verdicts if verdict.scenario == BAR_SCENARIO)
-    titles = _titles()
-    rows = tuple(
-        TableRow(
-            cells=(
-                verdict.scenario,
-                titles.get(verdict.scenario, verdict.detail),
-                measured(verdict.value),
-                line(verdict.threshold),
-            ),
-            status=verdict.status,
+
+    # The page opens with the bar, then the table, then the projection's own
+    # notices. Order is presentation; the views themselves are untouched.
+    ordered = (
+        tuple(view for view in shared.views if isinstance(view, BarView))
+        + tuple(view for view in shared.views if isinstance(view, TableView))
+        + tuple(
+            view
+            for view in shared.views
+            if not isinstance(view, (BarView, TableView))
         )
-        for verdict in payload.verdicts
     )
-    table = TableView(
-        id="rows",
-        title="Every adversary, measured against its own line",
-        columns=(
-            TableColumn("scenario", "scenario", format="mono"),
-            TableColumn("asks", "what it asks"),
-            TableColumn("measured", "measured", align="right"),
-            TableColumn("line", "line", align="right"),
-        ),
-        rows=rows,
-    )
-    not_modelled = tuple(
-        NoticeView(
-            id=f"not-modelled-{verdict.scenario}",
-            title=f"{verdict.scenario} was not modelled",
-            level="warn",
-            text=verdict.detail,
-        )
-        for verdict in payload.verdicts
-        if verdict.status == "NOT MODELLED"
-    )
-    bar = BarView(
-        id=f"line-{BAR_SCENARIO}",
-        title="Reference line",
-        label=BAR_SCENARIO,
-        value=sybil.value,
-        threshold=LINE,
-        # The site's bar runs 0.20–0.60; keep the same scale so the drawing is
-        # comparable with the page it replaces.
-        domain=(0.0, 0.60),
-        status=sybil.status,
-    )
+
     # Both numbers are the run's: the measurement from the bar's row, the
     # hotkey count from that row's own detail. A page that hard-coded either
     # would keep its old sentence when the run moved.
@@ -296,15 +256,10 @@ def build_views(record: Record) -> ViewSet:
             "operator."
         ),
     )
+    ids = {view.id for view in shared.views}
+    assert "what-the-rule-pays" not in ids and "source" not in ids
     return ViewSet(
-        views=(
-            bar,
-            table,
-            *not_modelled,
-            pay_notice,
-            _source(),
-            *_notes(),
-        )
+        views=(*ordered, pay_notice, _source(), *_notes())
     )
 
 

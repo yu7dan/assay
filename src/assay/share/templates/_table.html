@@ -1,4 +1,4 @@
-{% set has_status = (view.rows | selectattr("status") | list | length) > 0 %}
+{% set has_status = (view.rows | selectattr("status") | list | length) > 0 and "status" not in (view.columns | map(attribute="key") | list) %}
 <div class="share-table-wrap">
   <table class="share-table">
 {% if view.title %}
@@ -9,7 +9,7 @@
     </thead>
     <tbody>
       {% for row in view.rows %}
-      <tr>{% for cell in row.cells %}{% set column = view.columns[loop.index0] %}<td{% if column.align == "right" or column.format == "mono" %} class="share-mono{% if column.align == "right" %} share-right{% endif %}"{% endif %}>{{ cell }}</td>{% endfor %}{% if row.status %}<td><span class="is-{{ row.status|tone }}">{{ row.glyph }} {{ row.status }}</span></td>{% elif has_status %}<td></td>{% endif %}</tr>
+      <tr>{% for cell in row.cells %}{% set column = view.columns[loop.index0] %}<td{% if column.align == "right" or column.format == "mono" %} class="share-mono{% if column.align == "right" %} share-right{% endif %}"{% endif %}>{{ cell }}</td>{% endfor %}{% if has_status and row.status %}<td><span class="is-{{ row.status|tone }}">{{ row.glyph }} {{ row.status }}</span></td>{% elif has_status %}<td></td>{% endif %}</tr>
       {% else %}
       <tr><td colspan="{{ view.columns|length }}">{{ view.empty }}</td></tr>
       {% endfor %}

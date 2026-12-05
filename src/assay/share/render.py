@@ -155,8 +155,11 @@ def lede_for(views: ViewSet, record: Record | None) -> str:
     bar = _first_bar(views)
     if bar is None or record is None or not isinstance(record.payload, RunPayload):
         return ""
+    # The shared projection carries the scenario in `title` (the label is the
+    # sentence the bar draws beside it); a hand-built bar may use either.
+    names = {bar.label, bar.title}
     return next(
-        (verdict.detail for verdict in record.payload.verdicts if verdict.scenario == bar.label),
+        (verdict.detail for verdict in record.payload.verdicts if verdict.scenario in names),
         "",
     )
 
