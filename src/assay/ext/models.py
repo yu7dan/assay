@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -25,6 +26,9 @@ class Extension:
     version: str | None = None
     sha256: str | None = None
     _data: bytes | None = field(default=None, repr=False, compare=False)
+    entrypoint: Callable[..., object] | None = field(
+        default=None, repr=False, compare=False
+    )
 
 
 def validate_extension(item: Extension) -> str | None:
