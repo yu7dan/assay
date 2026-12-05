@@ -72,6 +72,12 @@ jobs:
       - name: Findings — the page matches the runs
         run: uv run python tools/gen_findings.py --check
 
+      # The rule-change log is derived from its committed JSONL. With no site
+      # checkout the site copy is skipped, loudly; the markdown and CSV are
+      # still checked here.
+      - name: Rule changes — the log matches its JSONL
+        run: uv run python tools/gen_rule_changes.py --check
+
       - name: btauth/1 conformance
         run: uv run assay conformance
 

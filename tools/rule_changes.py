@@ -205,6 +205,7 @@ def evaluate(
     entry = {
         "schema_version": SCHEMA_VERSION,
         "kind": "change",
+        "observed_at": current.checked_at,
         "adapter": {
             "id": adapter["id"],
             "sha256": adapter["adapter_sha256"],
@@ -362,7 +363,7 @@ def collect(
     fetch_one: Collector,
     *,
     suite_version: str = "",
-    line_version: str = "",
+    line_version: str | None = None,
     previous: Mapping[str, Fetch] | None = None,
     now: str | None = None,
 ) -> dict:

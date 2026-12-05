@@ -95,7 +95,7 @@ little:
   `line_version`, `line_owner: this project`, and the before/after status. The
   only allowed outcome words are `HELD`, `THROUGH` and `NOT MODELLED`.
 
-Entry fields: `schema_version`, `adapter{id,sha256,transcribed_from_sha256,
+Entry fields: `schema_version`, `observed_at` (when the fetch completed), `adapter{id,sha256,transcribed_from_sha256,
 extractor,version,state: ok|stale|unverified}`, `source{url,repo,ref,commit,
 sha256,state}`, `change{kind:source|param|adapter|tool, source_changed,
 params_changed, source_before, source_after, params_before, params_after,
@@ -105,7 +105,7 @@ adapter health lives in `adapter.state` (`stale` and `unverified` are not source
 failures).
 
 `rerun` has two shapes. P1a writes `{status: "not run", reason, suite_version,
-line_version, line_owner, comparable}` and **may not** carry `seed`,
+line_version: null, line_owner, comparable}` and **may not** carry `seed`,
 `adapter_sha256`, before/after statuses, `measured` or `threshold`. P1b fills
 those only for a rerun that actually happened (`status: "measured"`). A
 `comparable: false` rerun may never carry a delta. The log is append-only; a correction is a `revised` entry with the
