@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from assay.cli import main as cli_main
-from assay.session import Journal, Session
+from assay.records import record_digest
+from assay.session import Journal, RecordStore, Session
 from tools.seed_demo_workspace import seed_demo_workspace
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +24,21 @@ def _assert_sn22_state(session: Session) -> None:
     assert sybil.value == 0.421875
     assert sybil.threshold == 0.40
     assert sybil.status == "THROUGH"
+
+
+def _assert_records_match_journal(root: Path, events) -> None:
+    store = RecordStore(root)
+    referenced = 0
+    for event in events:
+        record_id = event.data.get("record_id")
+        if record_id is None:
+            continue
+        referenced += 1
+        assert isinstance(record_id, str)
+        record = store.read(record_id)
+        assert record.digest == event.data["record_sha256"]
+        assert record.digest == record_digest(record)
+    assert referenced == 3
 
 
 def test_seed_then_reopen_and_resume(tmp_path: Path, capsys) -> None:
@@ -47,17 +63,16 @@ def test_seed_then_reopen_and_resume(tmp_path: Path, capsys) -> None:
             "rule_selected",
             "run_finished",
         ]
+        _assert_records_match_journal(root, events)
     finally:
         reopened.close()
 
-    assert cli_main(["resume", "--session", demo.session_id, "--cwd", str(root)]) == 0
+    assert cli_main(["resume", str(root), "--session", demo.session_id]) == 0
     output = capsys.readouterr().out
-    assert "subnet    22" in output
-    assert "rule      sn22_paid_volume" in output
-    assert "sybil_farm" in output
-    assert "0.421875" in output
-    assert "line 0.40" in output
-    assert "THROUGH" in output
+    assert f"workspace {root}" in output
+    assert f"session {demo.session_id}" in output
+    assert "SN22 · sn22_paid_volume" in output
+    assert "3 record(s)" in output
 
 
 def test_seed_refuses_to_overwrite_without_force(tmp_path: Path) -> None:
@@ -79,5 +94,15 @@ def test_committed_demo_workspace_reopens() -> None:
     session = Session.reopen(demo)
     try:
         _assert_sn22_state(session)
+        events, torn = Journal(session.journal_path).read()
+        assert not torn
+        assert [event.seq for event in events] == [1, 2, 3, 4]
+        assert [event.type for event in events] == [
+            "workspace_opened",
+            "subnet_selected",
+            "rule_selected",
+            "run_finished",
+        ]
+        _assert_records_match_journal(demo, events)
     finally:
         session.close()

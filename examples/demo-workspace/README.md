@@ -27,8 +27,8 @@ the last run already visible; no network scan is needed.
 Headless resume:
 
 ```sh
-assay resume --cwd examples/demo-workspace
-assay resume --cwd examples/demo-workspace --session "$(ls examples/demo-workspace/.assay/sessions | tail -1)"
+assay resume examples/demo-workspace
+assay resume examples/demo-workspace --session "$(ls examples/demo-workspace/.assay/sessions | tail -1)"
 ```
 
 ## Regenerate
