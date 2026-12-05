@@ -664,6 +664,10 @@ def test_two_subnets_switch_rules_and_source_without_stale_state(tmp_path) -> No
             assert "run22" not in _text(app.query_one("#detail-meta"))
             assert "repo-22" not in _text(app.query_one("#detail-meta"))
             assert "repo-34" in _text(app.query_one("#detail-meta"))
+            assert "sn22_paid_volume" not in _text(app.query_one("#detail-meta"))
+            assert "run     none yet" in _text(app.query_one("#detail-meta"))
+            assert "sn22_paid_volume" not in _text(app.query_one("#status"))
+            assert "last run" not in _text(app.query_one("#status"))
             app.select_subnet(2)
             assert app._rule is None
             assert app.mode == "workspace"

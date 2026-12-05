@@ -505,7 +505,12 @@ class AssayTui(App[None]):
         lines.append(f"adapter {adapter}\n")
         if self._last_record is not None:
             lines.append(f"run     {self._last_record.id} · record saved\n")
-        elif self.session is not None and self.session.last_run is not None:
+        elif (
+            self._rule is not None
+            and self.session is not None
+            and self.session.last_run is not None
+            and self.session.last_run.rule_id == self._rule.rule_id
+        ):
             lines.append(f"run     {self.session.last_run.rule_id} · last run · {len(self.session.last_run.verdicts)} rows\n")
         else:
             lines.append("run     none yet\n")
@@ -534,8 +539,21 @@ class AssayTui(App[None]):
         if self.read_only:
             trust = "read-only workspace; no journal"
         text = f"{mode} · {pane} · {trust}"
-        if self._last_record is not None or (self.session is not None and self.session.last_run is not None):
-            text += " · last run 7 rows"
+        fallback_run = (
+            self.session.last_run
+            if self._rule is not None
+            and self.session is not None
+            and self.session.last_run is not None
+            and self.session.last_run.rule_id == self._rule.rule_id
+            else None
+        )
+        if self._last_record is not None or fallback_run is not None:
+            rows = (
+                len(self._last_record.payload.verdicts)  # type: ignore[union-attr]
+                if self._last_record is not None
+                else len(fallback_run.verdicts)
+            )
+            text += f" · last run {rows} rows"
         else:
             text += " · no run"
         if not self.compact:
