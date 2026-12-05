@@ -42,6 +42,17 @@ A trusted caller can load the same file with `assay.ext.load_plugin(...)`; the
 returned `Extension.entrypoint` is the callable named by `entry`, after
 `create(api)` has run. `assay ext list` only inspects and classifies.
 
+```python
+from assay.ext import load_plugin
+
+extension = load_plugin(path, cwd=workspace)
+result = extension.entrypoint(batch, evaluate)
+```
+
+`kind` and `source` are inferred from the path (`.assay/adapters/` or
+`scenarios/`). `load_plugin` does no trust check; the caller must make that
+decision first.
+
 ## Trust and security
 
 - Project `.assay/` code is untrusted by default and is not imported.

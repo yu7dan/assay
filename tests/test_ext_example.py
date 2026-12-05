@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
-from assay import __version__
-from assay.capability import ItemStatus, SourceMeta
+from assay import Batch, Response
+from assay.capability import ItemStatus
 from assay.cli import main as cli_main
 from assay.discovery.trust import TrustStore, discover_project_entries
-from assay.ext.api import build_api
+from assay.ext import load_plugin
 from assay.ext.loader import build_report
-from assay.ext.plugin import load_plugin
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "project-extension"
 PLUGIN = Path(".assay") / "adapters" / "hello.py"
@@ -31,19 +32,16 @@ def copy_example(tmp_path: Path, marker: Path | None = None) -> Path:
 
 def load_example(workspace: Path):
     plugin = workspace / PLUGIN
-    source = SourceMeta(
-        provider="project",
-        provider_name="Project adapters",
-        path=str(plugin.resolve()),
-        level="project",
-    )
-    return load_plugin(
-        plugin,
-        "adapter",
-        source,
-        build_api(workspace, __version__),
-        plugin.read_bytes(),
-        expected_name="hello",
+    return load_plugin(plugin, cwd=workspace)
+
+
+def example_batch() -> Batch:
+    return Batch(
+        round_index=0,
+        responses=(
+            Response(0, b"alice", 0.0, 0),
+            Response(1, b"bob", 0.0, 0),
+        ),
     )
 
 
@@ -90,12 +88,28 @@ def test_trust_project_is_one_run_and_the_adapter_produces_a_result(
 
     extension = load_example(workspace)
     assert extension.entrypoint is not None
-    assert extension.entrypoint() == {"alice": 0.75, "bob": 0.25}
+    assert extension.entrypoint(example_batch(), lambda response: 0.0) == {
+        0: 0.75,
+        1: 0.25,
+    }
 
     marker.unlink()
     untrusted = build_report(workspace, config_dir=config)
     assert untrusted.entries[0].status is ItemStatus.UNTRUSTED
     assert not marker.exists()
+
+
+def test_example_run_py_uses_only_public_api(tmp_path: Path) -> None:
+    completed = subprocess.run(
+        [sys.executable, str(EXAMPLE / "run.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == "{0: 0.75, 1: 0.25}"
 
 
 def test_trust_always_persists_until_the_example_changes(tmp_path: Path) -> None:

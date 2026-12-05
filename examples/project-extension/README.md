@@ -5,10 +5,19 @@ This directory is a workspace with one project adapter:
 ```
 .assay/adapters/hello.py   # create(api) + score()
 input/rows.json            # the fixture score() reads through api.read_json()
+run.py                     # calls score() through the public assay.ext API
 ```
 
 `hello.py` imports no assay module. It consumes only the injected read-only API:
-`schema`, `cwd`, `read_text`, `read_json`, `run`, and `version`.
+`schema` and `read_json`.
+
+The adapter uses the canonical scoring shape:
+
+```python
+def score(batch, evaluate) -> dict[int, float]: ...
+```
+
+It returns UID -> weight, not name -> weight.
 
 ## Inspect it
 
@@ -35,6 +44,17 @@ assay ext list --cwd examples/project-extension --trust-project
 The entry becomes `active`, and the adapter's `score()` can be loaded and
 called. `--trust-project` does not write trust state, so the next plain
 `assay ext list` is untrusted again.
+
+Run the trusted example through the public extension API:
+
+```sh
+python examples/project-extension/run.py
+# {0: 0.75, 1: 0.25}
+```
+
+`load_plugin(path, cwd=...)` performs no trust check of its own. The caller
+must decide to trust the file first; `assay ext list` is that gate. Trusted
+extensions are arbitrary Python running with your user permissions.
 
 To remember it for this exact file content:
 

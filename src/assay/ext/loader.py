@@ -35,7 +35,7 @@ from ..discovery.trust import (
 )
 from .api import build_api
 from .models import Extension
-from .plugin import PluginLoadError, load_plugin
+from .plugin import PluginLoadError, _load_plugin_data
 from .providers import candidate_items
 from .registry import ensure_extensions_registered
 
@@ -160,7 +160,7 @@ def _load_candidate(item: Extension, root: Path, warnings: list[str]) -> ExtEntr
             )
 
     try:
-        loaded = load_plugin(
+        loaded = _load_plugin_data(
             Path(item.path),
             item.kind,
             item._source,

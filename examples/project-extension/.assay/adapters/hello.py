@@ -1,9 +1,9 @@
 """A project adapter that never imports assay internals.
 
-The only assay surface used here is the injected ``api``: schema, cwd, and
-read-only JSON access. ``assay ext list`` can inspect this file without running
-it; after trust, ``create(api)`` and ``score()`` produce a normalised weight
-map from the example input.
+The only assay surface used here is the injected ``api``: schema and read-only
+JSON access. ``assay ext list`` can inspect this file without running it; after
+trust, ``create(api)`` and the canonical ``score(batch, evaluate)`` produce a
+UID -> weight map from the example input.
 """
 
 API = None
@@ -23,11 +23,15 @@ def create(api):
     }
 
 
-def score():
+def score(batch, evaluate):
     if API is None:
         raise RuntimeError("create(api) must run before score()")
     rows = API.read_json("input/rows.json")["rows"]
     total = sum(rows.values())
     if total <= 0:
         return {}
-    return {name: value / total for name, value in rows.items()}
+    weights = {}
+    for response in batch.responses:
+        share = rows.get(str(response.uid))
+        weights[response.uid] = evaluate(response) if share is None else share / total
+    return weights

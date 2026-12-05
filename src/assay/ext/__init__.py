@@ -14,7 +14,7 @@ internals is unsupported and may break across versions; it is not blocked and
 is not a sandbox.
 """
 
-from .api import AssayAPI, RunResult
+from .api import AssayAPI, RunResult, build_api
 from .loader import ExtEntry, ExtReport, build_report, read_extension_config
 from .models import Extension
 from .plugin import PluginLoadError, load_plugin
@@ -27,6 +27,7 @@ __all__ = [
     "Extension",
     "PluginLoadError",
     "RunResult",
+    "build_api",
     "build_report",
     "load_plugin",
     "read_extension_config",

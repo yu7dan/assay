@@ -14,8 +14,9 @@ from pathlib import Path
 from types import ModuleType
 from typing import cast
 
+from .. import __version__
 from ..capability.types import ExtensionKind, SourceMeta
-from .api import AssayAPI
+from .api import AssayAPI, build_api
 from .models import Extension
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
@@ -59,7 +60,40 @@ def _resolve_entry(module: ModuleType, entry: str) -> Callable[..., object]:
     return cast("Callable[..., object]", target)
 
 
-def load_plugin(
+def _infer_kind(path: Path) -> ExtensionKind:
+    if path.parent.name == "adapters":
+        return "adapter"
+    if path.parent.name == "scenarios":
+        return "scenario"
+    raise PluginLoadError(
+        "cannot infer extension kind; pass kind='adapter' or kind='scenario'"
+    )
+
+
+def _infer_source(path: Path, kind: ExtensionKind) -> SourceMeta:
+    if ".assay" in path.parts:
+        return SourceMeta(
+            provider="project",
+            provider_name=f"Project {kind}s",
+            path=str(path),
+            level="project",
+        )
+    if ".config" in path.parts:
+        return SourceMeta(
+            provider="user",
+            provider_name=f"User {kind}s",
+            path=str(path),
+            level="user",
+        )
+    return SourceMeta(
+        provider="builtin",
+        provider_name=f"Builtin {kind}s",
+        path=str(path),
+        level="builtin",
+    )
+
+
+def _load_plugin_data(
     path: Path,
     kind: ExtensionKind,
     source: SourceMeta,
@@ -119,4 +153,37 @@ def load_plugin(
         version=version,
         sha256=digest,
         entrypoint=entrypoint,
+    )
+
+
+def load_plugin(
+    path: Path,
+    *,
+    cwd: Path | str | None = None,
+    kind: ExtensionKind | None = None,
+    source: SourceMeta | None = None,
+    expected_name: str | None = None,
+) -> Extension:
+    """Load one trusted plugin using only public inputs.
+
+    The caller is responsible for the trust decision. ``cwd`` is the workspace
+    the injected API reads from; ``kind`` and ``source`` are inferred from the
+    path when omitted.
+    """
+
+    resolved = path.expanduser().resolve()
+    resolved_kind = _infer_kind(resolved) if kind is None else kind
+    source_meta = _infer_source(resolved, resolved_kind) if source is None else source
+    try:
+        data = resolved.read_bytes()
+    except OSError as exc:
+        raise PluginLoadError(f"unreadable plugin: {exc}") from exc
+    workspace = Path.cwd() if cwd is None else Path(cwd).expanduser().resolve()
+    return _load_plugin_data(
+        resolved,
+        resolved_kind,
+        source_meta,
+        build_api(workspace, __version__),
+        data,
+        resolved.stem if expected_name is None else expected_name,
     )
