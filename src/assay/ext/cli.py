@@ -73,12 +73,13 @@ def _table(report: ExtReport) -> str:
             entry.kind,
             entry.status.value,
             entry.source.level,
+            entry.source.provider_name,
             _display_path(entry.source.path, report.workspace),
             entry.reason,
         )
         for entry in report.entries
     ]
-    headers = ("NAME", "KIND", "STATUS", "LEVEL", "SOURCE", "REASON")
+    headers = ("NAME", "KIND", "STATUS", "LEVEL", "PROVIDER", "SOURCE", "REASON")
     widths = [
         max(len(str(row[index])) for row in [headers, *rows])
         for index in range(len(headers))

@@ -10,6 +10,8 @@ from assay.capability import ItemStatus
 from assay.cli import main as cli_main
 from assay.ext.api import AssayAPI, build_api
 from assay.ext.loader import build_report
+from assay.ext.view import report_view
+from assay.records import TableView
 
 
 def write(path: Path, body: str) -> None:
@@ -164,6 +166,9 @@ def test_project_shadows_user_and_disabling_it_does_not_expose_user(
         ("disabled", "project"),
         ("shadowed", "user"),
     ]
+    table = next(view for view in report_view(report).views if view.id == "extensions")
+    assert isinstance(table, TableView)
+    assert [row.cells[2] for row in table.rows] == ["disabled", "shadowed"]
 
 
 def test_builtin_layer_is_the_fallback_when_others_are_inactive(tmp_path: Path) -> None:
