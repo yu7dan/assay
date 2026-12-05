@@ -181,7 +181,8 @@ def test_gate_with_not_run_is_rendered_without_inventing_a_status() -> None:
     )
     views = make_views(record)
     diff = next(view for view in views.views if view.__class__.__name__ == "DiffView")
-    assert [row.scenario for row in diff.rows] == ["sybil_farm"]  # type: ignore[union-attr]
+    assert [row.scenario for row in diff.rows] == ["lazy_miner", "sybil_farm"]  # type: ignore[union-attr]
+    assert diff.rows[0].base == "NOT RUN"  # type: ignore[union-attr]
     notice = next(view for view in views.views if isinstance(view, NoticeView))
     assert "not run: lazy_miner" in notice.text
 

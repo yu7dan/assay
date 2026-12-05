@@ -145,28 +145,24 @@ def source_view(
 
 
 def _gate_views(payload: GatePayload) -> ViewSet:
-    rows = []
-    not_run = []
-    for row in payload.rows:
-        if row.base == "NOT RUN" or row.head == "NOT RUN":
-            not_run.append(row.scenario)
-            continue
-        rows.append(
-            DiffRow(
-                row.scenario,
-                row.base,  # type: ignore[arg-type]
-                row.head,  # type: ignore[arg-type]
-                "new_through"
-                if row.new_through
-                else "fixed"
-                if row.fixed
-                else "lost_measurement"
-                if row.lost_measurement
-                else "still_through"
-                if row.still_through
-                else "unchanged",
-            )
+    rows = [
+        DiffRow(
+            row.scenario,
+            row.base,
+            row.head,
+            "new_through"
+            if row.new_through
+            else "fixed"
+            if row.fixed
+            else "lost_measurement"
+            if row.lost_measurement
+            else "still_through"
+            if row.still_through
+            else "unchanged",
         )
+        for row in payload.rows
+    ]
+    not_run = [row.scenario for row in payload.rows if "NOT RUN" in (row.base, row.head)]
     diff = DiffView(id="diff", title="base → head", rows=tuple(rows))
     text = "comparable" if payload.comparable else "not comparable"
     text += "; " + ("new THROUGH or lost measurement" if payload.failed else "no new THROUGH")
