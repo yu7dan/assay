@@ -88,9 +88,17 @@ def _head(repo: str) -> str | None:
 
 
 def combined(files: list[tuple[str, bytes]]) -> str:
+    """Unambiguous by construction: length-prefix the label and the bytes.
+
+    Plain `label + blob` concatenation lets two different file lists collide at
+    the boundary; the length prefix makes each part self-delimiting.
+    """
     digest = hashlib.sha256()
     for label, blob in files:
-        digest.update(label.encode())
+        encoded = label.encode()
+        digest.update(len(encoded).to_bytes(8, "big"))
+        digest.update(encoded)
+        digest.update(len(blob).to_bytes(8, "big"))
         digest.update(blob)
     return digest.hexdigest()
 
@@ -104,7 +112,14 @@ def refresh(registry: dict, *, confirm: bool, dry_run: bool) -> dict:
         source["archived"] = archived
         # Resolve the revision first, then read every file at it.
         commit = _head(repo)
-        ref = commit or branch
+        if commit is None:
+            # No commit means no reproducible baseline; fail closed rather than
+            # write an "ok" row whose bytes came from a moving branch.
+            source["state"] = "fetch_failed"
+            source["checked_at"] = stamp
+            print(f"{adapter_id}: HEAD unresolved; state=fetch_failed")
+            continue
+        ref = commit
         fetched: list[tuple[str, bytes]] = []
         failure_state: str | None = None
         statuses: list[int] = []

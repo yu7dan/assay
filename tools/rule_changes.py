@@ -42,6 +42,12 @@ OK = "ok"
 #: The registry's pre-fetch state: a baseline row that has not been read yet.
 BASELINE_STATE = "not_checked"
 STATE_VALUES = STATES + (BASELINE_STATE,)
+#: States that are expected and stable: read-only, and only an unarchive can
+#: change them. They are reported separately and do not make coverage incomplete.
+KNOWN_STATES = (OK, "archived")
+#: Every other non-ok state is a read that failed; any of them makes coverage
+#: incomplete.
+INCOMPLETE_STATES = tuple(state for state in STATES if state not in KNOWN_STATES)
 #: The adapter's own state, separate from the source's.
 ADAPTER_STATES = ("ok", "stale", "unverified")
 
@@ -67,6 +73,8 @@ class Fetch:
     def __post_init__(self) -> None:
         if self.state not in STATES:
             raise ValueError(f"unknown source state {self.state!r}")
+        if self.state == "ok" and not self.sha256:
+            raise ValueError("an ok read must carry a sha256; ok without bytes is not a read")
 
 
 def classify_http(
@@ -148,7 +156,11 @@ def status_event(adapter: Mapping, fetch: Fetch, registry: Mapping) -> dict:
         "coverage": coverage,
         "disclaimer": registry["disclaimer"],
         "line_owner": registry["line_owner"],
-        "message": f"not checked: {fetch.state}; this is not a statement that the rule is unchanged",
+        "message": (
+            f"archived: read-only; last successful read {fetch.last_success_at}; no change entry"
+            if fetch.state == "archived"
+            else f"not checked: {fetch.state}; this is not a statement that the rule is unchanged"
+        ),
     }
 
 
@@ -261,11 +273,17 @@ def validate_registry(registry: Mapping) -> None:
         for key in ("id", "adapter", "adapter_sha256", "transcribed_from_source_sha256", "source", "params"):
             if key not in adapter:
                 raise ValueError(f"adapter {adapter.get('id')!r} is missing {key}")
-        if adapter["source"].get("state") not in STATE_VALUES:
-            raise ValueError(f"adapter {adapter['id']!r} has state {adapter['source']['state']!r}")
+        state = adapter["source"].get("state")
+        if state not in STATE_VALUES:
+            raise ValueError(f"adapter {adapter['id']!r} has state {state!r}")
         for key in ("repo", "url", "ref", "files", "state"):
             if key not in adapter["source"]:
                 raise ValueError(f"adapter {adapter['id']!r} source is missing {key}")
+        if state in KNOWN_STATES:
+            if not adapter["source"].get("sha256"):
+                raise ValueError(f"adapter {adapter['id']!r} is {state} without a source sha256")
+            if state == OK and not adapter["source"].get("commit"):
+                raise ValueError(f"adapter {adapter['id']!r} is ok without a source commit")
 
 
 def validate_entry(entry: Mapping) -> None:
@@ -399,7 +417,8 @@ def collect(
         validate_entry(event)
     for entry in entries:
         validate_entry(entry)
-    clear = bool(events) and all(event["source"]["state"] == OK for event in events)
+    incomplete = any(event["source"]["state"] in INCOMPLETE_STATES for event in events)
+    clear = bool(events) and not incomplete
     return {
         "schema_version": SCHEMA_VERSION,
         "coverage": coverage_block(registry),
@@ -407,7 +426,7 @@ def collect(
         "line_owner": registry["line_owner"],
         "entries": entries,
         "status": events,
-        "coverage_incomplete": not clear,
+        "coverage_incomplete": incomplete,
         "global_clear": clear,
         "now": now,
     }

@@ -86,7 +86,14 @@ def test_the_list_must_name_the_adapters_in_order(registry):
 
 @pytest.mark.parametrize("state", R.STATES)
 def test_every_state_is_representable(state):
-    assert R.Fetch(state=state).state == state
+    sha = "a" * 64 if state == "ok" else None
+    assert R.Fetch(state=state, sha256=sha).state == state
+
+
+@pytest.mark.parametrize("sha", [None, ""])
+def test_an_ok_read_without_a_hash_is_not_a_read(sha):
+    with pytest.raises(ValueError, match="sha256"):
+        R.Fetch(state="ok", sha256=sha)
 
 
 def test_an_unknown_state_is_a_programming_error():
@@ -122,7 +129,10 @@ def test_a_failed_read_is_a_status_event_and_validates(registry, state):
     event = R.status_event(adapter(registry), R.Fetch(state=state), registry)
     R.validate_entry(event)
     assert event["source"]["state"] == state
-    assert "not a statement that the rule is unchanged" in event["message"]
+    if state == "archived":
+        assert event["message"].startswith("archived: read-only")
+    else:
+        assert "not a statement that the rule is unchanged" in event["message"]
     for key in ("url", "repo", "ref"):
         assert key in event["source"]
     for key in ("coverage", "disclaimer", "line_owner"):
@@ -278,3 +288,60 @@ def test_an_entry_without_full_coverage_fails_closed(registry):
     del entry["coverage"]["as_of"]
     with pytest.raises(ValueError, match="coverage"):
         R.validate_entry(entry)
+
+
+def test_archived_is_known_not_incomplete(registry):
+    """archived is read-only and stable; only an unarchive changes it."""
+    def fetch_one(a):
+        if a["id"] == registry["adapters"][0]["id"]:
+            return R.Fetch(state="archived", checked_at="2026-12-05T00:00:00Z",
+                           last_success_at="2026-12-05T00:00:00Z")
+        return ok(sha=a["transcribed_from_source_sha256"])
+
+    report = R.collect(registry, fetch_one)
+    assert report["coverage_incomplete"] is False
+    assert report["global_clear"] is True
+    archived = [e for e in report["status"] if e["source"]["state"] == "archived"][0]
+    assert "read-only" in archived["message"]
+
+
+def test_a_real_failure_is_incomplete(registry):
+    def fetch_one(a):
+        if a["id"] == registry["adapters"][0]["id"]:
+            return R.Fetch(state="rate_limited")
+        return ok(sha=a["transcribed_from_source_sha256"])
+
+    report = R.collect(registry, fetch_one)
+    assert report["coverage_incomplete"] is True
+    assert report["global_clear"] is False
+
+
+def test_a_known_state_without_a_sha_does_not_validate(registry):
+    for state in ("ok", "archived"):
+        broken = copy.deepcopy(registry)
+        broken["adapters"][0]["source"]["state"] = state
+        broken["adapters"][0]["source"]["sha256"] = None
+        with pytest.raises(ValueError, match="sha256"):
+            R.validate_registry(broken)
+
+
+def test_ok_without_a_commit_does_not_validate(registry):
+    broken = copy.deepcopy(registry)
+    broken["adapters"][0]["source"]["state"] = "ok"
+    broken["adapters"][0]["source"]["sha256"] = "a" * 64
+    broken["adapters"][0]["source"]["commit"] = None
+    with pytest.raises(ValueError, match="commit"):
+        R.validate_registry(broken)
+
+
+def test_combined_has_no_boundary_collision():
+    import rule_changes_baseline as B
+    assert B.combined([("ab", b"c")]) != B.combined([("a", b"bc")])
+    assert B.combined([("a", b"bc")]) == B.combined([("a", b"bc")])
+
+
+def test_the_baseline_refuses_to_write_ok_without_a_commit(registry, monkeypatch):
+    import rule_changes_baseline as B
+    monkeypatch.setattr(B, "_head", lambda repo: None)
+    result = B.refresh(copy.deepcopy(registry), confirm=True, dry_run=True)
+    assert all(a["source"]["state"] == "fetch_failed" for a in result["adapters"])
