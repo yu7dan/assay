@@ -7,7 +7,7 @@ import io
 
 from rich.console import Console
 
-from assay.records import NoticeView, SourceView, TableRow
+from assay.records import BarView, NoticeView, SourceView, TableView, TableRow
 from assay.tui.app import AssayTui
 from assay.tui.commands import default_commands
 from assay.tui.widgets import BarWidget, DiffWidget, NoticeWidget, SourceWidget, TableWidget
@@ -652,11 +652,57 @@ def test_two_subnets_switch_rules_and_source_without_stale_state(tmp_path) -> No
             app.select_subnet(0)
             assert app._rule is not None and app._rule.netuid == 22
             assert "score22" in _text(app.query_one("#source"))
+            app.start_run()
+            await pilot.pause(0.8)
+            assert app._view(TableView) is not None
             app.select_subnet(1)
             assert app._rule is not None and app._rule.netuid == 34
             assert "score34" in _text(app.query_one("#source"))
+            assert app._view(TableView) is None
+            assert app._view(BarView) is None
+            assert app._last_record is None
+            assert "run22" not in _text(app.query_one("#detail-meta"))
+            assert "repo-22" not in _text(app.query_one("#detail-meta"))
+            assert "repo-34" in _text(app.query_one("#detail-meta"))
             app.select_subnet(2)
             assert app._rule is None
             assert app.mode == "workspace"
+
+    _run(check())
+
+
+def test_compact_source_tab_hides_source_when_no_rule(tmp_path) -> None:
+    from assay.records import RulePayload, SubnetPayload
+
+    class OneRuleSession(MockSession):
+        def __init__(self) -> None:
+            super().__init__()
+            self.workspace = __import__("tests.tui_support", fromlist=["Workspace"]).Workspace(root=str(tmp_path))
+            self.rule = RulePayload(rule_id="rule22", netuid=22, source_path="rule22.py", source_commit=None, adapter_sha256="a" * 64)
+
+        def select_subnet(self, netuid: int) -> SubnetPayload:
+            self.subnet = SubnetPayload(netuid=netuid, name=f"SN{netuid}", status="former" if netuid == 22 else "unknown")
+            return self.subnet
+
+    async def check() -> None:
+        (tmp_path / "rule22.py").write_text("def stale_source(x):\n    return x\n", encoding="utf-8")
+        app = AssayTui(
+            session=OneRuleSession(),
+            subnets=[SubnetPayload(netuid=22, name="DEsearch", status="former"), SubnetPayload(netuid=99, name="NoRule", status="unknown")],
+            workspace_path=str(tmp_path),
+            start="workspace",
+            no_color=False,
+        )
+        async with app.run_test(size=(80, 24)) as pilot:
+            await pilot.pause()
+            app.select_subnet(0)
+            await pilot.pause()
+            assert "stale_source" in _text(app.query_one("#compact-source"))
+            app.select_subnet(1)
+            await pilot.pause()
+            assert app._rule is None
+            app.pane = "source"
+            app._render_all()
+            assert "stale_source" not in _text(app.query_one("#compact-source"))
 
     _run(check())

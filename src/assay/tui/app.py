@@ -440,7 +440,11 @@ class AssayTui(App[None]):
         meta = self.query_one("#detail-meta", Static)
 
         source_view = self._view(SourceView)
-        if source_view is not None and self.compact:
+        if (
+            source_view is not None
+            and self.compact
+            and self.mode in {"rule", "running", "error"}
+        ):
             compact_source.update_view(source_view, no_color=self.no_color)
         else:
             compact_source.update("")
@@ -473,7 +477,12 @@ class AssayTui(App[None]):
                 payload = candidate.payload
                 if isinstance(payload, (RulePayload, SubnetPayload)) and payload.netuid == target_netuid:
                     matching.append(candidate)
-            if self._last_record is not None and self._rule is not None and self._rule.netuid == target_netuid:
+            if (
+                self._last_record is not None
+                and self._rule is not None
+                and self._rule.netuid == target_netuid
+                and getattr(self._last_record.payload, "rule_id", None) == self._rule.rule_id
+            ):
                 matching.append(self._last_record)
             if matching:
                 record = matching[-1]
@@ -669,6 +678,7 @@ class AssayTui(App[None]):
         else:
             self.selected_subnet = self.subnets[self.subnet_index]
         target_netuid = self.selected_subnet.netuid if self.selected_subnet is not None else None
+        old_rule_id = self._rule.rule_id if self._rule is not None else None
         self._rule = None
         if self.session is not None and target_netuid is not None:
             if self.session.rule is not None and self.session.rule.netuid == target_netuid:
@@ -681,23 +691,46 @@ class AssayTui(App[None]):
                         self._rule = payload
                         break
         if self.session is not None and self._rule is None:
+            self._last_record = None
+            self._run_payload = None
+            self._source_rule_id = None
+            if self.views is not None:
+                self.views = ViewSet(
+                    views=tuple(view for view in self.views.views if not isinstance(view, SourceView))
+                )
             self.mode = "workspace"
             self.pane = "navigator"
             self.notice("rule", "No rule is available for this subnet.")
             self._render_all()
             return
         if self.session is not None and self._rule is not None:
+            rule_changed = old_rule_id != self._rule.rule_id
+            if rule_changed:
+                self._last_record = None
+                self._run_payload = None
+                self.selected_row = 0
+                self._source_rule_id = None
             if self._view(SourceView) is not None and self._source_rule_id == self._rule.rule_id:
                 pass
             else:
                 try:
                     source = source_view(self._rule, Path(self.workspace_path))
                 except ValueError as exc:
+                    self._last_record = None
+                    self._run_payload = None
+                    self.views = ViewSet(views=())
+                    self._source_rule_id = None
                     self.error_text = f"source.invalid · {exc}"
                     self.mode = "error"
                     self._render_all()
                     return
-                existing = tuple(view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView))
+                existing = () if rule_changed else tuple(
+                    view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView)
+                )
+                if not rule_changed:
+                    existing = tuple(
+                        view for view in (self.views.views if self.views else ()) if not isinstance(view, SourceView)
+                    )
                 self.views = ViewSet(views=existing + (source,))
                 self._source_rule_id = self._rule.rule_id
         self.mode = "rule"

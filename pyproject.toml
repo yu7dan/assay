@@ -41,14 +41,14 @@ Issues = "https://github.com/yu7dan/assay/issues"
 # the missing package clearly.
 chain = ["bittensor>=11,<12", "python-socks[asyncio]>=2.4"]
 
-dev = ["pytest>=8", "jsonschema>=4", "textual>=0.89"]
+dev = ["pytest>=8", "jsonschema>=4", "textual>=8"]
 # Optional: `assay report <adapter> --format pdf`. The hand-written HTML report
 # and every measurement command stay free of this extra; it supplies the PDF
 # converter only.
 pdf = ["weasyprint>=62"]
 # Optional: the interactive Textual TUI (`python -m assay.tui`). The CLI and
 # every command stay importable without Textual.
-tui = ["textual>=0.89"]
+tui = ["textual>=8"]
 
 [project.scripts]
 assay = "assay.cli:main"
