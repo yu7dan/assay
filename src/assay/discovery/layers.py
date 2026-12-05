@@ -37,9 +37,15 @@ def _layer_dir(
 def _files(directory: Path | None) -> tuple[Path, ...]:
     if directory is None or not directory.is_dir():
         return ()
-    return tuple(
-        sorted(path.resolve() for path in directory.glob("*.py") if path.is_file())
-    )
+    found: list[Path] = []
+    for path in directory.glob("*.py"):
+        try:
+            resolved = path.resolve()
+        except (OSError, RuntimeError):
+            continue
+        if resolved.is_file():
+            found.append(resolved)
+    return tuple(sorted(found))
 
 
 def discover_candidates(

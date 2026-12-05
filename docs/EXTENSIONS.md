@@ -44,6 +44,12 @@ def score(batch, evaluate):
 - `assay ext list --trust-project` trusts the current manifest for one run.
 - `assay ext list --trust-always` remembers the workspace path hash and
   manifest hash in `~/.config/assay/trust.json`.
+- A trust flag never applies when no readable project manifest exists:
+  `--trust-project` is ignored, and `--trust-always` refuses with exit 2
+  instead of writing an empty manifest.
+- Symlinks resolving outside the workspace are listed as `untrusted`; their
+  target is not read for hashing and is never executed.
+- `--no-extensions` wins over both trust flags.
 - Editing, adding, or removing a project extension changes the manifest hash
   and invalidates remembered trust.
 - `--no-extensions` or `ASSAY_NO_EXTENSIONS=1` loads only builtins. User and

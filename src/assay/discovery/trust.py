@@ -43,6 +43,7 @@ class ProjectEntry:
     path: str
     kind: str
     sha256: str | None
+    outside_root: bool = False
     #: The exact bytes hashed for trust. The loader executes these bytes, not
     #: a second read of the path.
     _data: bytes | None = field(default=None, repr=False, compare=False)
@@ -66,10 +67,29 @@ def discover_project_entries(root: Path) -> ProjectEntries:
         if not directory.is_dir():
             continue
         for path in sorted(directory.glob("*.py")):
-            if not path.is_file():
+            try:
+                resolved_path = path.resolve()
+            except (OSError, RuntimeError):
+                entries.append(
+                    ProjectEntry(path=str(path.absolute()), kind=kind, sha256=None)
+                )
                 continue
             try:
-                data = path.read_bytes()
+                resolved_path.relative_to(resolved)
+            except ValueError:
+                entries.append(
+                    ProjectEntry(
+                        path=str(resolved_path),
+                        kind=kind,
+                        sha256=None,
+                        outside_root=True,
+                    )
+                )
+                continue
+            if not resolved_path.is_file():
+                continue
+            try:
+                data = resolved_path.read_bytes()
             except OSError:
                 data = None
                 digest = None
@@ -78,7 +98,7 @@ def discover_project_entries(root: Path) -> ProjectEntries:
                 digest = hashlib.sha256(data).hexdigest()
             entries.append(
                 ProjectEntry(
-                    path=str(path.resolve()), kind=kind, sha256=digest, _data=data
+                    path=str(resolved_path), kind=kind, sha256=digest, _data=data
                 )
             )
     return ProjectEntries(root=resolved, entries=tuple(entries))
@@ -94,7 +114,7 @@ def manifest_hash_from_entries(
     resolved = root.expanduser().resolve()
     digest = hashlib.sha256()
     for entry in entries:
-        if entry.sha256 is None:
+        if entry.outside_root or entry.sha256 is None:
             return None
         try:
             relative = Path(entry.path).relative_to(resolved).as_posix()
@@ -171,14 +191,17 @@ class TrustStore:
         )
 
     def trust(self, root: Path) -> TrustRecord:
-        return self.trust_manifest(root, manifest_hash(root))
+        manifest = manifest_hash(root)
+        if manifest is None:
+            raise ValueError("cannot remember trust without a project manifest")
+        return self.trust_manifest(root, manifest)
 
-    def trust_manifest(self, root: Path, manifest: str | None) -> TrustRecord:
+    def trust_manifest(self, root: Path, manifest: str) -> TrustRecord:
         resolved = root.expanduser().resolve()
         record = TrustRecord(
             workspace=str(resolved),
             workspace_hash=workspace_hash(resolved),
-            manifest_hash=manifest or "",
+            manifest_hash=manifest,
             trusted_at=datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat()

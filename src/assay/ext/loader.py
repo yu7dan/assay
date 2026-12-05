@@ -81,6 +81,7 @@ class ExtReport:
     extensions_enabled: bool
     entries: tuple[ExtEntry, ...]
     warnings: tuple[str, ...] = ()
+    trust_error: str | None = None
 
     def count(self, status: ItemStatus) -> int:
         return sum(1 for entry in self.entries if entry.status is status)
@@ -202,10 +203,23 @@ def build_report(
     manifest = manifest_hash_from_entries(root, project_manifest.entries)
     trust_store = TrustStore(user_config / "trust.json")
     persisted = trust_store.is_trusted_manifest(root, manifest)
+    trust_error: str | None = None
+    trust_warnings: list[str] = []
     if trust_always and extensions_enabled:
-        trust_store.trust_manifest(root, manifest)
-        persisted = True
-    trusted = persisted or (trust_project and extensions_enabled)
+        if manifest is None:
+            trust_error = (
+                "cannot remember trust: no readable project extension manifest"
+            )
+        else:
+            trust_store.trust_manifest(root, manifest)
+            persisted = True
+    if trust_project and extensions_enabled and manifest is None:
+        trust_warnings.append(
+            "--trust-project ignored: no readable project extension manifest"
+        )
+    trusted = persisted or (
+        trust_project and extensions_enabled and manifest is not None
+    )
 
     config = read_extension_config(root, user_config)
     disabled_ids = set(config.disabled)
@@ -225,7 +239,7 @@ def build_report(
     project = {entry.path: entry for entry in project_manifest.entries}
 
     entries: list[ExtEntry] = []
-    warnings: list[str] = list(config.warnings)
+    warnings: list[str] = list(config.warnings) + trust_warnings
     for kind in ("adapter", "scenario"):
         capability = get_capability(kind)
         if capability is None:
@@ -252,4 +266,5 @@ def build_report(
         extensions_enabled=extensions_enabled,
         entries=tuple(entries),
         warnings=tuple(warnings),
+        trust_error=trust_error,
     )

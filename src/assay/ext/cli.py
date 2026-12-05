@@ -75,6 +75,10 @@ def _table(report: ExtReport) -> str:
     if not report.entries:
         lines.append("")
         lines.append("no extensions found")
+        for warning in report.warnings:
+            lines.append(f"WARN  {warning}")
+        if report.trust_error:
+            lines.append(f"ERROR  {report.trust_error}")
         return "\n".join(lines) + "\n"
 
     rows = [
@@ -141,6 +145,8 @@ def _table(report: ExtReport) -> str:
         )
     for warning in report.warnings:
         lines.append(f"WARN  {warning}")
+    if report.trust_error:
+        lines.append(f"ERROR  {report.trust_error}")
     return "\n".join(lines) + "\n"
 
 
@@ -152,6 +158,9 @@ def run_list(args: argparse.Namespace) -> int:
         no_extensions=args.no_extensions,
     )
     sys.stdout.write(viewset_json(report_view(report)) if args.json else _table(report))
+    if report.trust_error:
+        sys.stderr.write(f"assay ext: {report.trust_error}\n")
+        return 2
     return 0
 
 

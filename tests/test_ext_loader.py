@@ -347,6 +347,20 @@ def test_assay_ext_list_trust_always_is_remembered(
     assert "active" in capsys.readouterr().out
 
 
+def test_assay_ext_list_trust_always_refuses_an_empty_manifest(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+
+    assert cli_main(["ext", "list", "--cwd", str(workspace), "--trust-always"]) == 2
+    captured = capsys.readouterr()
+    assert "no readable project extension manifest" in captured.err
+    assert "no readable project extension manifest" in captured.out
+
+
 def test_assay_ext_list_json_and_no_extensions(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:

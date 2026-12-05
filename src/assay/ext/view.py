@@ -76,6 +76,16 @@ def report_view(report: ExtReport) -> ViewSet:
     )
     views: list[TableView | NoticeView] = [table]
 
+    if report.trust_error:
+        views.append(
+            NoticeView(
+                id="trust-error",
+                title="Trust was not remembered",
+                level="error",
+                text=report.trust_error,
+            )
+        )
+
     if not report.extensions_enabled:
         views.append(
             NoticeView(

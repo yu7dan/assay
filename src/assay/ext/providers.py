@@ -51,16 +51,26 @@ def _candidate_item(
     ctx: LoadContext,
     project: Mapping[str, ProjectEntry],
 ) -> Extension:
+    project_entry = project.get(str(candidate.path))
     if candidate.level != "builtin" and not ctx.extensions_enabled:
         state: ExtensionState = "disabled"
         reason = "--no-extensions: only builtins are loaded"
-    elif candidate.level == "project" and not ctx.trusted:
-        state = "untrusted"
-        reason = "project is not trusted; run `assay ext list --trust-project`"
+    elif candidate.level == "project":
+        if project_entry is not None and project_entry.outside_root:
+            state = "untrusted"
+            reason = "project symlink resolves outside the workspace; not loaded"
+        elif project_entry is not None and project_entry.sha256 is None:
+            state = "untrusted"
+            reason = "project file was unreadable; not loaded"
+        elif not ctx.trusted:
+            state = "untrusted"
+            reason = "project is not trusted; run `assay ext list --trust-project`"
+        else:
+            state = "candidate"
+            reason = ""
     else:
         state = "candidate"
         reason = ""
-    project_entry = project.get(str(candidate.path))
     return Extension(
         name=candidate.path.stem,
         description="",
