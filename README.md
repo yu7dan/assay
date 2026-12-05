@@ -164,6 +164,27 @@ uv pip install -e '.[chain]'
 
 ---
 
+## Interactive shell
+
+The optional TUI is the same measurement engine, with a real journaled Session:
+
+```bash
+pip install 'assay-bittensor[tui]'
+cd examples/demo-workspace
+assay
+```
+
+At the `>` prompt, `:open .` opens the workspace and restores its SN22 rule, run, and source. `:` opens the command palette; `Enter` runs the selected rule; `Tab` cycles the pane (`navigator → rule → source → detail`); `q` exits.
+
+If the workspace contains `.assay/` project code, the TUI shows the trust prompt before importing it. `t` trusts this run only, `a` remembers the workspace's path and manifest hash, and `n` runs without project extensions. Untrusted project code is never executed.
+
+![assay TUI at 120×40](docs/tui/tui-120x40.svg)
+![assay TUI at 80×24](docs/tui/tui-80x24.svg)
+![assay command palette](docs/tui/tui-palette-120x40.svg)
+![assay trust prompt](docs/tui/tui-trust-120x40.svg)
+
+---
+
 ## Use it
 
 ```bash
