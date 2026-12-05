@@ -1,4 +1,4 @@
-.PHONY: status status-check conflict-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
+.PHONY: status status-check conflict-check rule-changes rule-changes-check rule-changes-baseline rule-changes-baseline-dry site-facts findings findings-check studio-samples daily publish-reports install test probe conformance fidelity consensus rate track real check all clean live assets video-captures
 
 install:
 	uv venv --python 3.12 2>/dev/null || true
@@ -102,6 +102,15 @@ rule-changes-baseline:
 rule-changes-baseline-dry:
 	. .venv/bin/activate && python tools/rule_changes_baseline.py --dry-run
 
+# Publish the rule-change log. `rule-changes` fetches (a person runs it);
+# `rule-changes-check` derives from the committed JSONL and never touches the
+# network, so CI can fail on a stale page.
+rule-changes:
+	. .venv/bin/activate && python tools/gen_rule_changes.py
+
+rule-changes-check:
+	. .venv/bin/activate && python tools/gen_rule_changes.py --check
+
 conflict-check:
 	@if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- .; then \
 	  echo "conflict markers are committed — resolve them before pushing" >&2; \
@@ -109,7 +118,7 @@ conflict-check:
 	fi
 	@echo "no conflict markers"
 
-status-check: conflict-check
+status-check: conflict-check rule-changes-check
 	. .venv/bin/activate && python tools/gen_status.py --check
 	. .venv/bin/activate && python tools/gen_site_facts.py --check
 	. .venv/bin/activate && python tools/gen_findings.py --check

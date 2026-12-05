@@ -1,0 +1,5 @@
+kind,adapter_id,observed_at,source_state,source_before,source_after,params_changed,adapter_state,comparable,message
+status,subnet_template,2026-12-05T07:03:09Z,archived,,,,,,archived: read-only; last successful read 2026-12-05T07:03:09Z; no change entry
+status,sn34_generator_pay,2026-12-05T07:03:13Z,ok,,,,,,read: source is ok
+status,sn22_paid_volume,2026-12-05T07:03:18Z,ok,,,,,,read: source is ok
+status,sn44_score_vision,2026-12-05T07:03:22Z,ok,,,,,,read: source is ok
