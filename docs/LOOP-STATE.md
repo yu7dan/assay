@@ -917,7 +917,7 @@ this file opens with.
 <!-- gen:live -->
 | | |
 |---|---|
-| Version | v0.9.51 |
+| Version | v0.9.52 |
 | Tests | 881 passing |
 | Commands | 14 |
 | Docs pages | `docs/STATUS.md` — generated, not typed |

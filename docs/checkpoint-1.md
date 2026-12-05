@@ -76,7 +76,7 @@ $ assay run examples/quality_only.py
       what it asks: Fast garbage does not beat slow real work
       required: noise share <= 0.05   measured: 0.121
 
-  exit 1 — the tool ran; something got through the line this project chose.
+  exit 1 — the tool ran; at least one measured past the line this project draws.
   next:  assay run <mechanism.py> --suggest   # the smallest edit each THROUGH row implies
 ```
 <!-- /gen:cp-run -->

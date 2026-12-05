@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "assay-bittensor"
-version = "0.9.51"
+version = "0.9.52"
 description = "Test a Bittensor subnet's scoring rule with seven scripted adversaries — before the miners do."
 readme = "README.md"
 requires-python = ">=3.10"

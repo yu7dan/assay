@@ -1,6 +1,6 @@
 # Publishing to PyPI
 
-**Status: live at https://pypi.org/project/assay-bittensor/ (<!-- gen:pin -->0.9.51<!-- /gen:pin -->, trusted
+**Status: live at https://pypi.org/project/assay-bittensor/ (<!-- gen:pin -->0.9.52<!-- /gen:pin -->, trusted
 publisher). Each release is re-installed from PyPI into a clean venv before it
 counts as shipped.**
 
