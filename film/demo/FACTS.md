@@ -99,10 +99,10 @@ never mentions a score, a margin, or which candidate won.
 | "This is assay. It tests the scoring rule of a subnet, before the miners do." | `README.md` tagline; `docs/STATUS.md` |
 | "On Bittensor, a subnet pays its miners by a rule its owner writes in code." | `docs/ROADMAP.md`; `docs/STATUS.md` |
 | "Nobody tests that rule until the miners find a way around it." | positioning; `docs/ROADMAP.md` Stage 4 |
-| "First, here is what it attacks with: seven scripted opponents." | `captures/list.txt` — seven rows |
+| "First, here is what it attacks with: six scripted adversaries and one honest baseline." | `captures/list.txt` — six adversaries plus the honest baseline |
 | "One copies a neighbor's answer." / "One runs eight accounts from a single desk." / "One replays an old winning answer." | the `weight_copying` / `sybil_farm` / `stale_replay` rows of `captures/list.txt` and `captures/template.txt` |
 | "Now run it against the official Bittensor subnet template." | `examples/real/subnet_template.py`; `docs/FINDINGS.md` §1 |
-| "Three of the seven break it." | `captures/template.txt` |
+| "Three of the seven measured past the line." | `captures/template.txt` |
 | "A copier earns exactly what the miner it copied earns." | `captures/template.txt` — `uid 3 earns 1.000x uid 0's 1.000` |
 | "One operator with eight accounts keeps fifty-nine percent of honest weight." | `captures/template.txt` — `1 operator, 8 hotkeys … distinct-payload x4=0.590` |
 | "And an old answer keeps paying, round after round." | `captures/template.txt` — `replayer last-round / first-round reward: 1.00, 1.00` |
@@ -116,7 +116,7 @@ never mentions a score, a margin, or which candidate won.
 | "Here it found a candidate, and could not reproduce it." | `captures/check.txt` — `could not reproduce this mechanism` |
 | "So it refuses, and says plainly that nothing is wrong with the subnet." | `captures/check.txt` — `Nothing is wrong with the subnet.` |
 | "Picking one and calling it a finding would be worse than no answer." | `docs/CHECK.md` — "A coin flip presented as a finding is worse than an honest 'I do not know'" |
-| "The validator side is the second way a subnet breaks." | `docs/mechanism.md`; `captures/consensus.txt` |
+| "The validator side changes the payout." | `docs/mechanism.md`; `captures/consensus.txt` |
 | "A miner can only lie about its own work. A validator lies about everyone's." | `captures/consensus.txt` — `a hostile validator overwrites the mechanism's output after it runs` |
 | "On this side the rule holds, and two more numbers are measured but not gated." | `captures/consensus.txt` — `all scenarios HELD.` and `2 informational (measured, not gated):` |
 | "Finally, the network itself. This is not a simulation." | `captures/scan.txt` is a live chain read |
@@ -131,7 +131,7 @@ something the film already shows.
 | on screen | gloss of |
 |---|---|
 | "the limit was a quarter of the original's weight" / "…forty percent of an honest miner's weight" / "…a fifth of its first round" | the `criterion` limits 0.25 / 0.40 / 0.20 in `captures/template.txt` |
-| "the rule lost, and here is the number that says so" / "the harness could not score it, and says why" / "measured, but not gated — it is not a verdict" | THROUGH / NOT MODELLED / SKIP, the human words in the captures (JSON keeps `FAIL` / `INVALID`) |
+| "the rule lost, and here is the number that says so" / "the harness could not score it, and says why" / "measured, but not gated — it is not a pass or a fail" | THROUGH / NOT MODELLED / SKIP, the human words in the captures (JSON keeps `FAIL` / `INVALID`) |
 | "a refusal is a result, not a failure" | `docs/FINDINGS.md` — "A refusal is a result." |
 | "that sentence is about the rule, not about the tool" | the summary line under the THROUGH sentence |
 | "captured 2026-12-05" | the date the two live-chain captures were taken |

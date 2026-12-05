@@ -1,1 +1,1 @@
-First, here is what it attacks with: seven scripted opponents.
+First, here is what it attacks with: six scripted adversaries and one honest baseline.

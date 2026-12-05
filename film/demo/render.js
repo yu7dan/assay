@@ -594,7 +594,7 @@ const LIST_HOT = { weight_copying: 1, sybil_farm: 2, stale_replay: 3 };
 function s03_list(ctx, t, s) {
   const lt = t - s.t0;
   note(ctx, M, 118, 'step 1 — what it attacks with', snap(lt, 0.15, 0.35));
-  revealText(ctx, M, 196, 'Seven scripted opponents.', 700, 60, snap(lt, 0.3, 0.5));
+  revealText(ctx, M, 196, 'Six scripted adversaries and one honest baseline.', 700, 60, snap(lt, 0.3, 0.5));
   const y0 = 300;
   const y1 = 880;
   termCard(ctx, y0, y1, seg(lt, 0.2, 0.7));

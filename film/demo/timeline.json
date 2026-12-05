@@ -25,7 +25,7 @@
     },
     "n04": {
       "file": "voice/n04.mp3",
-      "dur": 3.888,
+      "dur": 5.376,
       "text": "First, here is what it attacks with: six scripted adversaries and one honest baseline."
     },
     "n05": {
@@ -50,7 +50,7 @@
     },
     "n09": {
       "file": "voice/n09.mp3",
-      "dur": 1.704,
+      "dur": 2.496,
       "text": "Three of the seven measured past the line."
     },
     "n10": {
@@ -123,7 +123,7 @@
     },
     "n23": {
       "file": "voice/n23.mp3",
-      "dur": 3.36,
+      "dur": 2.64,
       "text": "The validator side changes the payout."
     },
     "n24": {
@@ -168,51 +168,51 @@
     {
       "id": "s03_list",
       "t0": 16.5,
-      "t1": 29.5
+      "t1": 31.0
     },
     {
       "id": "s04_template",
-      "t0": 29.5,
-      "t1": 39.5
+      "t0": 31.0,
+      "t1": 41.0
     },
     {
       "id": "s05_who",
-      "t0": 39.5,
-      "t1": 52.0
+      "t0": 41.0,
+      "t1": 53.5
     },
     {
       "id": "s06_fail",
-      "t0": 52.0,
-      "t1": 57.5
+      "t0": 53.5,
+      "t1": 59.0
     },
     {
       "id": "s07_hardened",
-      "t0": 57.5,
-      "t1": 67.5
+      "t0": 59.0,
+      "t1": 69.0
     },
     {
       "id": "s08_gate",
-      "t0": 67.5,
-      "t1": 77.0
+      "t0": 69.0,
+      "t1": 78.5
     },
     {
       "id": "s09_check",
-      "t0": 77.0,
-      "t1": 99.0
+      "t0": 78.5,
+      "t1": 100.5
     },
     {
       "id": "s10_consensus",
-      "t0": 99.0,
-      "t1": 114.0
+      "t0": 100.5,
+      "t1": 114.5
     },
     {
       "id": "s11_scan",
-      "t0": 114.0,
-      "t1": 126.0
+      "t0": 114.5,
+      "t1": 126.5
     },
     {
       "id": "s12_close",
-      "t0": 126.0,
+      "t0": 126.5,
       "t1": 134.0
     }
   ],
@@ -239,122 +239,122 @@
     },
     {
       "voice": "n05",
-      "at": 21.088,
+      "at": 22.576,
       "shot": "s03_list"
     },
     {
       "voice": "n06",
-      "at": 23.382,
+      "at": 24.87,
       "shot": "s03_list"
     },
     {
       "voice": "n07",
-      "at": 26.396,
+      "at": 27.884,
       "shot": "s03_list"
     },
     {
       "voice": "n08",
-      "at": 29.85,
+      "at": 31.35,
       "shot": "s04_template"
     },
     {
       "voice": "n09",
-      "at": 33.464,
+      "at": 34.964,
       "shot": "s04_template"
     },
     {
       "voice": "n10",
-      "at": 39.85,
+      "at": 41.35,
       "shot": "s05_who"
     },
     {
       "voice": "n11",
-      "at": 43.68,
+      "at": 45.18,
       "shot": "s05_who"
     },
     {
       "voice": "n12",
-      "at": 48.134,
+      "at": 49.634,
       "shot": "s05_who"
     },
     {
       "voice": "n13",
-      "at": 52.35,
+      "at": 53.85,
       "shot": "s06_fail"
     },
     {
       "voice": "n14",
-      "at": 57.85,
+      "at": 59.35,
       "shot": "s07_hardened"
     },
     {
       "voice": "n15",
-      "at": 62.448,
+      "at": 63.948,
       "shot": "s07_hardened"
     },
     {
       "voice": "n16",
-      "at": 67.85,
+      "at": 69.35,
       "shot": "s08_gate"
     },
     {
       "voice": "n17",
-      "at": 71.968,
+      "at": 73.468,
       "shot": "s08_gate"
     },
     {
       "voice": "n18",
-      "at": 77.35,
+      "at": 78.85,
       "shot": "s09_check"
     },
     {
       "voice": "n19",
-      "at": 81.924,
+      "at": 83.424,
       "shot": "s09_check"
     },
     {
       "voice": "n20",
-      "at": 86.33,
+      "at": 87.83,
       "shot": "s09_check"
     },
     {
       "voice": "n21",
-      "at": 89.752,
+      "at": 91.252,
       "shot": "s09_check"
     },
     {
       "voice": "n22",
-      "at": 94.254,
+      "at": 95.754,
       "shot": "s09_check"
     },
     {
       "voice": "n23",
-      "at": 99.35,
+      "at": 100.85,
       "shot": "s10_consensus"
     },
     {
       "voice": "n24",
-      "at": 103.06,
+      "at": 103.84,
       "shot": "s10_consensus"
     },
     {
       "voice": "n25",
-      "at": 108.33,
+      "at": 109.11,
       "shot": "s10_consensus"
     },
     {
       "voice": "n26",
-      "at": 114.35,
+      "at": 114.85,
       "shot": "s11_scan"
     },
     {
       "voice": "n27",
-      "at": 118.732,
+      "at": 119.232,
       "shot": "s11_scan"
     },
     {
       "voice": "n28",
-      "at": 126.35,
+      "at": 126.85,
       "shot": "s12_close"
     }
   ],
