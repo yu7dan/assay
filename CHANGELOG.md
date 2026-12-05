@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### A record renders as a page, and the page is the record
+
+`assay share <page.json>` writes `share/<record-id>.html` from a `record/1`
+`Record` and its `view/1` `ViewSet` — the same pair `assay.views` projects, so
+the page and the TUI read one envelope rather than two. One Jinja2 environment
+with `autoescape=True`, a URL scheme
+whitelist, and no path from a payload string to markup. The first page is the
+site's `/scoring-rule-test/sn22` — 0.422 against the 0.40 line, seven rows, the
+pinned source and the provenance band — and every
+number on it is produced by `assay run examples/real/sn22_paid_volume.py`, not
+copied from the page it replaces. `make share-check` (also a CI step) fails
+when the committed page stops matching the run. Jinja2 is now the package's one
+runtime dependency, imported only by the share command.
+
 ### A NOT MODELLED run no longer says something measured past the line
 
 When a run had no THROUGH row but at least one NOT MODELLED row, the exit line

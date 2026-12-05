@@ -1,0 +1,18 @@
+{% set has_status = (view.rows | selectattr("status") | list | length) > 0 %}
+<div class="share-table-wrap">
+  <table class="share-table">
+{% if view.title %}
+    <caption>{{ view.title }}</caption>
+{% endif %}
+    <thead>
+      <tr>{% for column in view.columns %}<th scope="col"{% if column.align == "right" %} class="share-right"{% endif %}>{{ column.label }}</th>{% endfor %}{% if has_status %}<th scope="col">status</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      {% for row in view.rows %}
+      <tr>{% for cell in row.cells %}{% set column = view.columns[loop.index0] %}<td{% if column.align == "right" or column.format == "mono" %} class="share-mono{% if column.align == "right" %} share-right{% endif %}"{% endif %}>{{ cell }}</td>{% endfor %}{% if row.status %}<td><span class="is-{{ row.status|tone }}">{{ row.glyph }} {{ row.status }}</span></td>{% elif has_status %}<td></td>{% endif %}</tr>
+      {% else %}
+      <tr><td colspan="{{ view.columns|length }}">{{ view.empty }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,5 @@
+<section class="share-source">
+  <h2 class="share-h2">{{ view.title }}</h2>
+  <p class="share-fine"><code>{{ view.path }}</code>{% if view.commit %} @ {{ view.commit }}{% endif %} &middot; lines {{ view.start }}&ndash;{{ view.end }}</p>
+  <pre class="share-code" data-language="{{ view.language }}">{% for line in view.lines %}<span class="share-code-line{% if view.highlight == view.start + loop.index0 %} is-hl{% endif %}">{% if line %}{{ line }}{% else %}&nbsp;{% endif %}</span>{% endfor %}</pre>
+</section>

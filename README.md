@@ -122,7 +122,7 @@ Every number below is produced by a test or a recorded observation. `make status
 |---|---|
 | **Tests** | <!-- gen:tests -->999<!-- /gen:tests -->, Python <!-- gen:python -->3.10–3.13<!-- /gen:python --> |
 | **Commands** | <!-- gen:commands -->15<!-- /gen:commands --> |
-| **Runtime dependencies** | zero — `bittensor` is an optional extra |
+| **Runtime dependencies** | one — `jinja2`, for the share renderer. `bittensor` is an optional extra |
 | **Model fidelity** | reproduces on-chain incentive across 17 mainnet subnets, median TVD 0.001 |
 | **Conformance** | `btauth/1` golden vectors match byte for byte |
 | **Real subnet findings** | SN34 `sybil_farm` 0.020 → **0.545 THROUGH** after the attack was split in two |

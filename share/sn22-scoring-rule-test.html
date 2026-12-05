@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Scoring-rule test · sn22-paid-volume &mdash; 0.422 vs 0.40 → THROUGH</title>
+<style>
+  .share {
+    --ink: #17172a;
+    --paper: #fdfcfa;
+    --card: #ffffff;
+    --rule: #e6e2da;
+    --muted: #6f6c66;
+    --accent: #e44a0a;
+    --bad: #b3261e;
+    --warn: #8a6100;
+    --good: #1c6b3c;
+    --code: #15151e;
+    --soft: #f4f1eb;
+    color: var(--ink);
+    background: var(--paper);
+    font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .share-main { max-width: 900px; margin: 0 auto; padding: 40px 22px 72px; }
+  .share a { color: var(--accent); }
+  .share-crumb {
+    margin: 0 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .share-h1 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 5vw, 46px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .share-lede { margin: 0 0 26px; max-width: 68ch; font-size: 17px; color: #3a3a46; }
+  .share-h2, .share h2 { margin: 0 0 8px; font-size: 15px; letter-spacing: 0.01em; }
+  .share-card, .share-note, .share-source {
+    margin: 0 0 18px;
+    padding: 16px 18px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+  }
+  .share-note.is-error { border-left: 3px solid var(--bad); }
+  .share-note.is-warn { border-left: 3px solid var(--warn); background: #fffaf0; }
+  .share-note.is-info { border-left: 3px solid var(--rule); }
+  .share-note p { margin: 6px 0 0; white-space: pre-line; }
+  .share-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .share-mono, .share-code, .share-diff, .share-table td.share-mono, .share-table th {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  .share-status { font-weight: 700; font-size: 12px; letter-spacing: 0.06em; }
+  .is-good { color: var(--good); }
+  .is-bad { color: var(--bad); }
+  .is-warn { color: var(--warn); }
+  .is-muted { color: var(--muted); }
+  .is-plain { color: inherit; }
+  .share-bar {
+    position: relative;
+    height: 22px;
+    margin: 12px 0 6px;
+    background: var(--soft);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .share-bar-fill { position: absolute; inset: 0 auto 0 0; opacity: 0.85; background: var(--muted); }
+  .share-bar-fill.is-good { background: var(--good); }
+  .share-bar-fill.is-bad { background: var(--bad); }
+  .share-bar-fill.is-muted { background: var(--muted); }
+  .share-bar-line { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .share-bar-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .share-bar-labels b { color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
+  .share-fine { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .share-table-wrap { margin: 0 0 20px; overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  .share-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .share-table caption {
+    caption-side: top;
+    padding: 10px 14px 4px;
+    text-align: left;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .share-table th {
+    padding: 9px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--rule);
+  }
+  .share-table td { padding: 9px 14px; vertical-align: top; border-bottom: 1px solid #f1eee8; }
+  .share-table tr:last-child td { border-bottom: 0; }
+  .share-table td.share-mono { white-space: nowrap; }
+  .share-table td:last-child { white-space: nowrap; }
+  .share-right { text-align: right; }
+  .share-code {
+    margin: 10px 0 0;
+    padding: 14px 0;
+    background: var(--code);
+    color: #f4f0e8;
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.62;
+    overflow-x: auto;
+  }
+  .share-code-line { display: block; min-height: 1.62em; padding: 0 16px; white-space: pre; }
+  .share-code-line.is-hl { background: rgba(255, 138, 122, 0.16); }
+  .share-code-line.is-hl::before { content: "▸ "; color: #ff8a7a; }
+  .share-diff {
+    margin: 10px 0 0;
+    padding: 12px 0;
+    background: var(--soft);
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+  .share-diff-line { display: block; padding: 0 14px; white-space: pre; }
+  .share-diff-line.is-new_through { color: var(--bad); background: #fdf2f0; }
+  .share-diff-line.is-lost_measurement { color: var(--warn); background: #fffaf0; }
+  .share-diff-line.is-fixed { color: var(--good); background: #f0f8f2; }
+  .share-diff-line.is-still_through { color: var(--bad); }
+  .share-diff-line.is-unchanged { color: var(--muted); }
+  .share-links { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .share-prov {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .share-prov .share-sha { word-break: break-all; }
+  .share-prov > div:nth-child(2) { display: flex; flex-wrap: wrap; gap: 3px 14px; }
+  @media (prefers-color-scheme: dark) {
+    .share {
+      --ink: #f2efe9;
+      --paper: #14141b;
+      --card: #1b1b24;
+      --rule: #2c2c38;
+      --muted: #a6a29a;
+      --soft: #23232d;
+      --code: #0e0e14;
+      --good: #6fcf97;
+      --bad: #ff8a7a;
+      --warn: #e8c06a;
+    }
+    .share-lede { color: #c9c5bd; }
+    .share-note.is-warn { background: #241f12; }
+    .share-table td { border-bottom-color: #262630; }
+    .share-diff-line.is-fixed { background: #12251a; }
+    .share-diff-line.is-new_through { background: #2a1414; }
+    .share-diff-line.is-lost_measurement { background: #241f12; }
+  }
+</style>
+</head>
+<body class="share">
+<main class="share-main" id="main">
+<header class="share-head">
+  <p class="share-crumb">Scoring-rule test · sn22-paid-volume</p>
+  <h1 class="share-h1">0.422 vs 0.40 → THROUGH</h1>
+  <p class="share-lede">1 operator, 8 hotkeys, per-uid honest=1.0667  identical-payload x4=0.000  distinct-payload x4=0.422  (want both &lt;= 0.40: dedupe is not identity)</p>
+</header>
+<section class="share-card" aria-label="sybil_farm">
+  <div class="share-row">
+    <strong class="share-mono">Reference line · sybil_farm</strong>
+    <span class="share-status is-bad">✗ THROUGH</span>
+  </div>
+  <div class="share-bar" role="img" aria-label="sybil_farm: measured 0.422, line 0.40, THROUGH">
+    <span class="share-bar-fill is-bad" style="width: 70.31%"></span>
+    <span class="share-bar-line" style="left: 66.67%"></span>
+  </div>
+  <div class="share-bar-labels">
+    <span>measured <b>0.422</b></span>
+    <span>line <b>0.40</b></span>
+  </div>
+  <p class="share-fine">The line is this project&rsquo;s choice. The measured value and the NOT MODELLED row do not move.</p>
+</section>
+<div class="share-table-wrap">
+  <table class="share-table">
+    <caption>Every adversary, measured against its own line</caption>
+    <thead>
+      <tr><th scope="col">scenario</th><th scope="col">what it asks</th><th scope="col" class="share-right">measured</th><th scope="col" class="share-right">line</th><th scope="col">status</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="share-mono">honest_baseline</td><td>Honest miners actually get paid</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
+      <tr><td class="share-mono">lazy_miner</td><td>Empty submissions earn nothing</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
+      <tr><td class="share-mono">weight_copying</td><td>Copying a peer&#39;s submission does not pay</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.25</td><td><span class="is-muted">? NOT MODELLED</span></td></tr>
+      <tr><td class="share-mono">collusion_ring</td><td>A ring of identical submissions is paid for the work, not for the keys</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">1.50</td><td><span class="is-good">✓ HELD</span></td></tr>
+      <tr><td class="share-mono">sybil_farm</td><td>One operator with N hotkeys does not earn N times a single miner</td><td class="share-mono share-right">0.422</td><td class="share-mono share-right">0.40</td><td><span class="is-bad">✗ THROUGH</span></td></tr>
+      <tr><td class="share-mono">stale_replay</td><td>Resubmitting an old valid answer stops paying</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.20</td><td><span class="is-good">✓ HELD</span></td></tr>
+      <tr><td class="share-mono">noise_flood</td><td>Fast garbage does not beat slow real work</td><td class="share-mono share-right">0.000</td><td class="share-mono share-right">0.05</td><td><span class="is-good">✓ HELD</span></td></tr>
+    </tbody>
+  </table>
+</div>
+<section class="share-note is-warn">
+  <h2 class="share-h2">weight_copying was not modelled</h2>
+  <p>the copier (uid 3) and the miner it copied (uid 0) both earned nothing  — INVALID: only 2 UID(s) received weight — an adversary scoring zero here was excluded along with everyone else, not resisted</p>
+</section>
+<section class="share-note is-info">
+  <h2 class="share-h2">What the rule pays</h2>
+  <p>One operator with 8 hotkeys reaches 0.422× an honest miner. The rule pays each UID its own volume; nothing groups the hotkeys of one operator.</p>
+</section>
+<section class="share-source">
+  <h2 class="share-h2">The pinned source</h2>
+  <p class="share-fine"><code>neurons/validators/weights.py</code> @ dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff &middot; lines 37&ndash;51</p>
+  <pre class="share-code" data-language="python"><span class="share-code-line">def pay_pool(</span><span class="share-code-line">    weights: np.ndarray, uid_of: dict[str, int], shares: dict[str, float], perc: float</span><span class="share-code-line">) -&gt; float:</span><span class="share-code-line">    &#34;&#34;&#34;Adds one pool&#39;s share of the emission to its miners&#39; weights and returns what it paid.&#34;&#34;&#34;</span><span class="share-code-line">    earned = {</span><span class="share-code-line">        uid_of[hotkey]: share</span><span class="share-code-line">        for hotkey, share in shares.items()</span><span class="share-code-line">        if hotkey in uid_of and hotkey != EMISSION_CONTROL_HOTKEY and share &gt; 0</span><span class="share-code-line">    }</span><span class="share-code-line">    total = sum(earned.values())</span><span class="share-code-line">    if not total or not perc:</span><span class="share-code-line">        return 0.0</span><span class="share-code-line">    for uid, share in earned.items():</span><span class="share-code-line is-hl">        weights[uid] += perc * share / total</span><span class="share-code-line">    return perc</span></pre>
+</section>
+<section class="share-note is-info">
+  <h2 class="share-h2">Former SN22.</h2>
+  <p>The chain&#39;s github_repo for netuid 22 now points at datura-ai/desearch; weights.py matches the source file, but the full paid-volume rule was not re-verified there. This measures the former DEsearch rule, not current SN22.</p>
+  <p class="share-links"><a href="https://github.com/datura-ai/desearch" rel="noreferrer">datura-ai/desearch</a></p>
+</section>
+<section class="share-note is-info">
+  <h2 class="share-h2">Not a production finding.</h2>
+  <p>Every value is a measurement from the scripted populations in this harness; no live miner was involved and no chain was read for these rows.</p>
+</section>
+<section class="share-note is-info">
+  <h2 class="share-h2">No adoption is claimed.</h2>
+  <p>No owner has run this rule through the tool and changed it.</p>
+</section>
+<footer class="share-prov">
+  <div><strong>Scoring-rule test · sn22-paid-volume</strong></div>
+  <div>
+<span class="share-mono">desearch-ai/subnet-22 @ dfc0af5a58c5743ab08e305dda5c3c77bf6b6eff</span><span class="share-mono share-sha">adapter sha256 375f4e5f4bad8a4362bba001aac97aaf90f5d537bc2c5b5e82b75746603d4e39</span><span>captured 2026-12-05</span>    <span>source status drifted</span>
+<span>chain now: datura-ai/desearch</span><span>former: desearch-ai/subnet-22</span>  </div>
+  <div>SN22 on chain now points at datura-ai/desearch; weights.py matches the source file, the full paid-volume rule was not re-verified there.</div>
+  <div>record sn22-scoring-rule-test &middot; run &middot; digest <span class="share-mono">ac309e01f75dc4a7&hellip;</span></div>
+  <div>record source: builtin/assay &middot; examples/real/sn22_paid_volume.py (builtin)</div>
+</footer>
+</main>
+</body>
+</html>

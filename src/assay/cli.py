@@ -347,6 +347,22 @@ def _build_parser() -> argparse.ArgumentParser:
     exp.add_argument("--out", "-o", required=True, metavar="DIR", help="directory to write the export into")
     exp.add_argument("--store", help="override the recorded-history directory")
 
+    share = sub.add_parser(
+        "share",
+        help="render a Record JSON as a static HTML page (no network, no build step)",
+    )
+    share.add_argument("record", help="path to a Record JSON file")
+    share.add_argument(
+        "--out",
+        "-o",
+        help="write here instead of share/<record-id>.html",
+    )
+    share.add_argument(
+        "--fragment",
+        action="store_true",
+        help="write only the page body (with its scoped styles), for embedding in a host page",
+    )
+
     init = sub.add_parser("init", help="scaffold a mechanism adapter")
     init.add_argument("path", help="where to write the adapter (e.g. assay_my_subnet.py)")
 
@@ -2106,6 +2122,37 @@ def cmd_health(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_share(args: argparse.Namespace) -> int:
+    """Render one Record JSON as a static page.
+
+    The record is the input and the page is the output; nothing is fetched and
+    nothing is measured here. A record that cannot be believed is refused with
+    the field that failed, because a page rendered from a half-decoded record
+    is a page with a quiet hole in it.
+    """
+    from . import share as share_mod
+
+    try:
+        bundle = share_mod.load(Path(args.record))
+    except share_mod.ShareError as exc:
+        print(f"assay: {exc}", file=sys.stderr)
+        return 2
+
+    name = share_mod.output_name(bundle.record)
+    if args.fragment:
+        name = name[: -len(".html")] + ".fragment.html"
+    out = Path(args.out) if args.out else Path("share") / name
+    if out.is_dir():
+        out = out / name
+    try:
+        share_mod.write(bundle.views, out, fragment=args.fragment, record=bundle.record)
+    except (OSError, share_mod.ShareError) as exc:
+        print(f"assay: cannot write {out}: {exc}", file=sys.stderr)
+        return 2
+    print(f"wrote {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args_in = list(sys.argv[1:] if argv is None else argv)
     if args_in[:1] == ["ext"]:
@@ -2129,6 +2176,7 @@ def main(argv: list[str] | None = None) -> int:
         "gate": cmd_gate,
         "report": cmd_report,
         "export": cmd_export,
+        "share": cmd_share,
         "init": cmd_init,
     }
     return handlers[args.command](args)

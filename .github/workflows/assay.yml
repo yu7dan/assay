@@ -97,6 +97,13 @@ jobs:
       - name: Pre-registration — the page payload matches the claims
         run: uv run python tools/gen_prereg.py --check
 
+      # The share page is a Record rendered through a template engine with
+      # autoescaping on, and the Record is a run. `--check` re-runs the adapter
+      # and re-renders, so a committed page that quotes an older run fails here
+      # rather than on the site.
+      - name: Share — the page matches the run
+        run: uv run python tools/gen_share.py --check
+
       - name: btauth/1 conformance
         run: uv run assay conformance
 

@@ -1,0 +1,22 @@
+<footer class="share-prov">
+  <div><strong>{{ page.eyebrow }}</strong></div>
+  {% if page.record %}
+  <div>
+    {% if page.record.provenance.repo %}<span class="share-mono">{{ page.record.provenance.repo }}{% if page.record.provenance.commit %} @ {{ page.record.provenance.commit }}{% endif %}</span>{% endif %}
+    {% if page.record.provenance.adapter_sha256 %}<span class="share-mono share-sha">adapter sha256 {{ page.record.provenance.adapter_sha256 }}</span>{% endif %}
+    {% if page.captured_at %}<span>captured {{ page.captured_at|date }}</span>{% endif %}
+    <span>source status {{ page.record.provenance.status }}</span>
+    {% if page.record.provenance.chain_repo %}<span>chain now: {{ page.record.provenance.chain_repo }}</span>{% endif %}
+    {% if page.record.provenance.former_repo %}<span>former: {{ page.record.provenance.former_repo }}</span>{% endif %}
+  </div>
+  {% if page.record.provenance.detail %}
+  <div>{{ page.record.provenance.detail }}</div>
+  {% endif %}
+  <div>record {{ page.record.id }} &middot; {{ page.record.kind }} &middot; digest <span class="share-mono">{{ page.record.digest[:16] }}&hellip;</span></div>
+  {% if page.record.source %}
+  <div>record source: {{ page.record.source.provider }}/{{ page.record.source.provider_name }}{% if page.record.source.path %} &middot; {{ page.record.source.path }}{% endif %} ({{ page.record.source.level }})</div>
+  {% endif %}
+  {% elif page.captured_at %}
+  <div><span>captured {{ page.captured_at|date }}</span></div>
+  {% endif %}
+</footer>
