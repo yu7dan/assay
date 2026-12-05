@@ -14,6 +14,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 from assay import __version__, cli, deliverables
 from assay.types import Report, Verdict
 
@@ -23,6 +25,8 @@ ADAPTER = ROOT / "examples" / "hardened.py"
 #: The words this deliverable may not use: they turn a measurement into a claim
 #: the harness cannot support.
 BANNED = (
+    "seven scripted",
+    "seven adversaries",
     "broke",
     "vulnerab",
     "defect",
@@ -162,6 +166,7 @@ def test_every_status_uses_the_cli_word_and_refusals_are_listed():
     assert ">HELD<" in text
     assert ">THROUGH<" in text
     assert ">NOT MODELLED<" in text
+    assert "scenario · what it asks" in text
     # The refused scenario is listed one by one, with the reason it was refused.
     assert "<code>sybil_farm</code> — only 1 UID(s) received weight" in text
     assert "Every scenario produced an outcome it could be judged on" not in text
@@ -173,6 +178,17 @@ def test_distance_to_line_is_signed_measured_minus_limit():
     assert "-0.050" in text  # 0.000 measured against a 0.05 limit
     assert "+0.750" in text  # 1.000 measured against a 0.25 limit
     assert "+0.250" not in text  # the refusal is not printed as a pass margin
+
+
+def test_a_refused_row_prints_no_measurement():
+    """NOT MODELLED says the outcome could not be judged. A number beside it
+    would put the refusal back on the scale."""
+    text = _render(_fixture_report())
+    row = next(line for line in text.splitlines() if "<code>sybil_farm</code>" in line)
+
+    assert '<td class="num">—</td>' in row
+    assert "0.000" not in row
+    assert "-0.400" not in row
 
 
 def test_rendered_page_has_no_banned_words_even_from_verdict_details():
@@ -209,6 +225,15 @@ def test_html_from_a_saved_json_report_is_refused_with_the_alternative(tmp_path,
     assert cli.main(["report", str(saved), "--format", "html"]) == 2
     err = capsys.readouterr().err
     assert "generated from an adapter" in err
+
+
+def test_report_help_states_the_json_dispatch(capsys):
+    with pytest.raises(SystemExit) as done:
+        cli.main(["report", "--help"])
+    assert done.value.code == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "saved reports must be .json" in out
+    assert "anything else is run as an adapter" in out
 
 
 def test_pdf_without_out_is_refused_before_the_run(capsys):

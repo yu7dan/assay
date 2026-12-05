@@ -20,6 +20,8 @@ from assay import cli, history as H
 ROOT = Path(__file__).resolve().parents[1]
 
 BANNED = (
+    "seven scripted",
+    "seven adversaries",
     "broke",
     "vulnerab",
     "defect",
@@ -183,6 +185,33 @@ def test_jsonl_has_exactly_the_schema_fields_and_empty_stays_null(tmp_path):
     # No field a reader would mistake for a forecast, a price, a return or a token.
     for extra in ("forecast", "price", "return", "token"):
         assert extra not in payload
+
+
+def test_top1_is_empty_when_the_paid_set_cannot_form_a_share(tmp_path):
+    """With 0 or 1 paid miners the share is fixed before the read; it is not a
+    measurement, so it is empty (CSV) or null (JSONL), per docs/SCHEMA.md."""
+    store = _store(
+        tmp_path / "store",
+        [
+            obs(day=1, earning=0, top1=0.0),
+            obs(day=2, earning=1, top1=1.0),
+            obs(day=3, earning=10, top1=0.2),
+        ],
+    )
+    assert _export(tmp_path, store, "--since", "2026-12-01", "--until", "2026-12-03", "--format", "csv") == 0
+    assert _export(tmp_path, store, "--since", "2026-12-01", "--until", "2026-12-03", "--format", "jsonl") == 0
+
+    csv_path = next((tmp_path / "out").glob("*.csv"))
+    rows = [line.split(",") for line in csv_path.read_text(encoding="utf-8").splitlines()[1:]]
+    assert [row[9] for row in rows] == ["", "", "0.200000"]
+
+    jsonl_path = next((tmp_path / "out").glob("*.jsonl"))
+    payloads = [
+        json.loads(line)
+        for line in jsonl_path.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
+    assert [p["top1_of_earning"] for p in payloads] == [None, None, 0.2]
 
 
 def test_jsonl_omits_a_missing_day_the_same_way_csv_does(tmp_path):

@@ -30,6 +30,7 @@ from typing import Iterable, Sequence
 from . import __version__
 from .history import (
     CSV_COLUMNS,
+    MIN_PAID_FOR_SHARE,
     Observation,
     _iso_utc,
     available_netuids,
@@ -229,14 +230,23 @@ def _distance(value: float, threshold: float) -> str:
 def _verdict_row(verdict: Verdict, setup: str) -> str:
     label = verdict_word(verdict.status)
     tone = _TONE.get(verdict.status, "muted")
+    # A refused scenario was refused because no number could support a verdict.
+    # Printing the zero it happened to land on beside that word would turn a
+    # refusal back into a measurement, so both numeric cells stay empty.
+    if verdict.status in ("PASS", "FAIL"):
+        measured = _number(verdict.value)
+        distance = _distance(verdict.value, verdict.threshold)
+    else:
+        measured = "—"
+        distance = "—"
     return (
         "<tr>"
         f'<td><span class="badge {tone}">{_e(label)}</span></td>'
         f"<td><code>{_e(verdict.scenario)}</code>"
         f'<div class="setup">{_e(setup)}</div></td>'
         f"<td>{_e(verdict.criterion)}</td>"
-        f'<td class="num">{_e(_number(verdict.value))}</td>'
-        f'<td class="num">{_e(_distance(verdict.value, verdict.threshold))}</td>'
+        f'<td class="num">{_e(measured)}</td>'
+        f'<td class="num">{_e(distance)}</td>'
         "</tr>"
     )
 
@@ -301,7 +311,7 @@ def render_html_report(
 <header>
 <p class="eyebrow">assay · mechanism report</p>
 <h1>{_e(report.mechanism)}</h1>
-<p class="lede">Seven scripted adversaries, one mechanism, and one line this project chose. The measurement is the mechanism's; the line is ours.</p>
+<p class="lede">Six scripted adversaries and an honest baseline, one mechanism, and one line this project chose. The measurement is the mechanism's; the line is ours.</p>
 </header>
 
 <dl class="meta">
@@ -320,7 +330,7 @@ def render_html_report(
 <h2>Scenarios</h2>
 <table>
 <thead>
-<tr><th>status</th><th>setup</th><th>criterion</th><th>measured</th><th>distance to line</th></tr>
+<tr><th>status</th><th>scenario · what it asks</th><th>criterion</th><th>measured</th><th>distance to line</th></tr>
 </thead>
 <tbody>
 {chr(10).join(rows)}
@@ -401,12 +411,25 @@ def parse_window(since: str, until: str) -> tuple[_dt.date, _dt.date]:
     return start, end
 
 
+def _top1(observation: Observation) -> float | None:
+    """The measured share, or ``None`` when arithmetic fixed it.
+
+    With zero or one paid miner the value is 0.0 or 1.0 before any chain is
+    read, so it is not an observation of concentration. Empty in the CSV and
+    null in JSONL, matching the ``top1_of_earning`` contract in docs/SCHEMA.md.
+    """
+    if observation.earning_miners < MIN_PAID_FOR_SHARE:
+        return None
+    return observation.top1_of_earning
+
+
 def _json_value(observation: Observation, number: int | None) -> dict:
     """The same fields as the CSV, with types a JSON reader does not parse.
 
     Empty in the CSV stays null here. It never becomes zero: a block that was
     not recorded is not block 0, and a missing observation is not a row at all.
     """
+    top1 = _top1(observation)
     return {
         "netuid": observation.netuid,
         "observed_at_utc": _iso_utc(observation.ts),
@@ -417,7 +440,7 @@ def _json_value(observation: Observation, number: int | None) -> dict:
         "earning_miners": observation.earning_miners,
         "earning_fraction": float(f"{observation.earning_fraction:.6f}"),
         "earning_gini": float(f"{observation.earning_gini:.6f}"),
-        "top1_of_earning": float(f"{observation.top1_of_earning:.6f}"),
+        "top1_of_earning": None if top1 is None else float(f"{top1:.6f}"),
         "incentive_gini_all": float(f"{observation.incentive_gini_all:.6f}"),
         "earning_uids": list(observation.earning_uids),
         "network": observation.network or "",
@@ -433,6 +456,7 @@ def _csv_cell(value: str) -> str:
 
 
 def _csv_row(observation: Observation, number: int | None) -> str:
+    top1 = _top1(observation)
     row = [
         str(observation.netuid),
         _iso_utc(observation.ts),
@@ -443,7 +467,7 @@ def _csv_row(observation: Observation, number: int | None) -> str:
         str(observation.earning_miners),
         f"{observation.earning_fraction:.6f}",
         f"{observation.earning_gini:.6f}",
-        f"{observation.top1_of_earning:.6f}",
+        "" if top1 is None else f"{top1:.6f}",
         f"{observation.incentive_gini_all:.6f}",
         " ".join(str(uid) for uid in observation.earning_uids),
         observation.network or "",

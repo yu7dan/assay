@@ -12,8 +12,8 @@ assay report my_adapter.py --format pdf  --out report.pdf   # optional extra
 ```
 
 The command runs the seven scenarios, then writes the report. The exit status is
-the run's own: `0` when every scenario held, `1` when at least one got through
-the line, `2` when the adapter could not be loaded or written.
+the run's own: `0` when every scenario held, `1` when at least one scenario is
+`THROUGH` or `NOT MODELLED`, `2` when the adapter could not be loaded or written.
 
 | flag | meaning |
 |---|---|
@@ -109,7 +109,7 @@ the same order:
 | `earning_miners` | integer | registered miners with incentive above zero |
 | `earning_fraction` | float | `earning_miners / registered_miners` |
 | `earning_gini` | float | Gini across the paid miners only |
-| `top1_of_earning` | float | largest paid miner's share of the paid set |
+| `top1_of_earning` | float or empty | largest paid miner's share of the paid set; empty when `earning_miners` is 0 or 1, because the value is fixed by arithmetic rather than measured |
 | `incentive_gini_all` | float | Gini across every registered miner |
 | `earning_uids` | space-separated integers (CSV), array (JSONL) | UIDs that earned, ascending |
 | `network` | string or empty | chain the read came from; empty means not recorded |
@@ -117,8 +117,9 @@ the same order:
 | `network_subnets` | integer or empty | non-root subnets listed when the pass ranked its panel |
 
 In JSONL, empty values are `null`: `block`, `pass` and `network_subnets` when the
-store did not record them. `earning_uids` is an array of integers rather than a
-space-separated string. No other fields are written.
+store did not record them, and `top1_of_earning` when `earning_miners` is 0 or 1.
+`earning_uids` is an array of integers rather than a space-separated string. No
+other fields are written.
 
 ### Missing reads and the manifest
 

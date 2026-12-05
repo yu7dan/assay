@@ -303,8 +303,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     rep.add_argument(
         "path",
-        help="adapter .py for html/pdf/table/markdown/json, or a JSON report "
-        "written by `assay run -f json`",
+        help="adapter .py for html/pdf/table/markdown/json, or a saved report "
+        "from `assay run -f json`; saved reports must be .json — anything else "
+        "is run as an adapter",
     )
     rep.add_argument(
         "--format",
