@@ -2169,42 +2169,6 @@ def cmd_share(args: argparse.Namespace) -> int:
     return 0
 
 
-def _entry_tui_class(AssayTui: type) -> type:
-    """Bind the shell to a real writable Session when a workspace opens."""
-
-    class EntryTui(AssayTui):  # type: ignore[misc,valid-type]
-        def _load_workspace(self, path: str) -> None:
-            old = getattr(self, "session", None)
-            if old is not None:
-                old.close()
-            from .session import Session, SessionError
-
-            try:
-                self.session = Session.open(Path(path), journal=True)
-            except (SessionError, OSError) as exc:
-                self.session = None
-                sentence = getattr(exc, "sentence", str(exc))
-                self.notice("open", sentence)
-                return
-            self.subnets = [
-                record.payload
-                for record in self.session.records
-                if record.kind == "subnet"
-            ]
-            super()._load_workspace(path)
-
-        def _trust_result(self, result: str | None) -> None:
-            super()._trust_result(result)
-            if self.workspace_path:
-                self._load_workspace(self.workspace_path)
-
-        def on_unmount(self) -> None:
-            session = getattr(self, "session", None)
-            if session is not None:
-                session.close()
-            super().on_unmount()
-
-    return EntryTui
 
 
 def cmd_rule(args: argparse.Namespace) -> int:
@@ -2291,7 +2255,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args_in:
         if sys.stdin.isatty() and sys.stdout.isatty():
             try:
-                from .tui import AssayTui
+                from .tui.entry import run_entry
             except ImportError:
                 print(
                     "assay: the interactive shell needs the tui extra; "
@@ -2299,8 +2263,7 @@ def main(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
                 return 2
-            EntryTui = _entry_tui_class(AssayTui)
-            EntryTui().run()
+            run_entry()
             return 0
         print(
             "assay: no command and no TTY — run `assay --help`",
