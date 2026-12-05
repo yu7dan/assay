@@ -16,6 +16,7 @@ from pathlib import Path
 from .. import cli, runner
 from ..mechanism import load_mechanism
 from ..records import Provenance, Record, RunPayload, RunVerdict, product_status
+from ..session import SessionError
 from ..scenarios import ALL_SCENARIOS
 from .registry import register
 from .spec import CommandSpec
@@ -78,19 +79,67 @@ def install() -> None:
             record_run=_rule_test_record,
         )
     )
-    for name in ("provenance", "ext"):
-        register(
-            CommandSpec(
-                name=name,
-                summary=f"{name} (not wired in this module)",
-                parser=None,
-                handler=lambda _args, _name=name: _not_wired(_name),
-            )
+    register(
+        CommandSpec(
+            name="provenance",
+            summary="registry vs chain github_repo (not wired in this module)",
+            parser=None,
+            handler=lambda _args: _not_wired("provenance"),
         )
+    )
+
+    def ext_handler(argv: list[str]) -> int:
+        from ..ext.cli import main as ext_main
+
+        return ext_main(argv)
+
+    register(
+        CommandSpec(
+            name="ext",
+            summary="active/shadowed/disabled extensions",
+            parser=None,
+            handler=None,
+            raw_handler=ext_handler,
+        )
+    )
 
 
-def _rule_test_record(_session: object, args: dict[str, object]) -> Record:
-    mechanism = str(args["mechanism"])
+DEFAULT_LINE = 0.40  # the suite's reference line; each verdict keeps its own threshold
+
+
+def _adapter_path(rule_id: str) -> str | None:
+    import json
+    from importlib import resources
+
+    try:
+        text = resources.files("assay.data").joinpath("registry.json").read_text(
+            encoding="utf-8"
+        )
+        data = json.loads(text)
+    except (OSError, ValueError, ModuleNotFoundError):
+        return None
+    for adapter in data.get("adapters", []):
+        if adapter.get("id") == rule_id:
+            value = adapter.get("adapter")
+            return str(value) if value else None
+    return None
+
+
+def _rule_test_record(session: object, args: dict[str, object]) -> Record:
+    mechanism = args.get("mechanism")
+    rule = getattr(session, "rule", None)
+    rule_id = rule.rule_id if rule is not None else ""
+    if not mechanism:
+        if not rule_id:
+            raise SessionError("no rule selected; pass a mechanism or select a rule")
+        mechanism = _adapter_path(rule_id)
+        if mechanism is None:
+            raise SessionError(f"no adapter registered for {rule_id}")
+    mechanism = str(mechanism)
+    if not Path(mechanism).exists():
+        raise SessionError(f"adapter not found: {mechanism}")
+    if not rule_id:
+        rule_id = Path(mechanism).stem
     seed = int(args.get("seed", 0))  # type: ignore[arg-type]
     sigma = float(args.get("sigma", 0.12))  # type: ignore[arg-type]
     report = runner.run_all(
@@ -118,17 +167,16 @@ def _rule_test_record(_session: object, args: dict[str, object]) -> Record:
         .isoformat(timespec="seconds")
         .replace("+00:00", "Z"),
         payload=RunPayload(
-            rule_id="rule test",
+            rule_id=rule_id,
             verdicts=verdicts,
             seed=seed,
             sigma=sigma,
-            default_line=max((v.threshold for v in verdicts), default=0.0),
+            default_line=DEFAULT_LINE,
             captured_at=datetime.now(timezone.utc)
             .isoformat(timespec="seconds")
             .replace("+00:00", "Z"),
         ),
         provenance=Provenance(
-            repo=mechanism,
             adapter_sha256=digest,
             status="unverified",
         ),
